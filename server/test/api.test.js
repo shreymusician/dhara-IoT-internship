@@ -435,6 +435,109 @@ test('a mentor can edit their own name, email and photo', async () => {
   assert.equal((await session('PATCH', '/auth/profile', moved)).status, 403);
 });
 
+// Logs in and returns a client for that person.
+async function loginAs({ email, password }) {
+  const session = client();
+  const res = await session('POST', '/auth/login', { email, password });
+  assert.equal(res.status, 200, email);
+  return session;
+}
+
+test('hierarchy: the Cohort Admin manages mentors, mentors see only their own interns', async () => {
+  const boss = await loginAs({ email: 'new.mentor@dhara.test', password: DEMO.admin.password });
+  const idOf = async (email) => String((await User.findOne({ email }))._id);
+  const [asha, ravi, meera] = await Promise.all(DEMO.interns.map((i) => idOf(i.email)));
+  const guideId = await idOf(DEMO.mentor.email);
+
+  // Add a second mentor; they start with a temporary password.
+  const added = await boss('POST', '/mentors', { name: 'Second Mentor', email: 'second@dhara.test' });
+  assert.equal(added.status, 201);
+  const secondId = added.body.mentor.id;
+  const second = await loginAs({ email: 'second@dhara.test', password: added.body.tempPassword });
+  assert.equal((await second('GET', '/interns')).status, 403);
+  await second('POST', '/auth/password', { currentPassword: added.body.tempPassword, newPassword });
+  assert.equal((await second('GET', '/interns')).body.interns.length, 0);
+
+  // Assign Meera to the second mentor.
+  assert.equal((await boss('PATCH', `/interns/${meera}`, { mentorId: asha })).status, 400);
+  assert.equal((await boss('PATCH', `/interns/${meera}`, { mentorId: secondId })).status, 200);
+  const mine = (await second('GET', '/interns')).body.interns;
+  assert.deepEqual(mine.map((i) => i.id), [meera]);
+
+  const guide = await loginAs(DEMO.mentor);
+  const guideSees = (await guide('GET', '/interns')).body.interns.map((i) => i.id).sort();
+  assert.deepEqual(guideSees, [asha, ravi].sort());
+  assert.equal((await guide('GET', `/interns/${meera}`)).status, 404);
+  assert.equal((await guide('GET', `/photos/${meera}`)).status, 404);
+  assert.equal((await guide('GET', '/dashboard')).body.internCount, 2);
+  assert.equal((await guide('GET', '/dashboard')).body.requestCount, undefined);
+
+  // Things only the Cohort Admin may do.
+  const forbidden = [
+    ['GET', '/mentors'],
+    ['POST', '/mentors', { name: 'x', email: 'x@dhara.test' }],
+    ['PATCH', `/mentors/${secondId}`, { active: false }],
+    ['POST', `/mentors/${secondId}/reset-password`],
+    ['POST', '/interns', { name: 'x', email: 'y@dhara.test' }],
+    ['PATCH', `/interns/${asha}`, { mentorId: secondId }],
+    ['POST', `/interns/${asha}/reset-password`],
+    ['GET', '/interns/requests'],
+    ['POST', `/interns/requests/${asha}/approve`],
+  ];
+  for (const [method, url, body] of forbidden) {
+    assert.equal((await guide(method, url, body)).status, 403, `${method} ${url}`);
+  }
+
+  // Assignments: only for their own interns, and only their own are editable.
+  const task = { title: 'Mentor task', topic: 'Dashboards', description: 'd', assignedTo: [asha] };
+  assert.equal((await guide('POST', '/assignments', { ...task, assignedTo: [meera] })).status, 400);
+  const made = await guide('POST', '/assignments', task);
+  assert.equal(made.status, 201);
+  const url = `/assignments/${made.body.assignment.id}`;
+  assert.equal((await second('GET', url)).status, 404);
+  assert.equal((await second('DELETE', url)).status, 404);
+  assert.equal((await guide('PATCH', url, { ...task, assignedTo: [meera] })).status, 400);
+  const shared = (await guide('GET', '/assignments')).body.assignments.find((a) => a.title.startsWith('Blink'));
+  assert.equal(shared.counts.total, 2, 'counts only their interns');
+  assert.equal((await guide('GET', `/assignments/${shared.id}`)).body.canEdit, false);
+  assert.equal((await guide('DELETE', `/assignments/${shared.id}`)).status, 403);
+
+  // Submissions: another mentor cannot read or review them.
+  const asAsha = await loginAs({ email: DEMO.interns[0].email, password: DEMO.internPassword });
+  const sent = await asAsha('PUT', `${url}/submission`, { answer: 'done' });
+  const review = `/submissions/${sent.body.submission._id}`;
+  assert.equal((await second('GET', review)).status, 404);
+  const decision = { status: 'approved', submittedAt: sent.body.submission.submittedAt };
+  assert.equal((await second('PATCH', `${review}/review`, decision)).status, 404);
+  assert.equal((await guide('PATCH', `${review}/review`, decision)).status, 200);
+
+  // Attendance
+  const day = { title: 'Mixed', date: '2030-02-02', records: { [asha]: 'present', [meera]: 'present' } };
+  assert.equal((await guide('POST', '/attendance', day)).status, 400);
+  const mixed = await boss('POST', '/attendance', day);
+  const seen = (await guide('GET', '/attendance')).body.sessions.find((s) => s.title === 'Mixed');
+  assert.equal(seen.canEdit, false);
+  assert.equal(seen.records.length, 1);
+  assert.equal((await guide('DELETE', `/attendance/${mixed.body.session._id}`)).status, 403);
+
+  // Announcements: a mentor's note reaches only their interns.
+  const note = await second('POST', '/announcements', { title: 'For my group', message: 'm' });
+  assert.equal(note.status, 201);
+  const titles = async (who) => (await who('GET', '/announcements')).body.announcements.map((a) => a.title);
+  assert.equal((await titles(asAsha)).includes('For my group'), false);
+  assert.equal((await titles(boss)).includes('For my group'), true);
+  assert.equal((await guide('DELETE', `/announcements/${note.body.announcement._id}`)).status, 403);
+
+  // The intern knows who their mentor is.
+  assert.equal((await asAsha('GET', '/dashboard')).body.mentor.name, DEMO.mentor.name);
+  assert.equal((await asAsha('GET', '/mentors')).status, 403);
+
+  // A deactivated mentor loses access at once and cannot be chosen.
+  assert.equal((await boss('PATCH', `/mentors/${guideId}`, { active: false })).status, 200);
+  assert.equal((await guide('GET', '/interns')).status, 401);
+  assert.equal((await boss('PATCH', `/interns/${meera}`, { mentorId: guideId })).status, 400);
+});
+
 test('deleting an assignment removes its submissions', async () => {
   assert.equal((await admin('DELETE', `/assignments/${assignmentId}`)).status, 200);
   assert.equal(await Submission.countDocuments({ assignment: assignmentId }), 0);

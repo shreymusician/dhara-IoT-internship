@@ -1,4 +1,4 @@
-// Sign up, log in, log out, "who am I?", change password and edit a mentor's details.
+// Sign up, log in, log out, "who am I?", change password and edit staff details.
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { endSession, requireLogin, requireRole, startSession } from '../middleware/auth.js';
@@ -84,8 +84,8 @@ const profileLimiter = rateLimit({
   message: { error: 'Too many failed attempts. Please wait 15 minutes.' },
 });
 
-// A mentor edits their own name, email and picture.
-authRoutes.patch('/profile', requireLogin, requireRole('admin'), profileLimiter, async (req, res) => {
+// The Cohort Admin and mentors edit their own name, email and picture.
+authRoutes.patch('/profile', requireLogin, requireRole('admin', 'mentor'), profileLimiter, async (req, res) => {
   const name = check.text(req.body?.name, 'Name', { max: 100 });
   const email = check.email(req.body?.email);
   // "photo": a new picture, null to remove it, or left out to keep it.

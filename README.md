@@ -11,17 +11,26 @@ A full-stack web app to manage interns, give assignments, review their work and 
 
 A public **landing page** leads visitors to **Apply Now** (sign up) or **Log in**.
 
-| Admin / Mentor | Intern |
-|---|---|
-| Approve or reject join requests | Sign up and wait for approval |
-| Add, edit and deactivate interns | Log in (and replace a temporary password) |
-| Reset an intern's password | See only their own assignments |
-| Create, edit, delete and assign assignments | Submit an answer and an optional link |
-| Approve work or ask for changes, with feedback | Read feedback and resubmit |
-| Dashboard by intern and by topic | Own progress dashboard |
-| Search interns, download progress as CSV | See own attendance |
-| Record attendance per session | Open learning resources by topic |
-| Post announcements and learning resources | Read announcements |
+### Three levels: Cohort Admin → Mentors → Interns
+
+| What | Cohort Admin | Mentor | Intern |
+|---|---|---|---|
+| Add, edit, deactivate mentors | ✅ | - | - |
+| Approve sign-ups, add or edit interns, assign mentors | ✅ | - | - |
+| See interns and their progress | everyone | own interns | self |
+| Create assignments and review work | everyone | own interns | submits own |
+| Change an assignment | any | ones they created, for own interns | - |
+| Attendance | everyone | own interns | sees own |
+| Announcements | to everyone | to own interns | reads |
+| Learning resources (shared) | add, delete any | add, delete own | opens |
+| CSV export | everyone | own interns | - |
+
+The server enforces this table on every request. The database stores the Cohort Admin with the
+role `admin`, so an existing admin account is the Cohort Admin automatically. There is no screen
+for creating a second Cohort Admin.
+
+To set up a team: **Mentors → Add mentor** (share the temporary password privately), then assign
+interns from a join request, the **Add intern** form or an intern's page.
 
 Topics: IoT Fundamentals, ESP32 Programming, Sensors and Actuators, Circuit Design,
 Embedded C and Firmware, Wireless Communication, Dashboards.
@@ -32,7 +41,7 @@ only); Node.js, Express and Mongoose on the backend; MongoDB for data.
 ### How interns join
 
 1. **Sign up (the normal way):** landing page → **Apply Now** → fill the form. The account is
-   *waiting*. The mentor opens **Interns → Join requests** and approves or rejects it. The
+   *waiting*. The mentor opens **Interns → Join requests**, picks a mentor and approves it, or rejects it. The
    applicant can log in meanwhile to follow the status.
 2. **Added by the mentor:** **Interns → Add intern** gives a temporary password to share privately.
 
@@ -105,7 +114,7 @@ They exist only in the local practice database.
 | Command | What it does |
 |---|---|
 | `npm run dev:lan` | Like `npm run dev`, but other devices on the same network can open `http://<your-IP>:5173`. Traffic is not encrypted, so use trusted networks only |
-| `npm test` | Runs 18 automatic checks of the backend (uses a throw-away database) |
+| `npm test` | Runs 19 automatic checks of the backend (uses a throw-away database) |
 | `npm run reset-demo` | Clears the local practice data. Stop the app first |
 | `npm run build` | Builds the website for hosting |
 | `npm start` | Runs the backend, which also serves the built website on port 4000 |
@@ -173,7 +182,7 @@ dhara_iot_project/
 
 | Collection | Holds | Linked to |
 |---|---|---|
-| `users` | admins and interns, with sign-up details and a small photo | - |
+| `users` | Cohort Admin, mentors and interns, with sign-up details and a small photo | an intern links to a mentor |
 | `assignments` | title, topic, instructions, optional due date | many interns |
 | `submissions` | answer, link, status, feedback, earlier attempts | one intern + one assignment |
 | `sessions` | name, date, who was present, late or absent | many interns |
@@ -197,7 +206,8 @@ dhara_iot_project/
 | `POST /api/interns/requests/:id/approve`, `/reject` | admin | approve, reject |
 | `GET /api/auth/me` | logged in | who am I |
 | `PATCH /api/auth/profile` | admin | edit own name, email, photo |
-| `GET, POST /api/interns` | admin | list, add |
+| `GET, POST, PATCH /api/mentors`, `/:id/reset-password` | Cohort Admin | manage mentors |
+| `GET, POST /api/interns` | staff list, Cohort Admin adds | list, add |
 | `GET, PATCH /api/interns/:id` | admin | view, edit, deactivate |
 | `POST /api/interns/:id/reset-password` | admin | new temporary password |
 | `GET /api/assignments`, `/:id` | both | admin: all, intern: own |
@@ -285,7 +295,6 @@ turn on database backups, and use real HTTPS only. Hosting has **not** been test
 - Email verification for sign-ups
 - File uploads for photos, code and PDFs
 - Email notifications and "forgot password"
-- A separate mentor role with assigned interns
 - Search and page-by-page lists for large batches
 - A live sensor dashboard fed by an ESP32 📡
 - Automatic tests for the frontend

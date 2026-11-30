@@ -1,17 +1,21 @@
 import { Link } from 'react-router-dom';
 import { useApi } from '../../api.js';
+import { useAuth } from '../../auth.jsx';
+import { isCohortAdmin } from '../../roles.js';
 import { Loading, ProgressBar, StatTile, StatusTiles, TopicProgress } from '../../components/ui.jsx';
 
 export default function AdminDashboard() {
+  const cohortAdmin = isCohortAdmin(useAuth().user);
   const { data, error } = useApi('/dashboard', { live: true });
   if (!data) return <Loading error={error} />;
   const waiting = data.overall.submitted;
 
   return (
     <>
-      <h1>Internship dashboard</h1>
+      <h1>{cohortAdmin ? 'Cohort dashboard' : 'My interns'}</h1>
       <StatusTiles counts={data.overall}>
-        <StatTile label="Join requests" value={data.requestCount} to="/interns" />
+        {cohortAdmin && <StatTile label="Join requests" value={data.requestCount} to="/interns" alert />}
+        {cohortAdmin && <StatTile label="Mentors" value={data.mentorCount} to="/mentors" />}
         <StatTile label="Active interns" value={data.internCount} />
         <StatTile label="Assignments" value={data.assignmentCount} />
       </StatusTiles>
@@ -19,6 +23,12 @@ export default function AdminDashboard() {
         <p className="notice">
           {data.requestCount} join request{data.requestCount > 1 ? 's are' : ' is'} waiting.{' '}
           <Link to="/interns">Check requests</Link>
+        </p>
+      )}
+      {data.unassignedCount > 0 && (
+        <p className="notice">
+          {data.unassignedCount} intern{data.unassignedCount > 1 ? 's have' : ' has'} no mentor yet.{' '}
+          <Link to="/interns">Assign mentors</Link>
         </p>
       )}
       {waiting > 0 && (
@@ -31,7 +41,13 @@ export default function AdminDashboard() {
         <h2>Intern progress</h2>
         {data.interns.length === 0 ? (
           <p className="muted">
-            No interns yet. <Link to="/interns">Add your first intern</Link>.
+            {cohortAdmin ? (
+              <>
+                No interns yet. <Link to="/interns">Add your first intern</Link>.
+              </>
+            ) : (
+              'No interns are assigned to you yet. The Cohort Admin will assign them.'
+            )}
           </p>
         ) : (
           <div className="table-wrap">

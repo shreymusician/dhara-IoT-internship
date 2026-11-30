@@ -12,7 +12,7 @@ export default function AssignmentDetail() {
   const navigate = useNavigate();
 
   if (!data) return <Loading error={error} />;
-  const { assignment, interns } = data;
+  const { assignment, interns, canEdit } = data;
 
   async function save(body) {
     await api(`/assignments/${id}`, { method: 'PATCH', body });
@@ -43,12 +43,16 @@ export default function AssignmentDetail() {
           <p className="muted">{dueText(assignment.dueDate)}</p>
           <p className="pre">{assignment.description}</p>
           <ErrorText>{action.error}</ErrorText>
-          <div className="actions">
-            <button onClick={() => setEditing(true)}>Edit</button>
-            <button className="danger" onClick={remove} disabled={action.busy}>
-              Delete
-            </button>
-          </div>
+          {canEdit ? (
+            <div className="actions">
+              <button onClick={() => setEditing(true)}>Edit</button>
+              <button className="danger" onClick={remove} disabled={action.busy}>
+                Delete
+              </button>
+            </div>
+          ) : (
+            <p className="muted small">Only the Cohort Admin can change this assignment.</p>
+          )}
         </section>
       )}
       <section className="card table-wrap">

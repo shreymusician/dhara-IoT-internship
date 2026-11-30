@@ -1,4 +1,4 @@
-// The mentor's own details: photo, name, email and password.
+// A staff member's own details: photo, name, email and password.
 import { useState } from 'react';
 import { api } from '../../api.js';
 import { useAuth } from '../../auth.jsx';

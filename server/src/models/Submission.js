@@ -11,6 +11,7 @@ const submissionSchema = new mongoose.Schema(
     feedback: { type: String, default: '' },
     submittedAt: { type: Date, required: true },
     reviewedAt: { type: Date, default: null },
+    reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     // Older attempts that were reviewed and then replaced.
     history: [
       {

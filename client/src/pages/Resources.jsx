@@ -1,10 +1,11 @@
-// Learning links, grouped by topic. Mentors add them, everyone can open them.
+// Learning links, grouped by topic. Staff add them, everyone can open them.
 import { api, useApi } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { ErrorText, Loading, formValues, useAction } from '../components/ui.jsx';
+import { isStaff } from '../roles.js';
 
 export default function Resources() {
-  const isAdmin = useAuth().user.role === 'admin';
+  const canAdd = isStaff(useAuth().user);
   const topics = useApi('/topics');
   const { data, error, reload } = useApi('/resources');
   const action = useAction();
@@ -36,7 +37,7 @@ export default function Resources() {
   return (
     <>
       <h1>Learning resources</h1>
-      {isAdmin && (
+      {canAdd && (
         <form className="card form" onSubmit={add}>
           <div className="row">
             <label>
@@ -82,7 +83,7 @@ export default function Resources() {
                   </a>
                   {r.note && <span className="muted">{r.note}</span>}
                 </div>
-                {isAdmin && (
+                {r.canDelete && (
                   <button className="danger" onClick={() => remove(r)} disabled={action.busy}>
                     Delete
                   </button>

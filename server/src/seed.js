@@ -8,7 +8,9 @@ import { hashPassword } from './utils/passwords.js';
 
 // MADE-UP practice accounts. They are only ever created in the local practice database.
 export const DEMO = {
-  admin: { name: 'Demo Mentor', email: 'mentor@dhara.test', password: 'Practice-Mentor-2468' },
+  // The Cohort Admin (the email says "mentor" for historical reasons).
+  admin: { name: 'Demo Cohort Admin', email: 'mentor@dhara.test', password: 'Practice-Mentor-2468' },
+  mentor: { name: 'Priya Demo Mentor', email: 'guide@dhara.test', password: 'Practice-Guide-8642' },
   internPassword: 'Practice-Intern-1357',
   interns: [
     { name: 'Asha Demo', email: 'asha@dhara.test', college: 'Sample College A', batch: 'Demo Batch' },
@@ -25,9 +27,16 @@ export async function seedDemoData() {
     role: 'admin',
     passwordHash: await hashPassword(DEMO.admin.password),
   });
+  const mentor = await User.create({
+    name: DEMO.mentor.name,
+    email: DEMO.mentor.email,
+    role: 'mentor',
+    passwordHash: await hashPassword(DEMO.mentor.password),
+  });
   const passwordHash = await hashPassword(DEMO.internPassword);
   const [asha, ravi, meera] = await User.create(
-    DEMO.interns.map((intern) => ({ ...intern, role: 'intern', passwordHash })),
+    // The first two demo interns belong to the demo mentor; the third has none yet.
+    DEMO.interns.map((intern, i) => ({ ...intern, role: 'intern', passwordHash, mentor: i < 2 ? mentor._id : null })),
     { ordered: true },
   );
   const everyone = [asha._id, ravi._id, meera._id];

@@ -20,6 +20,11 @@ export default function InternDashboard() {
   return (
     <>
       <h1>Hello, {user.name}</h1>
+      <p className="muted">
+        {dashboard.data.mentor
+          ? `Your mentor: ${dashboard.data.mentor.name} (${dashboard.data.mentor.email})`
+          : 'A mentor has not been assigned to you yet.'}
+      </p>
       {news.length > 0 && (
         <>
           <AnnouncementList items={news.slice(0, 2)} />

@@ -23,8 +23,8 @@ export const ProgressBar = ({ counts }) => (
   </div>
 );
 
-// With "to", the tile is also a link, and stands out when there is something waiting.
-export function StatTile({ label, value, to }) {
+// With "to", the tile is also a link. With "alert", it stands out when something is waiting.
+export function StatTile({ label, value, to, alert = false }) {
   const content = (
     <>
       <strong>{value}</strong>
@@ -33,7 +33,7 @@ export function StatTile({ label, value, to }) {
   );
   if (!to) return <div className="tile">{content}</div>;
   return (
-    <Link to={to} className={value > 0 ? 'tile link attention' : 'tile link'}>
+    <Link to={to} className={alert && value > 0 ? 'tile link attention' : 'tile link'}>
       {content}
     </Link>
   );

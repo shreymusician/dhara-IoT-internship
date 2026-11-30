@@ -1,14 +1,17 @@
 // The top bar that stays on every page after login.
 import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
+import { ROLE_LABELS, isCohortAdmin, isStaff } from '../roles.js';
 import Avatar from './Avatar.jsx';
 
 export default function Layout() {
   const { user, logout } = useAuth();
   const links =
-    user.role === 'admin'
+    isStaff(user)
       ? [
           ['/', 'Dashboard'],
+          // Only the Cohort Admin manages mentors.
+          ...(isCohortAdmin(user) ? [['/mentors', 'Mentors']] : []),
           ['/interns', 'Interns'],
           ['/assignments', 'Assignments'],
           ['/submissions', 'Reviews'],
@@ -37,10 +40,10 @@ export default function Layout() {
         <div className="who">
           <Avatar person={user} />
           <span className="who-name">
-            {user.name} <small>({user.role === 'admin' ? 'Mentor' : 'Intern'})</small>
+            {user.name} <small>({ROLE_LABELS[user.role]})</small>
           </span>
-          {/* Mentors edit their details and password on one page */}
-          {user.role === 'admin' ? (
+          {/* Staff edit their details and password on one page */}
+          {isStaff(user) ? (
             <NavLink to="/account">Account</NavLink>
           ) : (
             <NavLink to="/password">Password</NavLink>

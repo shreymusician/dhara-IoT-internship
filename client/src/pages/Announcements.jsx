@@ -1,11 +1,12 @@
-// Everyone reads announcements. Mentors can also post and delete them.
+// Everyone reads announcements. Staff can also post, and delete their own.
 import { api, useApi } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import AnnouncementList from '../components/AnnouncementList.jsx';
+import { isCohortAdmin, isStaff } from '../roles.js';
 import { ErrorText, Loading, formValues, useAction } from '../components/ui.jsx';
 
 export default function Announcements() {
-  const isAdmin = useAuth().user.role === 'admin';
+  const { user } = useAuth();
   const { data, error, reload } = useApi('/announcements');
   const action = useAction();
 
@@ -32,7 +33,7 @@ export default function Announcements() {
   return (
     <>
       <h1>Announcements</h1>
-      {isAdmin && (
+      {isStaff(user) && (
         <form className="card form" onSubmit={post}>
           <label>
             Title
@@ -43,13 +44,13 @@ export default function Announcements() {
             <textarea name="message" rows={4} maxLength={3000} required />
           </label>
           <div className="actions">
-            <button disabled={action.busy}>Post to all interns</button>
+            <button disabled={action.busy}>{isCohortAdmin(user) ? 'Post to everyone' : 'Post to my interns'}</button>
           </div>
         </form>
       )}
       <ErrorText>{action.error}</ErrorText>
       {data.announcements.length === 0 && <p className="muted">No announcements yet.</p>}
-      <AnnouncementList items={data.announcements} onDelete={isAdmin ? remove : undefined} busy={action.busy} />
+      <AnnouncementList items={data.announcements} onDelete={remove} busy={action.busy} />
     </>
   );
 }

@@ -1,19 +1,31 @@
-// Learning links grouped by topic.
+// A shared library of learning links, grouped by topic.
 import { Router } from 'express';
 import { requireLogin, requireRole } from '../middleware/auth.js';
 import { Resource } from '../models/Resource.js';
 import { TOPICS } from '../topics.js';
 import * as check from '../utils/http.js';
+import { canRemove } from '../utils/scope.js';
 
 export const resourceRoutes = Router();
 resourceRoutes.use(requireLogin);
 
-resourceRoutes.get('/', requireRole('admin', 'intern'), async (req, res) => {
-  const resources = await Resource.find().sort({ createdAt: -1 }).select('title topic link note').lean();
-  res.json({ resources });
+const staff = requireRole('admin', 'mentor');
+
+resourceRoutes.get('/', requireRole('admin', 'mentor', 'intern'), async (req, res) => {
+  const found = await Resource.find().sort({ createdAt: -1 }).lean();
+  res.json({
+    resources: found.map((r) => ({
+      _id: r._id,
+      title: r.title,
+      topic: r.topic,
+      link: r.link,
+      note: r.note,
+      canDelete: req.user.role !== 'intern' && canRemove(req.user, r),
+    })),
+  });
 });
 
-resourceRoutes.post('/', requireRole('admin'), async (req, res) => {
+resourceRoutes.post('/', staff, async (req, res) => {
   const topic = check.text(req.body?.topic, 'Topic');
   if (!TOPICS.includes(topic)) throw new check.HttpError(400, 'Please choose a topic from the list.');
   const link = check.webLink(req.body?.link);
@@ -28,8 +40,10 @@ resourceRoutes.post('/', requireRole('admin'), async (req, res) => {
   res.status(201).json({ resource });
 });
 
-resourceRoutes.delete('/:id', requireRole('admin'), async (req, res) => {
-  const removed = await Resource.findByIdAndDelete(check.objectId(req.params.id, 'Resource'));
-  if (!removed) throw new check.HttpError(404, 'Resource not found.');
+resourceRoutes.delete('/:id', staff, async (req, res) => {
+  const found = await Resource.findById(check.objectId(req.params.id, 'Resource'));
+  if (!found) throw new check.HttpError(404, 'Resource not found.');
+  if (!canRemove(req.user, found)) throw new check.HttpError(403, 'You can only delete resources you added.');
+  await found.deleteOne();
   res.json({ ok: true });
 });

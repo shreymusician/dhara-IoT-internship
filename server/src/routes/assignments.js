@@ -1,4 +1,6 @@
-// Assignments: admins manage them, interns read their own and submit work.
+// Assignments: staff (Cohort Admin and mentors) manage them, interns submit work.
+// A mentor sees assignments for their own interns, and may change the ones they
+// created as long as every intern on it is theirs.
 import { Router } from 'express';
 import { requireLogin, requireRole } from '../middleware/auth.js';
 import { Assignment } from '../models/Assignment.js';
@@ -7,23 +9,25 @@ import { User } from '../models/User.js';
 import { TOPICS } from '../topics.js';
 import * as check from '../utils/http.js';
 import { countStatuses, indexSubmissions, pairKey, statusOf } from '../utils/progress.js';
+import { canSee, internFilter, visibleInternIds } from '../utils/scope.js';
 
 export const assignmentRoutes = Router();
 assignmentRoutes.use(requireLogin);
 
-const adminOnly = requireRole('admin');
+const staff = requireRole('admin', 'mentor');
 const internOnly = requireRole('intern');
-const anyRole = requireRole('admin', 'intern');
+const anyRole = requireRole('admin', 'mentor', 'intern');
 
-async function readAssignment(body) {
+async function readAssignment(body, user) {
   const topic = check.text(body?.topic, 'Topic');
   if (!TOPICS.includes(topic)) throw new check.HttpError(400, 'Please choose a topic from the list.');
   if (!Array.isArray(body?.assignedTo) || body.assignedTo.length === 0) {
     throw new check.HttpError(400, 'Choose at least one intern.');
   }
   const ids = [...new Set(body.assignedTo.map((id) => check.objectId(id, 'Intern')))];
-  const found = await User.countDocuments({ _id: { $in: ids }, role: 'intern', pending: { $ne: true } });
-  if (found !== ids.length) throw new check.HttpError(400, 'One of the chosen interns does not exist.');
+  // For a mentor this only counts their own interns.
+  const found = await User.countDocuments({ ...internFilter(user), _id: { $in: ids } });
+  if (found !== ids.length) throw new check.HttpError(400, 'One of the chosen interns is not available to you.');
   return {
     title: check.text(body.title, 'Title', { max: 150 }),
     description: check.text(body.description, 'Instructions', { max: 5000 }),
@@ -41,38 +45,60 @@ const summary = (a) => ({
   dueDate: a.dueDate,
 });
 
-// Interns only ever see assignments that are assigned to them.
-async function findForUser(id, user) {
-  const filter = { _id: check.objectId(id, 'Assignment') };
-  if (user.role === 'intern') filter.assignedTo = user._id;
+// Which assignments this person may see.
+function filterFor(user, internIds) {
+  if (user.role === 'intern') return { assignedTo: user._id };
+  if (user.role === 'mentor') return { $or: [{ assignedTo: { $in: [...internIds] } }, { createdBy: user._id }] };
+  return {};
+}
+
+const canManage = (user, assignment, internIds) =>
+  user.role === 'admin' ||
+  (String(assignment.createdBy) === user.id && assignment.assignedTo.every((id) => canSee(internIds, id)));
+
+async function findForUser(id, user, internIds) {
+  const filter = { ...filterFor(user, internIds), _id: check.objectId(id, 'Assignment') };
   const assignment = await Assignment.findOne(filter).lean();
   if (!assignment) throw new check.HttpError(404, 'Assignment not found.');
   return assignment;
 }
 
+// Finds an assignment that this staff member is allowed to change.
+async function findManageable(id, user) {
+  const internIds = await visibleInternIds(user);
+  const assignment = await findForUser(id, user, internIds);
+  if (!canManage(user, assignment, internIds)) {
+    throw new check.HttpError(403, 'Only the Cohort Admin can change this assignment.');
+  }
+  return assignment;
+}
+
 assignmentRoutes.get('/', anyRole, async (req, res) => {
   const isIntern = req.user.role === 'intern';
-  const assignments = await Assignment.find(isIntern ? { assignedTo: req.user._id } : {})
-    .sort({ createdAt: -1 })
-    .lean();
+  const internIds = await visibleInternIds(req.user);
+  const assignments = await Assignment.find(filterFor(req.user, internIds)).sort({ createdAt: -1 }).lean();
   const submissions = await Submission.find(isIntern ? { intern: req.user._id } : {}).lean();
   const index = indexSubmissions(submissions);
   res.json({
     assignments: assignments.map((a) => {
       if (isIntern) return { ...summary(a), status: statusOf(a, index.get(pairKey(a._id, req.user.id))) };
-      const statuses = a.assignedTo.map((id) => statusOf(a, index.get(pairKey(a._id, id))));
+      const statuses = a.assignedTo
+        .filter((id) => canSee(internIds, id))
+        .map((id) => statusOf(a, index.get(pairKey(a._id, id))));
       return { ...summary(a), counts: countStatuses(statuses) };
     }),
   });
 });
 
-assignmentRoutes.post('/', adminOnly, async (req, res) => {
-  const assignment = await Assignment.create({ ...(await readAssignment(req.body)), createdBy: req.user._id });
+assignmentRoutes.post('/', staff, async (req, res) => {
+  const details = await readAssignment(req.body, req.user);
+  const assignment = await Assignment.create({ ...details, createdBy: req.user._id });
   res.status(201).json({ assignment: summary(assignment) });
 });
 
 assignmentRoutes.get('/:id', anyRole, async (req, res) => {
-  const assignment = await findForUser(req.params.id, req.user);
+  const internIds = await visibleInternIds(req.user);
+  const assignment = await findForUser(req.params.id, req.user, internIds);
 
   if (req.user.role === 'intern') {
     const submission = await Submission.findOne({ assignment: assignment._id, intern: req.user._id }).lean();
@@ -83,10 +109,12 @@ assignmentRoutes.get('/:id', anyRole, async (req, res) => {
     });
   }
 
-  const interns = await User.find({ _id: { $in: assignment.assignedTo } }).sort({ name: 1 });
+  const shown = assignment.assignedTo.filter((id) => canSee(internIds, id));
+  const interns = await User.find({ _id: { $in: shown } }).sort({ name: 1 });
   const index = indexSubmissions(await Submission.find({ assignment: assignment._id }).lean());
   res.json({
-    assignment: { ...summary(assignment), assignedTo: assignment.assignedTo.map(String) },
+    assignment: { ...summary(assignment), assignedTo: shown.map(String) },
+    canEdit: canManage(req.user, assignment, internIds),
     interns: interns.map((i) => {
       const submission = index.get(pairKey(assignment._id, i.id));
       return {
@@ -99,17 +127,18 @@ assignmentRoutes.get('/:id', anyRole, async (req, res) => {
   });
 });
 
-assignmentRoutes.patch('/:id', adminOnly, async (req, res) => {
-  await findForUser(req.params.id, req.user);
-  const assignment = await Assignment.findByIdAndUpdate(req.params.id, await readAssignment(req.body), {
+assignmentRoutes.patch('/:id', staff, async (req, res) => {
+  const existing = await findManageable(req.params.id, req.user);
+  const changes = await readAssignment(req.body, req.user);
+  const assignment = await Assignment.findByIdAndUpdate(existing._id, changes, {
     returnDocument: 'after',
     runValidators: true,
   });
   res.json({ assignment: summary(assignment) });
 });
 
-assignmentRoutes.delete('/:id', adminOnly, async (req, res) => {
-  const assignment = await findForUser(req.params.id, req.user);
+assignmentRoutes.delete('/:id', staff, async (req, res) => {
+  const assignment = await findManageable(req.params.id, req.user);
   await Submission.deleteMany({ assignment: assignment._id });
   await Assignment.deleteOne({ _id: assignment._id });
   res.json({ ok: true });

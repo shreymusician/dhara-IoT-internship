@@ -8,6 +8,7 @@ import { config } from './config.js';
 import { announcementRoutes } from './routes/announcements.js';
 import { assignmentRoutes } from './routes/assignments.js';
 import { attendanceRoutes } from './routes/attendance.js';
+import { mentorRoutes } from './routes/mentors.js';
 import { photoRoutes } from './routes/photos.js';
 import { pincodeRoutes } from './routes/pincode.js';
 import { resourceRoutes } from './routes/resources.js';
@@ -43,6 +44,7 @@ export function createApp() {
   app.use('/api/photos', photoRoutes);
   app.use('/api/pincode', pincodeRoutes);
   app.use('/api/interns', internRoutes);
+  app.use('/api/mentors', mentorRoutes);
   app.use('/api/assignments', assignmentRoutes);
   app.use('/api/submissions', submissionRoutes);
   app.use('/api/dashboard', dashboardRoutes);

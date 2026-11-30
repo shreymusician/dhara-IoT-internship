@@ -1,11 +1,15 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, useApi } from '../../api.js';
+import { useAuth } from '../../auth.jsx';
 import Avatar from '../../components/Avatar.jsx';
 import JoinRequests from '../../components/JoinRequests.jsx';
+import MentorSelect from '../../components/MentorSelect.jsx';
 import { ErrorText, Loading, ProgressBar, TempPassword, formValues, useAction } from '../../components/ui.jsx';
+import { isCohortAdmin } from '../../roles.js';
 
 export default function Interns() {
+  const cohortAdmin = isCohortAdmin(useAuth().user);
   const { data, error, reload } = useApi('/interns', { live: true });
   const [adding, setAdding] = useState(false);
   const [created, setCreated] = useState(null);
@@ -37,16 +41,16 @@ export default function Interns() {
   return (
     <>
       <div className="page-head">
-        <h1>Interns</h1>
+        <h1>{cohortAdmin ? 'Interns' : 'My interns'}</h1>
         <div className="actions">
           {/* A normal link: the browser downloads the file using your login */}
           <a className="button ghost" href="/api/interns/export.csv" download>
             Download spreadsheet (CSV)
           </a>
-          {!adding && <button onClick={() => setAdding(true)}>+ Add intern</button>}
+          {cohortAdmin && !adding && <button onClick={() => setAdding(true)}>+ Add intern</button>}
         </div>
       </div>
-      <JoinRequests onApproved={reload} />
+      {cohortAdmin && <JoinRequests onApproved={reload} />}
       {created && <TempPassword info={created} onClose={() => setCreated(null)} />}
       {adding && (
         <form className="card form" onSubmit={addIntern}>
@@ -70,6 +74,7 @@ export default function Interns() {
               <input name="batch" maxLength={120} />
             </label>
           </div>
+          <MentorSelect label="Mentor (optional)" name="mentorId" defaultValue="" />
           <ErrorText>{action.error}</ErrorText>
           <div className="actions">
             <button disabled={action.busy}>{action.busy ? 'Adding…' : 'Add intern'}</button>
@@ -102,6 +107,7 @@ export default function Interns() {
               <th>Email</th>
               <th>Institution</th>
               <th>Batch</th>
+              {cohortAdmin && <th>Mentor</th>}
               <th>Progress</th>
               <th>Account</th>
             </tr>
@@ -118,6 +124,7 @@ export default function Interns() {
                 <td>{i.email}</td>
                 <td>{i.college || '-'}</td>
                 <td>{i.batch || '-'}</td>
+                {cohortAdmin && <td>{i.mentorName || 'Not assigned'}</td>}
                 <td>
                   <ProgressBar counts={i.progress} />
                 </td>

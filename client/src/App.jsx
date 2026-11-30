@@ -1,6 +1,7 @@
 // Decides which page to show, based on the address and the user's role.
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth.jsx';
+import { isCohortAdmin, isStaff } from './roles.js';
 import Layout from './components/Layout.jsx';
 import AccountStatus from './pages/AccountStatus.jsx';
 import Account from './pages/admin/Account.jsx';
@@ -12,6 +13,7 @@ import Resources from './pages/Resources.jsx';
 import AssignmentDetail from './pages/admin/AssignmentDetail.jsx';
 import Assignments from './pages/admin/Assignments.jsx';
 import InternDetail from './pages/admin/InternDetail.jsx';
+import Mentors from './pages/admin/Mentors.jsx';
 import Interns from './pages/admin/Interns.jsx';
 import Review from './pages/admin/Review.jsx';
 import Submissions from './pages/admin/Submissions.jsx';
@@ -45,7 +47,7 @@ export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        {user.role === 'admin' ? (
+        {isStaff(user) ? (
           <>
             <Route index element={<AdminDashboard />} />
             <Route path="interns" element={<Interns />} />
@@ -55,6 +57,7 @@ export default function App() {
             <Route path="submissions" element={<Submissions />} />
             <Route path="submissions/:id" element={<Review />} />
             <Route path="account" element={<Account />} />
+            {isCohortAdmin(user) && <Route path="mentors" element={<Mentors />} />}
           </>
         ) : (
           <>
@@ -62,7 +65,7 @@ export default function App() {
             <Route path="assignments/:id" element={<InternAssignment />} />
           </>
         )}
-        <Route path="attendance" element={user.role === 'admin' ? <AdminAttendance /> : <InternAttendance />} />
+        <Route path="attendance" element={isStaff(user) ? <AdminAttendance /> : <InternAttendance />} />
         <Route path="resources" element={<Resources />} />
         <Route path="announcements" element={<Announcements />} />
         <Route path="password" element={<ChangePassword />} />
