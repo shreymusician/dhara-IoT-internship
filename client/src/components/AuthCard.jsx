@@ -5,7 +5,10 @@ export default function AuthCard({ title, children, onSubmit }) {
   return (
     <div className="center">
       <form className="card form auth" onSubmit={onSubmit}>
-        <Link to="/" aria-label="Back to the home page">
+        <Link to="/" className="back">
+          <span aria-hidden="true">←</span> Back to home
+        </Link>
+        <Link to="/" aria-label="DHARA home page">
           <img src="/logo.png" alt="DHARA" />
         </Link>
         <h1>{title}</h1>
