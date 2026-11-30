@@ -194,9 +194,10 @@ button.text-button, button.text-button:not(:disabled):hover { background: none; 
 /* password box with its show / hide button inside the right edge */
 .password-field { display: flex; flex-direction: column; gap: 0.25rem; }
 .password-box { position: relative; display: flex; }
-.password-box input { flex: 1; min-width: 0; padding-right: 4.6rem; }
-.password-box button, .password-box button:not(:disabled):hover { position: absolute; right: 4px; top: 4px; bottom: 4px; padding: 0 0.75rem; background: var(--mint); color: var(--emerald); font-size: 0.85rem; box-shadow: none; }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.password-box input { flex: 1; min-width: 0; padding-right: 3.2rem; }
+.password-box button, .password-box button:not(:disabled):hover { position: absolute; right: 2px; top: 2px; bottom: 2px; width: 2.8rem; display: grid; place-items: center; padding: 0; background: transparent; color: var(--emerald); box-shadow: none; }
+.password-box button:hover { background: var(--mint); }
+.password-box svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* dashboard tiles that open a page; highlighted when something is waiting */
 .tile.link { text-decoration: none; color: inherit; }
