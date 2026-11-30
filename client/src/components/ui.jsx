@@ -1,6 +1,5 @@
 // Small building blocks reused on many pages.
-import { animate, motion, useReducedMotion } from 'motion/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 const STATUS_LABELS = {
   pending: 'Not started',
@@ -12,43 +11,20 @@ const STATUS_LABELS = {
 
 export const StatusBadge = ({ status }) => <span className={`badge ${status}`}>{STATUS_LABELS[status]}</span>;
 
-// The bar fills up from empty when it appears.
-export function ProgressBar({ counts }) {
-  const reduce = useReducedMotion();
-  return (
-    <div className="progress" title={`${counts.approved} of ${counts.total} approved`}>
-      <div className="track">
-        <motion.div
-          className="fill"
-          initial={{ width: reduce ? `${counts.percent}%` : 0 }}
-          animate={{ width: `${counts.percent}%` }}
-          transition={{ duration: reduce ? 0 : 0.9, ease: 'easeOut' }}
-        />
-      </div>
-      <span>
-        {counts.approved}/{counts.total} approved ({counts.percent}%)
-      </span>
+export const ProgressBar = ({ counts }) => (
+  <div className="progress" title={`${counts.approved} of ${counts.total} approved`}>
+    <div className="track">
+      <div className="fill" style={{ width: `${counts.percent}%` }} />
     </div>
-  );
-}
-
-// A number that counts up to its value.
-function CountUp({ value }) {
-  const reduce = useReducedMotion();
-  const [shown, setShown] = useState(0);
-  useEffect(() => {
-    if (reduce) return undefined;
-    const controls = animate(0, value, { duration: 0.8, onUpdate: (v) => setShown(Math.round(v)) });
-    return () => controls.stop();
-  }, [value, reduce]);
-  return reduce ? value : shown;
-}
+    <span>
+      {counts.approved}/{counts.total} approved ({counts.percent}%)
+    </span>
+  </div>
+);
 
 export const StatTile = ({ label, value }) => (
   <div className="tile">
-    <strong>
-      <CountUp value={value} />
-    </strong>
+    <strong>{value}</strong>
     <span>{label}</span>
   </div>
 );

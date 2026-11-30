@@ -2,7 +2,11 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth.jsx';
 import Layout from './components/Layout.jsx';
+import AdminAttendance from './pages/admin/Attendance.jsx';
 import AdminDashboard from './pages/admin/Dashboard.jsx';
+import Announcements from './pages/Announcements.jsx';
+import InternAttendance from './pages/intern/Attendance.jsx';
+import Resources from './pages/Resources.jsx';
 import AssignmentDetail from './pages/admin/AssignmentDetail.jsx';
 import Assignments from './pages/admin/Assignments.jsx';
 import InternDetail from './pages/admin/InternDetail.jsx';
@@ -53,6 +57,9 @@ export default function App() {
             <Route path="assignments/:id" element={<InternAssignment />} />
           </>
         )}
+        <Route path="attendance" element={user.role === 'admin' ? <AdminAttendance /> : <InternAttendance />} />
+        <Route path="resources" element={<Resources />} />
+        <Route path="announcements" element={<Announcements />} />
         <Route path="password" element={<ChangePassword />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

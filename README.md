@@ -19,11 +19,14 @@ A public **landing page** leads visitors to **Join** (sign up) or **Log in**.
 | Create, edit, delete and assign assignments | Submit an answer and an optional link |
 | Approve work or ask for changes, with feedback | Read feedback and resubmit |
 | Dashboard by intern and by topic | Own progress dashboard |
+| Search interns, download progress as CSV | See own attendance |
+| Record attendance per session | Open learning resources by topic |
+| Post announcements and learning resources | Read announcements |
 
 Topics: IoT Fundamentals, ESP32 Programming, Sensors and Actuators, Circuit Design,
 Embedded C and Firmware, Wireless Communication, Dashboards.
 
-**Built with:** React, Vite, React Router and [Motion](https://motion.dev) (animations) on the
+**Built with:** React, Vite, React Router and [Motion](https://motion.dev) (menu highlight) on the
 frontend; Node.js, Express and Mongoose on the backend; MongoDB for data.
 
 ### How interns join
@@ -76,7 +79,7 @@ They exist only in the local practice database.
 | Command | What it does |
 |---|---|
 | `npm run dev:lan` | Like `npm run dev`, but other devices on the same network can open `http://<your-IP>:5173`. Traffic is not encrypted, so use trusted networks only |
-| `npm test` | Runs 12 automatic checks of the backend (uses a throw-away database) |
+| `npm test` | Runs 15 automatic checks of the backend (uses a throw-away database) |
 | `npm run reset-demo` | Clears the local practice data. Stop the app first |
 | `npm run build` | Builds the website for hosting |
 | `npm start` | Runs the backend, which also serves the built website on port 4000 |
@@ -122,8 +125,8 @@ dhara_iot_project/
 │  │  ├─ db.js              connects to the database
 │  │  ├─ seed.js            demo data and first admin
 │  │  ├─ topics.js          list of internship topics
-│  │  ├─ models/            shape of the data: User, Assignment, Submission
-│  │  ├─ routes/            auth, interns, assignments, submissions, dashboard
+│  │  ├─ models/            shape of the data (one file per collection)
+│  │  ├─ routes/            one file per feature
 │  │  ├─ middleware/        login and role checks
 │  │  └─ utils/             input checks, passwords, progress maths
 │  ├─ test/api.test.js      automatic checks
@@ -147,6 +150,9 @@ dhara_iot_project/
 | `users` | admins and interns | - |
 | `assignments` | title, topic, instructions, optional due date | many interns |
 | `submissions` | answer, link, status, feedback, earlier attempts | one intern + one assignment |
+| `sessions` | name, date, who was present, late or absent | many interns |
+| `announcements` | title and message | - |
+| `resources` | title, topic, link, note | - |
 
 **Status of work:** Not started → Waiting for review → Approved, or Needs changes → resubmit.
 "Overdue" means the due date has passed and nothing was submitted.
@@ -170,6 +176,10 @@ dhara_iot_project/
 | `GET /api/submissions`, `/:id` | admin | review queue |
 | `PATCH /api/submissions/:id/review` | admin | approve or ask for changes |
 | `GET /api/dashboard` | both | progress numbers |
+| `GET /api/interns/export.csv` | admin | spreadsheet of progress and attendance |
+| `GET /api/announcements`, `/resources`, `/attendance` | both | read (interns see only their own attendance) |
+| `POST, DELETE /api/announcements`, `/resources` | admin | publish and remove |
+| `POST, PUT, DELETE /api/attendance` | admin | record and correct attendance |
 
 ## 4. Safety built in 🔐
 
@@ -231,8 +241,6 @@ turn on database backups, and use real HTTPS only. Hosting has **not** been test
 
 - Email verification for sign-ups
 - File uploads for photos, code and PDFs
-- Announcements and learning resources by topic
-- Attendance and CSV export of progress
 - Email notifications and "forgot password"
 - A separate mentor role with assigned interns
 - Search and page-by-page lists for large batches

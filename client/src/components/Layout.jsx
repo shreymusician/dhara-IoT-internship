@@ -1,11 +1,10 @@
 // The top bar that stays on every page after login.
 import { motion } from 'motion/react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 
 export default function Layout() {
   const { user, logout } = useAuth();
-  const { pathname } = useLocation();
   const links =
     user.role === 'admin'
       ? [
@@ -13,8 +12,16 @@ export default function Layout() {
           ['/interns', 'Interns'],
           ['/assignments', 'Assignments'],
           ['/submissions', 'Reviews'],
+          ['/attendance', 'Attendance'],
+          ['/resources', 'Resources'],
+          ['/announcements', 'Announcements'],
         ]
-      : [['/', 'My work']];
+      : [
+          ['/', 'My work'],
+          ['/attendance', 'Attendance'],
+          ['/resources', 'Resources'],
+          ['/announcements', 'Announcements'],
+        ];
 
   return (
     <>
@@ -44,15 +51,7 @@ export default function Layout() {
         </div>
       </header>
       <main>
-        {/* Changing the key replays the entrance animation on every new page */}
-        <motion.div
-          key={pathname}
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, ease: 'easeOut' }}
-        >
-          <Outlet />
-        </motion.div>
+        <Outlet />
       </main>
       <footer>
         <strong>DHARA</strong>, an initiative of Anita Humanitarian Foundation

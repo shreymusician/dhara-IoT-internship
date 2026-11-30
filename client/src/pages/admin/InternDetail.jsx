@@ -20,7 +20,7 @@ export default function InternDetail() {
   const action = useAction();
 
   if (!data) return <Loading error={error} />;
-  const { intern, progress, work } = data;
+  const { intern, progress, work, attendance } = data;
 
   const update = (body) => api(`/interns/${id}`, { method: 'PATCH', body });
 
@@ -60,6 +60,12 @@ export default function InternDetail() {
       <section className="card">
         <h2>Progress</h2>
         <ProgressBar counts={progress} />
+        <p>
+          <strong>Attendance:</strong>{' '}
+          {attendance.marked === 0
+            ? 'not recorded yet'
+            : `${attendance.percent}% (${attendance.present} present, ${attendance.late} late, ${attendance.absent} absent)`}
+        </p>
         <div className="table-wrap">
           <table>
             <thead>

@@ -9,6 +9,8 @@ export default function Interns() {
   const [adding, setAdding] = useState(false);
   const [created, setCreated] = useState(null);
   const action = useAction();
+  const [search, setSearch] = useState('');
+  const [batch, setBatch] = useState('');
 
   function addIntern(event) {
     event.preventDefault();
@@ -23,11 +25,25 @@ export default function Interns() {
 
   if (!data) return <Loading error={error} />;
 
+  const batches = [...new Set(data.interns.map((i) => i.batch).filter(Boolean))].sort();
+  const wanted = search.trim().toLowerCase();
+  const shown = data.interns.filter(
+    (i) =>
+      (!batch || i.batch === batch) &&
+      (!wanted || [i.name, i.email, i.college].some((value) => value.toLowerCase().includes(wanted))),
+  );
+
   return (
     <>
       <div className="page-head">
         <h1>Interns</h1>
-        {!adding && <button onClick={() => setAdding(true)}>+ Add intern</button>}
+        <div className="actions">
+          {/* A normal link: the browser downloads the file using your login */}
+          <a className="button ghost" href="/api/interns/export.csv" download>
+            Download spreadsheet (CSV)
+          </a>
+          {!adding && <button onClick={() => setAdding(true)}>+ Add intern</button>}
+        </div>
       </div>
       <JoinRequests onApproved={reload} />
       {created && <TempPassword info={created} onClose={() => setCreated(null)} />}
@@ -62,6 +78,21 @@ export default function Interns() {
           </div>
         </form>
       )}
+      <div className="filters">
+        <label>
+          Search by name, email or college
+          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
+        </label>
+        <label>
+          Batch
+          <select value={batch} onChange={(e) => setBatch(e.target.value)}>
+            <option value="">All batches</option>
+            {batches.map((b) => (
+              <option key={b}>{b}</option>
+            ))}
+          </select>
+        </label>
+      </div>
       <section className="card table-wrap">
         <table>
           <thead>
@@ -75,7 +106,7 @@ export default function Interns() {
             </tr>
           </thead>
           <tbody>
-            {data.interns.map((i) => (
+            {shown.map((i) => (
               <tr key={i.id}>
                 <td>
                   <Link to={`/interns/${i.id}`}>{i.name}</Link>
@@ -91,7 +122,9 @@ export default function Interns() {
             ))}
           </tbody>
         </table>
-        {data.interns.length === 0 && <p className="muted">No interns yet.</p>}
+        {shown.length === 0 && (
+          <p className="muted">{data.interns.length === 0 ? 'No interns yet.' : 'No intern matches your search.'}</p>
+        )}
       </section>
     </>
   );

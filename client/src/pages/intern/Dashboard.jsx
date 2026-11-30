@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useApi } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
+import AnnouncementList from '../../components/AnnouncementList.jsx';
 import { Loading, ProgressBar, StatusBadge, StatusTiles, TopicProgress, dueText } from '../../components/ui.jsx';
 
 // Work that needs the intern's attention comes first.
@@ -10,13 +11,25 @@ export default function InternDashboard() {
   const { user } = useAuth();
   const dashboard = useApi('/dashboard');
   const list = useApi('/assignments');
+  // Optional: the page still works if this one fails to load.
+  const news = useApi('/announcements').data?.announcements ?? [];
   if (!dashboard.data || !list.data) return <Loading error={dashboard.error || list.error} />;
 
   const assignments = list.data.assignments.toSorted((a, b) => ORDER[a.status] - ORDER[b.status]);
 
   return (
     <>
-      <h1>Hello, {user.name} 🌱</h1>
+      <h1>Hello, {user.name}</h1>
+      {news.length > 0 && (
+        <>
+          <AnnouncementList items={news.slice(0, 2)} />
+          {news.length > 2 && (
+            <p>
+              <Link to="/announcements">See all announcements</Link>
+            </p>
+          )}
+        </>
+      )}
       <section className="card">
         <h2>Your progress</h2>
         <ProgressBar counts={dashboard.data.overall} />

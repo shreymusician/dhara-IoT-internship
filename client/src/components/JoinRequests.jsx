@@ -1,5 +1,4 @@
 // Mentor's list of people waiting to join.
-import { AnimatePresence, motion } from 'motion/react';
 import { api, useApi } from '../api.js';
 import { ErrorText, useAction } from './ui.jsx';
 
@@ -32,14 +31,8 @@ export default function JoinRequests({ onApproved }) {
       <p className="muted small">Approve only people you recognise. Email addresses are not verified.</p>
       <ErrorText>{action.error}</ErrorText>
       <ul>
-        <AnimatePresence>
           {data.requests.map((person) => (
-            <motion.li
-              key={person.id}
-              initial={{ opacity: 0, x: -16 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 40 }}
-            >
+            <li key={person.id}>
               <div>
                 <strong>{person.name}</strong>
                 <span className="muted">
@@ -54,9 +47,8 @@ export default function JoinRequests({ onApproved }) {
                   Reject
                 </button>
               </div>
-            </motion.li>
+            </li>
           ))}
-        </AnimatePresence>
       </ul>
     </section>
   );

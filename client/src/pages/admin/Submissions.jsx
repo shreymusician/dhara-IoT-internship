@@ -28,7 +28,7 @@ export default function Submissions() {
       ) : (
         <section className="card table-wrap">
           {data.submissions.length === 0 ? (
-            <p className="muted">Nothing here right now. 🌿</p>
+            <p className="muted">Nothing here right now.</p>
           ) : (
             <table>
               <thead>

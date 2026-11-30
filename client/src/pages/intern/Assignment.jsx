@@ -41,7 +41,7 @@ export default function InternAssignment() {
           <Work submission={submission} />
         </section>
       )}
-      {sent && <p className="notice">Sent to your mentor. Nice work! 🎉</p>}
+      {sent && <p className="notice">Sent to your mentor. Nice work!</p>}
       {status !== 'approved' && (
         <form className="card form" onSubmit={submit} key={submission?.submittedAt ?? 'new'}>
           <h2>{submission ? 'Update your work' : 'Submit your work'}</h2>
