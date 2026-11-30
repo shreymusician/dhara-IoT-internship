@@ -36,7 +36,7 @@ export default function Layout() {
         </nav>
         <div className="who">
           <Avatar person={user} />
-          <span>
+          <span className="who-name">
             {user.name} <small>({user.role === 'admin' ? 'Mentor' : 'Intern'})</small>
           </span>
           <NavLink to="/password">Password</NavLink>

@@ -28,7 +28,9 @@ body {
   background: var(--paper);
   line-height: 1.55;
 }
-h1, h2, h3 { font-weight: 800; line-height: 1.2; }
+h1, h2, h3 { font-weight: 800; line-height: 1.2; text-wrap: balance; }
+/* shares words evenly between lines instead of leaving one word alone */
+.tagline, .by, .lead, .closing p, .pillars p { text-wrap: balance; }
 h1 { font-size: 1.9rem; margin: 0.4rem 0 1rem; }
 h2 { font-size: 1.25rem; margin: 0.2rem 0 0.7rem; }
 a { color: var(--emerald); text-underline-offset: 3px; }
@@ -316,9 +318,67 @@ button:not(:disabled):hover, a.button:hover { box-shadow: 0 4px 12px rgb(15 61 4
 
 @media (max-width: 600px) {
   .topic-row { grid-template-columns: 1fr; }
-  .kicker { letter-spacing: 0.25em; }
+
+  /* top bar: logo on the left, actions on the right, on one line */
+  .topbar { gap: 0.5rem; padding: 0.5rem 0.9rem; }
+  .brand { height: 40px; }
+  .topbar nav:empty { display: none; }
+  .topbar .who { margin-left: auto; flex-wrap: nowrap; gap: 0.35rem; }
+  .who a { padding-inline: 0.55rem; white-space: nowrap; }
+  .who button, .who a.button { padding-inline: 0.9rem; white-space: nowrap; }
+  /* the photo or initial is enough here; screen readers still hear the name */
+  .who-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  /* menu tabs stay in one row that can be swiped */
+  .topbar nav:not(:empty) { flex-wrap: nowrap; overflow-x: auto; padding: 3px; }
+  .topbar nav a { white-space: nowrap; }
+  .topbar nav:not(:empty) { scrollbar-width: thin; }
+  /* wide tables scroll sideways instead of breaking names apart */
+  td a { white-space: nowrap; }
+  main { padding: 1.1rem 0.9rem; }
+  /* number tiles: three in a row, so the page needs less scrolling */
+  .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+  .tile { padding: 0.5rem 0.6rem; border-radius: 12px; }
+  .tile strong { font-size: 1.5rem; }
+  .tile span { display: block; font-size: 0.76rem; line-height: 1.3; }
+
+  /* landing page: even spacing and balanced lines */
+  .hero-inner { padding: 3.5rem 1rem 2.25rem; }
+  .decor.sun { width: 40px; height: 40px; top: 10px; left: 10px; }
+  .decor.leaves { width: 66px; }
+  .decor.blob.one { width: 130px; height: 130px; left: -90px; }
+  .decor.blob.two { width: 110px; height: 110px; right: -70px; bottom: 2%; }
+  .tagline { font-size: 1rem; }
+  .by { font-size: 0.82rem; margin-bottom: 1.4rem; }
+  .kicker { font-size: 0.74rem; letter-spacing: 0.25em; }
+  .hero h1 { font-size: clamp(2.1rem, 11vw, 2.8rem); margin-bottom: 1.1rem; }
   .program svg { display: none; }
-  .pillars { grid-template-columns: 1fr; gap: 1.6rem; }
-  .pillars::before { display: none; }
-  .topics li { flex-basis: 100%; }
+  .program span { font-size: 0.9rem; padding: 0.6rem 1.3rem; }
+  .lead { font-size: 1.05rem; }
+  .hero .actions { flex-direction: column; align-items: stretch; max-width: 300px; margin: 0 auto; }
+
+  /* Learn, Build, Impact side by side, like the poster */
+  .pillars { gap: 0.5rem; padding: 2rem 0.75rem 0; }
+  .pillars::before { top: calc(2rem + 28px); }
+  .orb { width: 60px; height: 60px; }
+  .orb svg { width: 28px; height: 28px; }
+  .pillars h2 { font-size: 1.1rem; }
+  .pillars p { font-size: 0.82rem; line-height: 1.35; }
+
+  /* topics and steps become compact rows: number on the left, text beside it */
+  .band { padding: 2.25rem 0.9rem 0; }
+  .band > h2 { font-size: 1.5rem; margin-bottom: 1rem; }
+  .topics, .steps { flex-direction: column; flex-wrap: nowrap; gap: 0.7rem; }
+  .topics li, .steps li { flex: none; display: grid; grid-template-columns: auto 1fr; column-gap: 0.8rem; align-items: start; text-align: left; padding: 0.85rem 1rem; }
+  .number { grid-row: span 2; width: 38px; height: 38px; }
+  .topics h3, .steps h3 { margin: 0 0 0.15rem; font-size: 1.02rem; }
+  .topics p, .steps p { font-size: 0.92rem; }
+  .closing { padding-top: 2.5rem; }
+}
+
+/* very narrow phones */
+@media (max-width: 360px) {
+  .brand { height: 30px; }
+  .topbar { padding-inline: 0.5rem; }
+  .who { font-size: 0.86rem; }
+  .who a, .who button, .who a.button { padding-inline: 0.5rem; }
 }
