@@ -9,7 +9,7 @@ A full-stack web app to manage interns, give assignments, review their work and 
 
 ## 1. What it can do
 
-A public **landing page** leads visitors to **Join** (sign up) or **Log in**.
+A public **landing page** leads visitors to **Apply Now** (sign up) or **Log in**.
 
 | Admin / Mentor | Intern |
 |---|---|
@@ -31,7 +31,7 @@ frontend; Node.js, Express and Mongoose on the backend; MongoDB for data.
 
 ### How interns join
 
-1. **Sign up (the normal way):** landing page → **Join** → fill the form. The account is
+1. **Sign up (the normal way):** landing page → **Apply Now** → fill the form. The account is
    *waiting*. The mentor opens **Interns → Join requests** and approves it (or rejects it, which
    deletes it). Then the intern logs in.
 2. **Added by the mentor:** **Interns → Add intern** gives a temporary password to share privately.
@@ -81,7 +81,7 @@ They exist only in the local practice database.
 
 ### Try the full flow
 
-1. On the landing page choose **Join** and sign up with a made-up intern.
+1. On the landing page choose **Apply Now** and sign up with a made-up intern.
 2. Log in as the demo mentor → **Interns** → **Approve** the request.
 3. **Assignments** → **New assignment** → choose the new intern.
    Then log out, log in as the new intern, open the assignment and submit.

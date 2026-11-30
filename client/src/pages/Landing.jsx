@@ -63,7 +63,7 @@ export default function Landing() {
         <div className="who">
           <Link to="/login">Log in</Link>
           <Link to="/signup" className="button">
-            Join
+            Apply Now
           </Link>
         </div>
       </header>
@@ -105,7 +105,7 @@ export default function Landing() {
             <p className="lead">Connecting Technology, Innovation &amp; Nature.</p>
             <div className="actions">
               <Link to="/signup" className="button big">
-                Join as an intern
+                Apply Now
               </Link>
               <Link to="/login" className="button big ghost">
                 I already have an account
@@ -143,7 +143,7 @@ export default function Landing() {
         <h2>Innovate for Tomorrow. Engineer for Nature.</h2>
         <p>Learn. Build. Innovate. Make an Impact.</p>
         <Link to="/signup" className="button big">
-          Join as an intern
+          Apply Now
         </Link>
         <svg className="hills" viewBox="0 0 1200 90" preserveAspectRatio="none" aria-hidden="true">
           <path d="M0 40C180 0 340 70 560 42S950 4 1200 40V90H0Z" fill="#cdeacb" />

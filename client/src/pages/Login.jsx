@@ -27,7 +27,7 @@ export default function Login() {
       <ErrorText>{error}</ErrorText>
       <button disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
       <p>
-        New here? <Link to="/signup">Join as an intern</Link>
+        New here? <Link to="/signup">Apply Now</Link>
       </p>
       <p className="muted small">Forgot your password? Ask your mentor to reset it.</p>
     </AuthCard>
