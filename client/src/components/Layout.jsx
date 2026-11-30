@@ -1,58 +1,79 @@
 // The top bar that stays on every page after login.
-import { NavLink, Outlet } from 'react-router-dom';
+// Wide screens show the menu as tabs; phones show a ☰ button that opens a left panel.
+import { useEffect, useRef } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { ROLE_LABELS, isCohortAdmin, isStaff } from '../roles.js';
 import Avatar from './Avatar.jsx';
+import SideMenu from './SideMenu.jsx';
+import './menu.css';
 
 export default function Layout() {
   const { user, logout } = useAuth();
-  const links =
-    isStaff(user)
-      ? [
-          ['/', 'Dashboard'],
-          // Only the Cohort Admin manages mentors.
-          ...(isCohortAdmin(user) ? [['/mentors', 'Mentors']] : []),
-          ['/interns', 'Interns'],
-          ['/assignments', 'Assignments'],
-          ['/submissions', 'Reviews'],
-          ['/attendance', 'Attendance'],
-          ['/resources', 'Resources'],
-          ['/announcements', 'Announcements'],
-        ]
-      : [
-          ['/', 'My work'],
-          ['/attendance', 'Attendance'],
-          ['/resources', 'Resources'],
-          ['/announcements', 'Announcements'],
-        ];
+  const { pathname } = useLocation();
+  const menu = useRef(null);
+
+  const links = isStaff(user)
+    ? [
+        ['/', 'Dashboard'],
+        // Only the Cohort Admin manages mentors.
+        ...(isCohortAdmin(user) ? [['/mentors', 'Mentors']] : []),
+        ['/interns', 'Interns'],
+        ['/assignments', 'Assignments'],
+        ['/submissions', 'Reviews'],
+        ['/attendance', 'Attendance'],
+        ['/resources', 'Resources'],
+        ['/announcements', 'Announcements'],
+      ]
+    : [
+        ['/', 'My work'],
+        ['/attendance', 'Attendance'],
+        ['/resources', 'Resources'],
+        ['/announcements', 'Announcements'],
+      ];
+  // Staff edit their details and password on one page.
+  const accountLink = isStaff(user) ? ['/account', 'Account'] : ['/password', 'Password'];
+
+  // Close the panel after moving to another page.
+  useEffect(() => menu.current?.close(), [pathname]);
+
+  const navLinks = (list) =>
+    list.map(([to, label]) => (
+      <NavLink key={to} to={to} end={to === '/'} onClick={() => menu.current?.close()}>
+        {label}
+      </NavLink>
+    ));
 
   return (
     <>
-      <header className="topbar">
+      <header className="topbar app">
+        <button
+          type="button"
+          className="menu-button"
+          aria-label="Open menu"
+          aria-haspopup="dialog"
+          onClick={() => menu.current.showModal()}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
         <img src="/logo.png" alt="DHARA" className="brand" />
-        <nav>
-          {links.map(([to, label]) => (
-            <NavLink key={to} to={to} end={to === '/'}>
-              {label}
-            </NavLink>
-          ))}
-        </nav>
+        <nav>{navLinks(links)}</nav>
         <div className="who">
           <Avatar person={user} />
           <span className="who-name">
             {user.name} <small>({ROLE_LABELS[user.role]})</small>
           </span>
-          {/* Staff edit their details and password on one page */}
-          {isStaff(user) ? (
-            <NavLink to="/account">Account</NavLink>
-          ) : (
-            <NavLink to="/password">Password</NavLink>
-          )}
+          {navLinks([accountLink])}
           <button className="ghost" onClick={logout}>
             Log out
           </button>
         </div>
       </header>
+      <SideMenu ref={menu} user={user} onLogout={logout}>
+        {navLinks([...links, accountLink])}
+      </SideMenu>
       <main>
         <Outlet />
       </main>
