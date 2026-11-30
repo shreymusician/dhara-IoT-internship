@@ -118,21 +118,27 @@ export default function Signup() {
   return (
     <AuthCard title="Join the internship" onSubmit={submit} wide>
       <div className="photo-picker">
-        {photo ? (
-          <img className="avatar large" src={photo} alt="Your chosen profile picture" />
-        ) : (
-          <span className="avatar large" aria-hidden="true">
-            +
-          </span>
-        )}
-        <label>
+        {/* The whole circle is the button: the real file box is hidden inside it */}
+        <label className="photo-button">
+          <input
+            className="visually-hidden"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={choosePhoto}
+          />
+          {photo ? (
+            <img className="avatar large" src={photo} alt="Your chosen profile picture" />
+          ) : (
+            <span className="avatar large" aria-hidden="true">
+              +
+            </span>
+          )}
           <span>
-            Profile image <Optional />
+            {photo ? 'Change photo' : 'Profile image'} <Optional />
           </span>
-          <input type="file" accept="image/jpeg,image/png,image/webp" onChange={choosePhoto} />
         </label>
         {photo && (
-          <button type="button" className="ghost" onClick={() => setPhoto('')}>
+          <button type="button" className="text-button" onClick={() => setPhoto('')}>
             Remove photo
           </button>
         )}

@@ -179,8 +179,13 @@ fieldset, .row > * { min-width: 0; }
 .avatar { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: var(--mint); border: 2px solid var(--white); box-shadow: 0 0 0 1px var(--line); font-weight: 800; color: var(--emerald); vertical-align: middle; }
 .avatar.large { width: 96px; height: 96px; font-size: 2rem; }
 .photo-picker { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; text-align: center; }
-.photo-picker label { align-items: center; max-width: 100%; }
-.photo-picker input { max-width: 100%; }
+.photo-button { position: relative; align-items: center; gap: 0.5rem; cursor: pointer; }
+.photo-button .avatar { transition: box-shadow 0.15s; }
+.photo-button:hover .avatar { box-shadow: 0 0 0 3px var(--leaf); }
+/* shows keyboard users where they are, since the file box itself is hidden */
+.photo-button:focus-within .avatar { outline: 3px solid var(--emerald); outline-offset: 3px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+button.text-button, button.text-button:not(:disabled):hover { background: none; box-shadow: none; transform: none; color: var(--red); padding: 0; text-decoration: underline; font-size: 0.9rem; }
 .optional { font-weight: 400; color: var(--muted); }
 .follow-up { display: flex; flex-direction: column; gap: 0.85rem; background: var(--paper); border-left: 4px solid var(--leaf); border-radius: 10px; padding: 0.8rem; }
 .consent { align-items: flex-start; gap: 0.5rem; }
