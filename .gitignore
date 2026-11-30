@@ -4,3 +4,5 @@ server/.env
 server/.local-db/
 server/.local-secret
 *.log
+
+.early.coverage
