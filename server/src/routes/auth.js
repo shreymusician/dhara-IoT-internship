@@ -144,6 +144,6 @@ authRoutes.post('/password', requireLogin, async (req, res) => {
   user.mustChangePassword = false;
   user.tokenVersion += 1;
   await user.save();
-  startSession(res, user);
+  startSession(res, user, req.remembered); // keeps a "Remember me" login long
   res.json({ user: user.toPublic() });
 });

@@ -130,7 +130,7 @@ They exist only in the local practice database.
 | Command | What it does |
 |---|---|
 | `npm run dev:lan` | Like `npm run dev`, but other devices on the same network can open `http://<your-IP>:5173`. Traffic is not encrypted, so use trusted networks only |
-| `npm test` | Runs 21 automatic checks of the backend (uses a throw-away database) |
+| `npm test` | Runs 23 automatic checks of the backend (uses a throw-away database) |
 | `npm run reset-demo` | Clears the local practice data. Stop the app first |
 | `npm run build` | Builds the website for hosting |
 | `npm start` | Runs the backend, which also serves the built website on port 4000 |
@@ -243,7 +243,7 @@ dhara_iot_project/
 ## 4. Safety built in 🔐
 
 - Passwords are stored only as bcrypt hashes.
-- The login lives in an `httpOnly`, `SameSite=Strict` cookie and lasts 8 hours.
+- The login lives in an `httpOnly`, `SameSite=Strict` cookie and lasts 8 hours, or 30 days when "Remember me" is ticked at login (leave it unticked on shared computers).
 - The **backend** checks roles on every request; hiding a button is never the only protection.
 - 10 wrong logins from one address pause logins for 15 minutes.
 - Nobody gets into the internship pages without mentor approval; the server checks this on every request. Sign-ups cannot choose a role, are limited to 40 per hour

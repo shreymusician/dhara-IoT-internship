@@ -154,6 +154,11 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 }
 .custom-select {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-weight: 600;
+  font-size: 0.95rem;
 }
 .custom-select-native {
   position: absolute;
@@ -199,6 +204,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 }
 .custom-select-options {
   position: absolute;
+  top: 100%; /* opens under the box, not over it */
   z-index: 30;
   width: 100%;
   max-height: 280px;
@@ -505,6 +511,7 @@ button:not(:disabled):hover, a.button:hover { box-shadow: 0 4px 12px rgb(15 61 4
   .custom-select-options {
     position: fixed;
     z-index: 30;
+    top: auto;
     left: 0.75rem;
     right: 0.75rem;
     bottom: max(0.75rem, env(safe-area-inset-bottom));

@@ -37,6 +37,7 @@ export async function requireLogin(req, res, next) {
   const user = await User.findById(payload.sub);
   if (!user || user.tokenVersion !== payload.v) throw new HttpError(401, 'Please log in.');
   req.user = user;
+  req.remembered = payload.exp - payload.iat > HOURS * 60 * 60;
   next();
 }
 

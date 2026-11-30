@@ -667,3 +667,24 @@ test('deleting an assignment removes its submissions', async () => {
   assert.equal((await admin('DELETE', `/assignments/${assignmentId}`)).status, 200);
   assert.equal(await Submission.countDocuments({ assignment: assignmentId }), 0);
 });
+
+test('changing the password keeps a "remember me" login long', async () => {
+  const send = (url, body, cookie = '') =>
+    fetch(base + url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: JSON.stringify(body),
+    });
+  const session = (response) => response.headers.getSetCookie().find((c) => c.startsWith('dhara_session='));
+  const { email } = DEMO.interns[2];
+  for (const [rememberMe, maxAge, from, to] of [
+    [true, 2592000, DEMO.internPassword, 'first-new-password-1'],
+    [false, 28800, 'first-new-password-1', 'second-new-password-2'],
+  ]) {
+    const login = await send('/auth/login', { email, password: from, rememberMe });
+    const cookie = session(login).split(';')[0];
+    const changed = await send('/auth/password', { currentPassword: from, newPassword: to }, cookie);
+    assert.equal(changed.status, 200);
+    assert.match(session(changed), new RegExp(`Max-Age=${maxAge}`, 'i'));
+  }
+});
