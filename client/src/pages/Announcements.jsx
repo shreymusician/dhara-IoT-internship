@@ -2,7 +2,7 @@
 import { api, useApi } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import AnnouncementList from '../components/AnnouncementList.jsx';
-import { isCohortAdmin, isStaff } from '../roles.js';
+import { isStaff } from '../roles.js';
 import { ErrorText, Loading, formValues, useAction } from '../components/ui.jsx';
 
 export default function Announcements() {
@@ -44,7 +44,7 @@ export default function Announcements() {
             <textarea name="message" rows={4} maxLength={3000} required />
           </label>
           <div className="actions">
-            <button disabled={action.busy}>{isCohortAdmin(user) ? 'Post to everyone' : 'Post to my interns'}</button>
+            <button disabled={action.busy}>Post to everyone</button>
           </div>
         </form>
       )}

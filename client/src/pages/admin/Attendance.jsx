@@ -137,16 +137,14 @@ export default function Attendance() {
                   <td>{count(s, 'late')}</td>
                   <td>{count(s, 'absent')}</td>
                   <td>
-                    {s.canEdit && (
-                      <div className="actions">
-                        <button className="ghost" onClick={() => setEditing(s)}>
-                          Edit
-                        </button>
-                        <button className="danger" onClick={() => remove(s)} disabled={action.busy}>
-                          Delete
-                        </button>
-                      </div>
-                    )}
+                    <div className="actions">
+                      <button className="ghost" onClick={() => setEditing(s)}>
+                        Edit
+                      </button>
+                      <button className="danger" onClick={() => remove(s)} disabled={action.busy}>
+                        Delete
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

@@ -1,12 +1,11 @@
 // Staff record attendance per session; interns see only their own.
-// Mentors see and mark only their own interns.
 import { Router } from 'express';
 import { requireLogin, requireRole } from '../middleware/auth.js';
 import { ATTENDANCE, Session } from '../models/Session.js';
 import { User } from '../models/User.js';
 import { attendanceOf } from '../utils/attendance.js';
 import * as check from '../utils/http.js';
-import { canSee, internFilter, visibleInternIds } from '../utils/scope.js';
+import { approvedInterns } from '../utils/scope.js';
 
 export const attendanceRoutes = Router();
 attendanceRoutes.use(requireLogin);
@@ -15,7 +14,7 @@ const staff = requireRole('admin', 'mentor');
 const newestFirst = { date: -1, createdAt: -1 };
 
 // The browser sends { internId: "present" | "late" | "absent", ... }
-async function readSession(body, user) {
+async function readSession(body) {
   const title = check.text(body?.title, 'Session name', { max: 150 });
   const date = check.date(body?.date, 'Date');
   if (!date) throw new check.HttpError(400, 'Date is required.');
@@ -27,20 +26,14 @@ async function readSession(body, user) {
     if (!ATTENDANCE.includes(status)) throw new check.HttpError(400, 'Choose present, late or absent.');
     return { intern: check.objectId(id, 'Intern'), status };
   });
-  const found = await User.countDocuments({ ...internFilter(user), _id: { $in: records.map((r) => r.intern) } });
-  if (found !== records.length) throw new check.HttpError(400, 'One of the marked interns is not available to you.');
+  const found = await User.countDocuments({ ...approvedInterns, _id: { $in: records.map((r) => r.intern) } });
+  if (found !== records.length) throw new check.HttpError(400, 'One of the marked interns does not exist.');
   return { title, date, records };
 }
 
-// A mentor may change a session only if every intern marked in it is theirs.
-const canManage = (session, ids) => session.records.every((r) => canSee(ids, r.intern));
-
-async function findManageable(id, user) {
+async function findSession(id) {
   const session = await Session.findById(check.objectId(id, 'Session'));
   if (!session) throw new check.HttpError(404, 'Session not found.');
-  if (!canManage(session, await visibleInternIds(user))) {
-    throw new check.HttpError(403, 'Only the Cohort Admin can change this session.');
-  }
   return session;
 }
 
@@ -57,33 +50,24 @@ attendanceRoutes.get('/', requireRole('admin', 'mentor', 'intern'), async (req, 
       })),
     });
   }
-  const ids = await visibleInternIds(req.user);
-  const sessions = await Session.find(ids ? { 'records.intern': { $in: [...ids] } } : {})
-    .sort(newestFirst)
-    .lean();
-  res.json({
-    sessions: sessions.map((s) => ({
-      ...s,
-      canEdit: canManage(s, ids),
-      records: s.records.filter((r) => canSee(ids, r.intern)),
-    })),
-  });
+  const sessions = await Session.find().sort(newestFirst).lean();
+  res.json({ sessions });
 });
 
 attendanceRoutes.post('/', staff, async (req, res) => {
-  const session = await Session.create(await readSession(req.body, req.user));
+  const session = await Session.create(await readSession(req.body));
   res.status(201).json({ session });
 });
 
 attendanceRoutes.put('/:id', staff, async (req, res) => {
-  const session = await findManageable(req.params.id, req.user);
-  session.set(await readSession(req.body, req.user));
+  const session = await findSession(req.params.id);
+  session.set(await readSession(req.body));
   await session.save();
   res.json({ session });
 });
 
 attendanceRoutes.delete('/:id', staff, async (req, res) => {
-  const session = await findManageable(req.params.id, req.user);
+  const session = await findSession(req.params.id);
   await session.deleteOne();
   res.json({ ok: true });
 });

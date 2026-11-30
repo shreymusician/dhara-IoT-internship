@@ -24,13 +24,7 @@ async function freeEmail(email, exceptId) {
 
 mentorRoutes.get('/', async (req, res) => {
   const mentors = await User.find({ role: 'mentor' }).sort({ name: 1 });
-  const interns = await User.find({ role: 'intern', pending: { $ne: true } }).select('mentor').lean();
-  res.json({
-    mentors: mentors.map((m) => ({
-      ...m.toPublic(),
-      internCount: interns.filter((i) => String(i.mentor) === m.id).length,
-    })),
-  });
+  res.json({ mentors: mentors.map((m) => m.toPublic()) });
 });
 
 mentorRoutes.post('/', async (req, res) => {

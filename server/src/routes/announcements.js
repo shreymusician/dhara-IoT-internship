@@ -1,9 +1,7 @@
-// Announcements. The Cohort Admin's notes reach everyone. A mentor's notes reach
-// that mentor's interns (and are visible to the Cohort Admin).
+// Announcements reach everyone. Staff write them and may delete their own.
 import { Router } from 'express';
 import { requireLogin, requireRole } from '../middleware/auth.js';
 import { Announcement } from '../models/Announcement.js';
-import { User } from '../models/User.js';
 import * as check from '../utils/http.js';
 import { canRemove } from '../utils/scope.js';
 
@@ -12,15 +10,8 @@ announcementRoutes.use(requireLogin);
 
 const staff = requireRole('admin', 'mentor');
 
-async function visibleFilter(user) {
-  if (user.role === 'admin') return {};
-  const admins = await User.find({ role: 'admin' }).distinct('_id');
-  const mentor = user.role === 'mentor' ? user._id : user.mentor;
-  return { createdBy: { $in: mentor ? [...admins, mentor] : admins } };
-}
-
 announcementRoutes.get('/', requireRole('admin', 'mentor', 'intern'), async (req, res) => {
-  const found = await Announcement.find(await visibleFilter(req.user))
+  const found = await Announcement.find()
     .sort({ createdAt: -1 })
     .limit(50)
     .populate('createdBy', 'name')

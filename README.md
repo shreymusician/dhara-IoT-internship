@@ -13,24 +13,24 @@ A public **landing page** leads visitors to **Apply Now** (sign up) or **Log in*
 
 ### Three levels: Cohort Admin → Mentors → Interns
 
+Everyone belongs to **one internship**, so interns are not split between mentors.
+
 | What | Cohort Admin | Mentor | Intern |
 |---|---|---|---|
 | Add, edit, deactivate mentors | ✅ | - | - |
-| Approve sign-ups, add or edit interns, assign mentors | ✅ | - | - |
-| See interns and their progress | everyone | own interns | self |
-| Create assignments and review work | everyone | own interns | submits own |
-| Change an assignment | any | ones they created, for own interns | - |
-| Attendance | everyone | own interns | sees own |
-| Announcements | to everyone | to own interns | reads |
-| Learning resources (shared) | add, delete any | add, delete own | opens |
-| CSV export | everyone | own interns | - |
+| Approve sign-ups, add or edit interns | ✅ | - | - |
+| See interns and their progress | ✅ | ✅ | self |
+| Create assignments and review work | ✅ | ✅ | submits own |
+| Change an assignment | any | ones they created | - |
+| Attendance | ✅ | ✅ | sees own |
+| Announcements and resources | add, delete any | add, delete own | reads |
+| CSV export | ✅ | ✅ | - |
 
 The server enforces this table on every request. The database stores the Cohort Admin with the
 role `admin`, so an existing admin account is the Cohort Admin automatically. There is no screen
 for creating a second Cohort Admin.
 
-To set up a team: **Mentors → Add mentor** (share the temporary password privately), then assign
-interns from a join request, the **Add intern** form or an intern's page.
+To add a mentor: **Mentors → Add mentor**, then share the temporary password privately.
 
 Topics: IoT Fundamentals, ESP32 Programming, Sensors and Actuators, Circuit Design,
 Embedded C and Firmware, Wireless Communication, Dashboards.
@@ -41,7 +41,7 @@ only); Node.js, Express and Mongoose on the backend; MongoDB for data.
 ### How interns join
 
 1. **Sign up (the normal way):** landing page → **Apply Now** → fill the form. The account is
-   *waiting*. The mentor opens **Interns → Join requests**, picks a mentor and approves it, or rejects it. The
+   *waiting*. The mentor opens **Interns → Join requests** and approves or rejects it. The
    applicant can log in meanwhile to follow the status.
 2. **Added by the mentor:** **Interns → Add intern** gives a temporary password to share privately.
 
@@ -182,7 +182,7 @@ dhara_iot_project/
 
 | Collection | Holds | Linked to |
 |---|---|---|
-| `users` | Cohort Admin, mentors and interns, with sign-up details and a small photo | an intern links to a mentor |
+| `users` | Cohort Admin, mentors and interns, with sign-up details and a small photo | - |
 | `assignments` | title, topic, instructions, optional due date | many interns |
 | `submissions` | answer, link, status, feedback, earlier attempts | one intern + one assignment |
 | `sessions` | name, date, who was present, late or absent | many interns |

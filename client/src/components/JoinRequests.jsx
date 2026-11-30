@@ -1,20 +1,16 @@
 // Cohort Admin's list of people waiting to join.
-import { useState } from 'react';
 import { api, useApi } from '../api.js';
 import Avatar from './Avatar.jsx';
-import MentorSelect from './MentorSelect.jsx';
 import ProfileDetails from './ProfileDetails.jsx';
 import { ErrorText, useAction } from './ui.jsx';
 
 export default function JoinRequests({ onApproved }) {
   const { data, error, reload } = useApi('/interns/requests', { live: true });
   const action = useAction();
-  // The mentor picked for each request, by request id.
-  const [chosen, setChosen] = useState({});
 
   function approve(person) {
     action.run(async () => {
-      await api(`/interns/requests/${person.id}/approve`, { method: 'POST', body: { mentorId: chosen[person.id] ?? '' } });
+      await api(`/interns/requests/${person.id}/approve`, { method: 'POST' });
       reload();
       onApproved();
     });
@@ -47,11 +43,6 @@ export default function JoinRequests({ onApproved }) {
                 </div>
               </div>
               <div className="actions">
-                <MentorSelect
-                  label="Assign mentor"
-                  value={chosen[person.id] ?? ''}
-                  onChange={(e) => setChosen((c) => ({ ...c, [person.id]: e.target.value }))}
-                />
                 <button onClick={() => approve(person)} disabled={action.busy}>
                   Approve
                 </button>

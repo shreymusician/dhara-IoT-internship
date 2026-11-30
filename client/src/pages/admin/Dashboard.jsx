@@ -12,7 +12,7 @@ export default function AdminDashboard() {
 
   return (
     <>
-      <h1>{cohortAdmin ? 'Cohort dashboard' : 'My interns'}</h1>
+      <h1>{cohortAdmin ? 'Cohort dashboard' : 'Internship dashboard'}</h1>
       <StatusTiles counts={data.overall}>
         {cohortAdmin && <StatTile label="Join requests" value={data.requestCount} to="/interns" alert />}
         {cohortAdmin && <StatTile label="Mentors" value={data.mentorCount} to="/mentors" />}
@@ -23,12 +23,6 @@ export default function AdminDashboard() {
         <p className="notice">
           {data.requestCount} join request{data.requestCount > 1 ? 's are' : ' is'} waiting.{' '}
           <Link to="/interns">Check requests</Link>
-        </p>
-      )}
-      {data.unassignedCount > 0 && (
-        <p className="notice">
-          {data.unassignedCount} intern{data.unassignedCount > 1 ? 's have' : ' has'} no mentor yet.{' '}
-          <Link to="/interns">Assign mentors</Link>
         </p>
       )}
       {waiting > 0 && (
@@ -46,7 +40,7 @@ export default function AdminDashboard() {
                 No interns yet. <Link to="/interns">Add your first intern</Link>.
               </>
             ) : (
-              'No interns are assigned to you yet. The Cohort Admin will assign them.'
+              'No interns have joined yet.'
             )}
           </p>
         ) : (

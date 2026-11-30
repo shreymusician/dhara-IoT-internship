@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, useApi } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
-import MentorSelect from '../../components/MentorSelect.jsx';
 import { isCohortAdmin } from '../../roles.js';
 import Avatar from '../../components/Avatar.jsx';
 import ProfileDetails from '../../components/ProfileDetails.jsx';
@@ -64,9 +63,6 @@ export default function InternDetail() {
         <Avatar person={intern} large />
         {intern.name} {!intern.active && <span className="badge overdue">Deactivated</span>}
       </h1>
-      <p>
-        <strong>Mentor:</strong> {intern.mentorName || 'Not assigned yet'}
-      </p>
       <section className="card">
         <h2>Sign-up details</h2>
         <ProfileDetails profile={intern.profile} />
@@ -112,11 +108,10 @@ export default function InternDetail() {
       </section>
 
       {temp && <TempPassword info={temp} onClose={() => setTemp(null)} />}
-      {/* Only the Cohort Admin changes an intern's details and mentor */}
+      {/* Only the Cohort Admin changes an intern's details */}
       {cohortAdmin && (
       <form className="card form" onSubmit={save} key={id}>
         <h2>Details</h2>
-        <MentorSelect name="mentorId" defaultValue={intern.mentorId ?? ''} current={intern.mentorId} />
         <div className="row">
           <label>
             Full name

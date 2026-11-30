@@ -27,7 +27,7 @@ export async function seedDemoData() {
     role: 'admin',
     passwordHash: await hashPassword(DEMO.admin.password),
   });
-  const mentor = await User.create({
+  await User.create({
     name: DEMO.mentor.name,
     email: DEMO.mentor.email,
     role: 'mentor',
@@ -35,8 +35,7 @@ export async function seedDemoData() {
   });
   const passwordHash = await hashPassword(DEMO.internPassword);
   const [asha, ravi, meera] = await User.create(
-    // The first two demo interns belong to the demo mentor; the third has none yet.
-    DEMO.interns.map((intern, i) => ({ ...intern, role: 'intern', passwordHash, mentor: i < 2 ? mentor._id : null })),
+    DEMO.interns.map((intern) => ({ ...intern, role: 'intern', passwordHash })),
     { ordered: true },
   );
   const everyone = [asha._id, ravi._id, meera._id];

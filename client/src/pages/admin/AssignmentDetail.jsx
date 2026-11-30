@@ -51,7 +51,7 @@ export default function AssignmentDetail() {
               </button>
             </div>
           ) : (
-            <p className="muted small">Only the Cohort Admin can change this assignment.</p>
+            <p className="muted small">Only the Cohort Admin or the person who created it can change this assignment.</p>
           )}
         </section>
       )}

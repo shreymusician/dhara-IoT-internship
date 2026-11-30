@@ -76,7 +76,7 @@ export default function Mentors() {
       <ErrorText>{action.error}</ErrorText>
       <section className="card">
         {data.mentors.length === 0 ? (
-          <p className="muted">No mentors yet. Add one, then assign interns to them from the Interns page.</p>
+          <p className="muted">No mentors yet. Add one to help you run the internship.</p>
         ) : (
           <ul className="list">
             {data.mentors.map((m) => (
@@ -88,9 +88,6 @@ export default function Mentors() {
                       {m.name} {!m.active && <span className="badge overdue">Deactivated</span>}
                     </strong>
                     <span className="muted">{m.email}</span>
-                    <span className="muted">
-                      {m.internCount} intern{m.internCount === 1 ? '' : 's'}
-                    </span>
                   </div>
                 </div>
                 <span className="actions">

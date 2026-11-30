@@ -286,6 +286,18 @@ li:nth-child(3n) .number { background: #cdeeea; }
 .requests ul { list-style: none; padding: 0; margin: 0; overflow: hidden; }
 .requests li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.6rem; padding: 0.7rem 4px; border-top: 1px solid var(--line); }
 .requests li .who-text { display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.requests .actions { align-items: center; }
+.page-head { margin-bottom: 1rem; }
+@media (max-width: 600px) {
+  .page-head h1 { margin-bottom: 0; }
+  .page-head .actions { width: 100%; }
+  .page-head .actions > * { flex: 1 1 auto; padding-block: 0.55rem; }
+}
+/* on phones: person on top, then two equal buttons */
+@media (max-width: 600px) {
+  .requests li > .name-cell, .requests .actions { width: 100%; }
+  .requests .actions button { flex: 1; padding-block: 0.6rem; }
+}
 
 /* resources, announcements and the intern search */
 .list { list-style: none; margin: 0; padding: 0; }

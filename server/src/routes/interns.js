@@ -1,4 +1,4 @@
-// Interns. The Cohort Admin manages them all; mentors can view their own.
+// Interns. All staff can view them; only the Cohort Admin changes accounts.
 import { Router } from 'express';
 import { requireLogin, requireRole } from '../middleware/auth.js';
 import { Assignment } from '../models/Assignment.js';
@@ -10,7 +10,7 @@ import { toCsv } from '../utils/csv.js';
 import * as check from '../utils/http.js';
 import { hashPassword, temporaryPassword } from '../utils/passwords.js';
 import { indexSubmissions, internProgress, pairKey, statusOf, today } from '../utils/progress.js';
-import { internFilter } from '../utils/scope.js';
+import { approvedInterns } from '../utils/scope.js';
 
 export const internRoutes = Router();
 internRoutes.use(requireLogin, requireRole('admin', 'mentor'));
@@ -18,43 +18,24 @@ internRoutes.use(requireLogin, requireRole('admin', 'mentor'));
 // Only the Cohort Admin may change who is in the cohort.
 const cohortAdmin = requireRole('admin');
 
-async function findIntern(id, user) {
-  const intern = await User.findOne({ ...internFilter(user), _id: check.objectId(id, 'Intern') });
+async function findIntern(id) {
+  const intern = await User.findOne({ ...approvedInterns, _id: check.objectId(id, 'Intern') });
   if (!intern) throw new check.HttpError(404, 'Intern not found.');
   return intern;
-}
-
-// The chosen mentor's id, or null for "no mentor yet".
-async function readMentor(value) {
-  if (!value) return null;
-  const id = check.objectId(value, 'Mentor');
-  if (!(await User.exists({ _id: id, role: 'mentor', active: true }))) {
-    throw new check.HttpError(400, 'Choose an active mentor.');
-  }
-  return id;
-}
-
-// Looks up mentor names once, for lists.
-async function mentorNames() {
-  const mentors = await User.find({ role: 'mentor' }).select('name').lean();
-  const names = new Map(mentors.map((m) => [String(m._id), m.name]));
-  return (intern) => names.get(String(intern.mentor)) ?? '';
 }
 
 const optional = { required: false, max: 120 };
 
 internRoutes.get('/', async (req, res) => {
-  const [interns, assignments, submissions, mentorName] = await Promise.all([
-    User.find(internFilter(req.user)).sort({ name: 1 }),
+  const [interns, assignments, submissions] = await Promise.all([
+    User.find(approvedInterns).sort({ name: 1 }),
     Assignment.find().lean(),
     Submission.find().lean(),
-    mentorNames(),
   ]);
   const index = indexSubmissions(submissions);
   res.json({
     interns: interns.map((i) => ({
       ...i.toPublic(),
-      mentorName: mentorName(i),
       progress: internProgress(i.id, assignments, index),
     })),
   });
@@ -66,7 +47,6 @@ internRoutes.post('/', cohortAdmin, async (req, res) => {
     email: check.email(req.body?.email),
     college: check.text(req.body?.college, 'College', optional),
     batch: check.text(req.body?.batch, 'Batch', optional),
-    mentor: await readMentor(req.body?.mentorId),
   };
   await User.deleteOne({ email: details.email, role: 'intern', rejected: true });
   if (await User.exists({ email: details.email })) {
@@ -83,18 +63,17 @@ internRoutes.post('/', cohortAdmin, async (req, res) => {
   res.status(201).json({ intern: intern.toPublic(), tempPassword });
 });
 
-// Progress and attendance as a spreadsheet file (a mentor gets their own interns).
+// Progress and attendance of every intern as a spreadsheet file.
 internRoutes.get('/export.csv', async (req, res) => {
-  const [interns, assignments, submissions, sessions, mentorName] = await Promise.all([
-    User.find(internFilter(req.user)).sort({ name: 1 }),
+  const [interns, assignments, submissions, sessions] = await Promise.all([
+    User.find(approvedInterns).sort({ name: 1 }),
     Assignment.find().lean(),
     Submission.find().lean(),
     Session.find().lean(),
-    mentorNames(),
   ]);
   const index = indexSubmissions(submissions);
   const header = [
-    'Name', 'Email', 'Phone', 'Pincode', 'City', 'State', 'Education', 'Institution', 'Batch', 'Mentor', 'Account',
+    'Name', 'Email', 'Phone', 'Pincode', 'City', 'State', 'Education', 'Institution', 'Batch', 'Account',
     'Assigned', 'Approved', 'Waiting for review', 'Needs changes', 'Not started', 'Overdue', 'Progress %',
     'Sessions marked', 'Sessions attended', 'Attendance %',
   ];
@@ -103,7 +82,7 @@ internRoutes.get('/export.csv', async (req, res) => {
     const a = attendanceOf(i.id, sessions);
     return [
       i.name, i.email, i.profile?.phone, i.profile?.pincode, i.profile?.city, i.profile?.state,
-      i.profile?.education?.status, i.college, i.batch, mentorName(i), i.active ? 'Active' : 'Deactivated',
+      i.profile?.education?.status, i.college, i.batch, i.active ? 'Active' : 'Deactivated',
       p.total, p.approved, p.submitted, p.needs_changes, p.pending, p.overdue, p.percent,
       a.marked, a.present + a.late, a.percent ?? '',
     ];
@@ -118,12 +97,10 @@ internRoutes.get('/requests', cohortAdmin, async (req, res) => {
   res.json({ requests: waiting.map((u) => u.toDetailed()) });
 });
 
-// Approving can assign a mentor at the same time.
 internRoutes.post('/requests/:id/approve', cohortAdmin, async (req, res) => {
-  const mentor = await readMentor(req.body?.mentorId);
   const intern = await User.findOneAndUpdate(
     { _id: check.objectId(req.params.id, 'Request'), role: 'intern', pending: true, rejected: { $ne: true } },
-    { pending: false, mentor },
+    { pending: false },
     { returnDocument: 'after' },
   );
   if (!intern) throw new check.HttpError(404, 'Request not found.');
@@ -142,14 +119,13 @@ internRoutes.post('/requests/:id/reject', cohortAdmin, async (req, res) => {
 });
 
 internRoutes.get('/:id', async (req, res) => {
-  const intern = await findIntern(req.params.id, req.user);
+  const intern = await findIntern(req.params.id);
   const assignments = await Assignment.find({ assignedTo: intern._id }).sort({ createdAt: -1 }).lean();
   const submissions = await Submission.find({ intern: intern._id }).lean();
   const index = indexSubmissions(submissions);
   const sessions = await Session.find({ 'records.intern': intern._id }).lean();
-  const mentorName = await mentorNames();
   res.json({
-    intern: { ...intern.toDetailed(), mentorName: mentorName(intern) },
+    intern: intern.toDetailed(),
     attendance: attendanceOf(intern.id, sessions),
     progress: internProgress(intern.id, assignments, index),
     work: assignments.map((a) => {
@@ -167,15 +143,11 @@ internRoutes.get('/:id', async (req, res) => {
 });
 
 internRoutes.patch('/:id', cohortAdmin, async (req, res) => {
-  const intern = await findIntern(req.params.id, req.user);
+  const intern = await findIntern(req.params.id);
   const body = req.body ?? {};
   if (body.name !== undefined) intern.name = check.text(body.name, 'Name', { max: 100 });
   if (body.college !== undefined) intern.college = check.text(body.college, 'College', optional);
   if (body.batch !== undefined) intern.batch = check.text(body.batch, 'Batch', optional);
-  // Only checked when it changes, so other details can be saved while a mentor is deactivated.
-  if (body.mentorId !== undefined && (body.mentorId || '') !== String(intern.mentor ?? '')) {
-    intern.mentor = await readMentor(body.mentorId);
-  }
   if (body.email !== undefined) {
     const email = check.email(body.email);
     if (await User.exists({ email, _id: { $ne: intern._id } })) {
@@ -193,7 +165,7 @@ internRoutes.patch('/:id', cohortAdmin, async (req, res) => {
 });
 
 internRoutes.post('/:id/reset-password', cohortAdmin, async (req, res) => {
-  const intern = await findIntern(req.params.id, req.user);
+  const intern = await findIntern(req.params.id);
   const tempPassword = temporaryPassword();
   intern.passwordHash = await hashPassword(tempPassword);
   intern.mustChangePassword = true;

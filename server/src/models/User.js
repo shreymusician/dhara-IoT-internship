@@ -40,8 +40,6 @@ const userSchema = new mongoose.Schema(
     // select: false means the password hash is never returned unless we ask for it.
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: ['admin', 'mentor', 'intern'], required: true },
-    // For interns: the mentor responsible for them (null = not assigned yet).
-    mentor: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     college: { type: String, default: '' },
     batch: { type: String, default: '' },
     profile: { type: profileSchema, default: undefined },
@@ -71,10 +69,9 @@ userSchema.methods.status = function status() {
 // What we are happy to send to the browser.
 userSchema.methods.toPublic = function toPublic() {
   const { name, email, role, college, batch, active, mustChangePassword, hasPhoto, createdAt, updatedAt } = this;
-  const mentorId = this.mentor ? String(this.mentor) : null;
   const status = this.status();
   return {
-    id: this.id, name, email, role, mentorId, college, batch, active, status, mustChangePassword, hasPhoto, createdAt,
+    id: this.id, name, email, role, college, batch, active, status, mustChangePassword, hasPhoto, createdAt,
     updatedAt,
   };
 };
