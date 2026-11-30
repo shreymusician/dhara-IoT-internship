@@ -175,6 +175,7 @@ a.button.big { padding: 0.75rem 1.6rem; font-size: 1.08rem; }
 fieldset, .row > * { min-width: 0; }
 .auth { width: min(430px, 100%); margin: 0 auto; }
 .auth > a img { width: 100%; }
+.auth + .auth { margin-top: 1.1rem; }
 .auth.wide { width: min(600px, 100%); }
 .auth.wide > a:not(.back) { width: min(380px, 100%); align-self: center; }
 

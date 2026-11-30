@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth.jsx';
 import Layout from './components/Layout.jsx';
 import AccountStatus from './pages/AccountStatus.jsx';
+import Account from './pages/admin/Account.jsx';
 import AdminAttendance from './pages/admin/Attendance.jsx';
 import AdminDashboard from './pages/admin/Dashboard.jsx';
 import Announcements from './pages/Announcements.jsx';
@@ -53,6 +54,7 @@ export default function App() {
             <Route path="assignments/:id" element={<AssignmentDetail />} />
             <Route path="submissions" element={<Submissions />} />
             <Route path="submissions/:id" element={<Review />} />
+            <Route path="account" element={<Account />} />
           </>
         ) : (
           <>

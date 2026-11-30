@@ -39,7 +39,12 @@ export default function Layout() {
           <span className="who-name">
             {user.name} <small>({user.role === 'admin' ? 'Mentor' : 'Intern'})</small>
           </span>
-          <NavLink to="/password">Password</NavLink>
+          {/* Mentors edit their details and password on one page */}
+          {user.role === 'admin' ? (
+            <NavLink to="/account">Account</NavLink>
+          ) : (
+            <NavLink to="/password">Password</NavLink>
+          )}
           <button className="ghost" onClick={logout}>
             Log out
           </button>

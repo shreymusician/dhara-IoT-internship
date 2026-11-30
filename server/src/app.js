@@ -31,8 +31,8 @@ export function createApp() {
       },
     }),
   );
-  // Sign-up may include a small photo, so only that address accepts more data.
-  app.use('/api/auth/signup', express.json({ limit: '300kb' }));
+  // Sign-up and the account page may include a small photo, so only they accept more data.
+  app.use(['/api/auth/signup', '/api/auth/profile'], express.json({ limit: '300kb' }));
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
 

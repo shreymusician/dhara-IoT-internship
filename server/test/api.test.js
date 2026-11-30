@@ -409,6 +409,32 @@ test('spreadsheet export is admin only and blocks formulas', async () => {
   assert.ok(file.includes(DEMO.interns[0].email));
 });
 
+test('a mentor can edit their own name, email and photo', async () => {
+  const boss = client();
+  await boss('POST', '/auth/login', DEMO.admin);
+  const same = { name: 'New Mentor Name', email: DEMO.admin.email };
+  assert.equal((await boss('PATCH', '/auth/profile', same)).body.user.name, 'New Mentor Name');
+
+  const moved = { ...same, email: 'new.mentor@dhara.test' };
+  assert.equal((await boss('PATCH', '/auth/profile', moved)).status, 400);
+  assert.equal((await boss('PATCH', '/auth/profile', { ...moved, currentPassword: 'wrong' })).status, 400);
+  const taken = { ...same, email: DEMO.interns[0].email, currentPassword: DEMO.admin.password };
+  assert.equal((await boss('PATCH', '/auth/profile', taken)).status, 409);
+  const ok = await boss('PATCH', '/auth/profile', { ...moved, currentPassword: DEMO.admin.password, photo: tinyPhoto });
+  assert.equal(ok.body.user.email, 'new.mentor@dhara.test');
+  assert.equal(ok.body.user.hasPhoto, true);
+  // Extra fields such as a role are ignored.
+  const sneaky = await boss('PATCH', '/auth/profile', { ...moved, role: 'intern', active: false });
+  assert.equal(sneaky.body.user.role, 'admin');
+  assert.equal(sneaky.body.user.hasPhoto, true);
+  assert.equal((await boss('PATCH', '/auth/profile', { ...moved, photo: null })).body.user.hasPhoto, false);
+  const login = await client()('POST', '/auth/login', { email: moved.email, password: DEMO.admin.password });
+  assert.equal(login.status, 200);
+
+  const { session } = await demoIntern();
+  assert.equal((await session('PATCH', '/auth/profile', moved)).status, 403);
+});
+
 test('deleting an assignment removes its submissions', async () => {
   assert.equal((await admin('DELETE', `/assignments/${assignmentId}`)).status, 200);
   assert.equal(await Submission.countDocuments({ assignment: assignmentId }), 0);

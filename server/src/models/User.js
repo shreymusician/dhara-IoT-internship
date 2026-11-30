@@ -67,9 +67,11 @@ userSchema.methods.status = function status() {
 
 // What we are happy to send to the browser.
 userSchema.methods.toPublic = function toPublic() {
-  const { name, email, role, college, batch, active, mustChangePassword, hasPhoto, createdAt } = this;
+  const { name, email, role, college, batch, active, mustChangePassword, hasPhoto, createdAt, updatedAt } = this;
   const status = this.status();
-  return { id: this.id, name, email, role, college, batch, active, status, mustChangePassword, hasPhoto, createdAt };
+  return {
+    id: this.id, name, email, role, college, batch, active, status, mustChangePassword, hasPhoto, createdAt, updatedAt,
+  };
 };
 
 // Personal details are added only where a mentor needs to see them.

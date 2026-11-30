@@ -1,11 +1,11 @@
-// Sign up, log in, log out, "who am I?" and change password.
+// Sign up, log in, log out, "who am I?", change password and edit a mentor's details.
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
-import { endSession, requireLogin, startSession } from '../middleware/auth.js';
+import { endSession, requireLogin, requireRole, startSession } from '../middleware/auth.js';
 import { User } from '../models/User.js';
 import * as check from '../utils/http.js';
 import { checkPassword, hashPassword } from '../utils/passwords.js';
-import { readSignup } from '../utils/signup.js';
+import { photo as readPhoto, readSignup } from '../utils/signup.js';
 
 export const authRoutes = Router();
 
@@ -72,6 +72,44 @@ authRoutes.post('/logout',(req, res) => {
 
 authRoutes.get('/me', requireLogin, (req, res) => {
   res.json({ user: req.user.toPublic() });
+});
+
+// Slows down anyone guessing the password through the account page.
+const profileLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: { error: 'Too many failed attempts. Please wait 15 minutes.' },
+});
+
+// A mentor edits their own name, email and picture.
+authRoutes.patch('/profile', requireLogin, requireRole('admin'), profileLimiter, async (req, res) => {
+  const name = check.text(req.body?.name, 'Name', { max: 100 });
+  const email = check.email(req.body?.email);
+  // "photo": a new picture, null to remove it, or left out to keep it.
+  const picture = req.body.photo ? readPhoto(req.body.photo) : req.body.photo;
+  const user = await User.findById(req.user.id).select('+passwordHash');
+
+  // The email is used to log in, so changing it needs the password.
+  if (email !== user.email) {
+    const current = typeof req.body.currentPassword === 'string' ? req.body.currentPassword : '';
+    if (!(await checkPassword(current, user.passwordHash))) {
+      throw new check.HttpError(400, 'Enter your current password to change the email.');
+    }
+    if (await User.exists({ email, _id: { $ne: user._id } })) {
+      throw new check.HttpError(409, 'Another account already uses this email.');
+    }
+  }
+  user.name = name;
+  user.email = email;
+  if (picture !== undefined) {
+    user.photo = picture ?? undefined;
+    user.hasPhoto = Boolean(picture);
+  }
+  await user.save();
+  res.json({ user: user.toPublic() });
 });
 
 authRoutes.post('/password', requireLogin, async (req, res) => {

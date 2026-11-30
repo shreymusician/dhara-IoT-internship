@@ -105,7 +105,7 @@ They exist only in the local practice database.
 | Command | What it does |
 |---|---|
 | `npm run dev:lan` | Like `npm run dev`, but other devices on the same network can open `http://<your-IP>:5173`. Traffic is not encrypted, so use trusted networks only |
-| `npm test` | Runs 17 automatic checks of the backend (uses a throw-away database) |
+| `npm test` | Runs 18 automatic checks of the backend (uses a throw-away database) |
 | `npm run reset-demo` | Clears the local practice data. Stop the app first |
 | `npm run build` | Builds the website for hosting |
 | `npm start` | Runs the backend, which also serves the built website on port 4000 |
@@ -196,6 +196,7 @@ dhara_iot_project/
 | `GET /api/interns/requests` | admin | waiting sign-ups |
 | `POST /api/interns/requests/:id/approve`, `/reject` | admin | approve, reject |
 | `GET /api/auth/me` | logged in | who am I |
+| `PATCH /api/auth/profile` | admin | edit own name, email, photo |
 | `GET, POST /api/interns` | admin | list, add |
 | `GET, PATCH /api/interns/:id` | admin | view, edit, deactivate |
 | `POST /api/interns/:id/reset-password` | admin | new temporary password |
@@ -252,6 +253,9 @@ Copy-Item server\.env.example server\.env
 
 Atlas starts empty: demo accounts are never added to it. Special characters in the database
 password (such as `@` or `#`) must be URL-encoded in the connection string.
+
+**Changing your mentor details later:** log in and open **Account** to edit your name, email, photo
+or password. Editing the `ADMIN_` lines in `.env` does not change an existing account.
 
 ## 6. Put it online (hosting)
 

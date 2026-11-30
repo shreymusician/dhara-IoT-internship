@@ -5,9 +5,9 @@ import { Link } from 'react-router-dom';
 import { api, useApi } from '../api.js';
 import AuthCard from '../components/AuthCard.jsx';
 import PasswordField from '../components/PasswordField.jsx';
+import PhotoPicker from '../components/PhotoPicker.jsx';
 import PlaceFields from '../components/PlaceFields.jsx';
 import { ErrorText, Loading, formValues, useAction } from '../components/ui.jsx';
-import { smallPhoto } from '../photo.js';
 
 const Optional = () => <span className="optional">(optional)</span>;
 
@@ -44,25 +44,11 @@ function Input({ label, optional = false, ...props }) {
 export default function Signup() {
   const options = useApi('/signup-options');
   const { busy, error, run } = useAction();
-  const photoAction = useAction();
+  const [readingPhoto, setReadingPhoto] = useState(false);
   const [photo, setPhoto] = useState('');
   const [status, setStatus] = useState('');
   const [heardFrom, setHeardFrom] = useState('');
   const [sent, setSent] = useState(false);
-
-  function choosePhoto(event) {
-    const input = event.currentTarget;
-    const file = input.files[0];
-    if (!file) return;
-    setPhoto('');
-    photoAction.run(async () => {
-      try {
-        setPhoto(await smallPhoto(file));
-      } finally {
-        input.value = ''; // lets the same file be chosen again
-      }
-    });
-  }
 
   function submit(event) {
     event.preventDefault();
@@ -120,33 +106,7 @@ export default function Signup() {
 
   return (
     <AuthCard title="Join the internship" onSubmit={submit} wide>
-      <div className="photo-picker">
-        {/* The whole circle is the button: the real file box is hidden inside it */}
-        <label className="photo-button">
-          <input
-            className="visually-hidden"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            onChange={choosePhoto}
-          />
-          {photo ? (
-            <img className="avatar large" src={photo} alt="Your chosen profile picture" />
-          ) : (
-            <span className="avatar large" aria-hidden="true">
-              +
-            </span>
-          )}
-          <span>
-            {photo ? 'Change photo' : 'Profile image'} <Optional />
-          </span>
-        </label>
-        {photo && (
-          <button type="button" className="text-button" onClick={() => setPhoto('')}>
-            Remove photo
-          </button>
-        )}
-        <ErrorText>{photoAction.error}</ErrorText>
-      </div>
+      <PhotoPicker src={photo} onChange={setPhoto} onRemove={() => setPhoto('')} onBusy={setReadingPhoto} />
 
       <Input label="Full name" name="name" autoComplete="name" maxLength={100} />
       <Input label="Email address" type="email" name="email" autoComplete="email" />
@@ -224,7 +184,7 @@ export default function Signup() {
         </span>
       </label>
       <ErrorText>{error}</ErrorText>
-      <button disabled={busy || photoAction.busy}>{busy ? 'Sending…' : 'Create account'}</button>
+      <button disabled={busy || readingPhoto}>{busy ? 'Sending…' : 'Create account'}</button>
       <p>
         Already joined? <Link to="/login">Log in</Link>
       </p>
