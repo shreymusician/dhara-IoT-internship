@@ -92,13 +92,13 @@ internRoutes.get('/export.csv', async (req, res) => {
 });
 
 // People who signed up and are waiting for a decision, oldest first.
-// All staff can see them; only the Cohort Admin approves or rejects.
+// All staff (Cohort Admin and mentors) can see, approve and reject them.
 internRoutes.get('/requests', async (req, res) => {
   const waiting = await User.find({ role: 'intern', pending: true, rejected: { $ne: true } }).sort({ createdAt: 1 });
   res.json({ requests: waiting.map((u) => u.toDetailed()) });
 });
 
-internRoutes.post('/requests/:id/approve', cohortAdmin, async (req, res) => {
+internRoutes.post('/requests/:id/approve', async (req, res) => {
   const intern = await User.findOneAndUpdate(
     { _id: check.objectId(req.params.id, 'Request'), role: 'intern', pending: true, rejected: { $ne: true } },
     { pending: false },
@@ -110,7 +110,7 @@ internRoutes.post('/requests/:id/approve', cohortAdmin, async (req, res) => {
 
 // A rejected applicant keeps a login, so they can see the decision. Their personal
 // details and photo are deleted, because we no longer need them.
-internRoutes.post('/requests/:id/reject', cohortAdmin, async (req, res) => {
+internRoutes.post('/requests/:id/reject', async (req, res) => {
   const rejected = await User.findOneAndUpdate(
     { _id: check.objectId(req.params.id, 'Request'), role: 'intern', pending: true, rejected: { $ne: true } },
     { rejected: true, hasPhoto: false, college: '', batch: '', $unset: { profile: 1, photo: 1 } },

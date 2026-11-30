@@ -49,7 +49,7 @@ export default function Interns() {
           {cohortAdmin && !adding && <button onClick={() => setAdding(true)}>+ Add intern</button>}
         </div>
       </div>
-      <JoinRequests onApproved={reload} canDecide={cohortAdmin} />
+      <JoinRequests onApproved={reload} />
       {created && <TempPassword info={created} onClose={() => setCreated(null)} />}
       {adding && (
         <form className="card form" onSubmit={addIntern}>

@@ -1,10 +1,10 @@
-// People waiting to join. All staff see the list; only the Cohort Admin decides.
+// People waiting to join. The Cohort Admin and mentors can approve or reject.
 import { api, useApi } from '../api.js';
 import Avatar from './Avatar.jsx';
 import ProfileDetails from './ProfileDetails.jsx';
 import { ErrorText, useAction } from './ui.jsx';
 
-export default function JoinRequests({ onApproved, canDecide }) {
+export default function JoinRequests({ onApproved }) {
   const { data, error, reload } = useApi('/interns/requests', { live: true });
   const action = useAction();
 
@@ -30,11 +30,7 @@ export default function JoinRequests({ onApproved, canDecide }) {
   return (
     <section className="card requests">
       <h2>Join requests ({data.requests.length})</h2>
-      <p className="muted small">
-        {canDecide
-          ? 'Approve only people you recognise. Email addresses are not verified.'
-          : 'The Cohort Admin approves or rejects these requests.'}
-      </p>
+      <p className="muted small">Approve only people you recognise. Email addresses are not verified.</p>
       <ErrorText>{action.error}</ErrorText>
       <ul>
           {data.requests.map((person) => (
@@ -46,16 +42,14 @@ export default function JoinRequests({ onApproved, canDecide }) {
                   <span className="muted">{[person.email, person.college].filter(Boolean).join(' · ')}</span>
                 </div>
               </div>
-              {canDecide && (
-                <div className="actions">
-                  <button onClick={() => approve(person)} disabled={action.busy}>
-                    Approve
-                  </button>
-                  <button className="danger" onClick={() => reject(person)} disabled={action.busy}>
-                    Reject
-                  </button>
-                </div>
-              )}
+              <div className="actions">
+                <button onClick={() => approve(person)} disabled={action.busy}>
+                  Approve
+                </button>
+                <button className="danger" onClick={() => reject(person)} disabled={action.busy}>
+                  Reject
+                </button>
+              </div>
               <details>
                 <summary>See sign-up details</summary>
                 <ProfileDetails profile={person.profile} />

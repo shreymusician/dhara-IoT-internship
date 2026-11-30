@@ -468,7 +468,7 @@ test('hierarchy: the Cohort Admin manages accounts, mentors run the internship',
     for (const id of [asha, ravi, meera]) assert.ok(ids.includes(id));
     assert.equal((await mentor('GET', `/interns/${meera}`)).status, 200);
   }
-  // Mentors see join requests (and their photos), but cannot decide them.
+  // Mentors see join requests (and their photos) and can decide them.
   await client()('POST', '/auth/signup', signupForm({ email: 'asking@dhara.test', photo: tinyPhoto }));
   const waiting = await guide('GET', '/interns/requests');
   assert.equal(waiting.status, 200);
@@ -476,9 +476,12 @@ test('hierarchy: the Cohort Admin manages accounts, mentors run the internship',
   assert.equal((await guide('GET', '/dashboard')).body.requestCount, waiting.body.requests.length);
   // The test helper reads JSON, so a photo that is allowed fails to parse instead of answering 404.
   await assert.rejects(guide('GET', `/photos/${asking.id}`), SyntaxError);
-  assert.equal((await guide('POST', `/interns/requests/${asking.id}/approve`)).status, 403);
-  assert.equal((await guide('POST', `/interns/requests/${asking.id}/reject`)).status, 403);
+  assert.equal((await guide('POST', `/interns/requests/${asking.id}/approve`)).status, 200);
   await User.deleteOne({ _id: asking.id });
+  await client()('POST', '/auth/signup', signupForm({ email: 'asking2@dhara.test' }));
+  const next = (await guide('GET', '/interns/requests')).body.requests.find((r) => r.email === 'asking2@dhara.test');
+  assert.equal((await guide('POST', `/interns/requests/${next.id}/reject`)).status, 200);
+  await User.deleteOne({ _id: next.id });
 
   // Things only the Cohort Admin may do.
   const forbidden = [
@@ -490,7 +493,6 @@ test('hierarchy: the Cohort Admin manages accounts, mentors run the internship',
     ['POST', '/interns', { name: 'x', email: 'y@dhara.test' }],
     ['PATCH', `/interns/${asha}`, { active: false }],
     ['POST', `/interns/${asha}/reset-password`],
-    ['POST', `/interns/requests/${asha}/approve`],
   ];
   for (const [method, url, body] of forbidden) {
     assert.equal((await guide(method, url, body)).status, 403, `${method} ${url}`);
