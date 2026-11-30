@@ -77,7 +77,8 @@ the timer starts with **Start**. Each applicant gets **2 attempts**.
 
 **Monitoring:** leaving the tab or app, closing or reloading the page, and trying to copy, cut or
 paste are violations. The **second violation submits the test**. Answers are saved while typing,
-and the server keeps the timer, so closing the page does not stop the clock.
+and the server keeps the timer, so closing the page does not stop the clock. A violation made while offline is kept on the device
+and sent when the connection returns.
 
 **Results:** choice questions are marked automatically (all or nothing); staff mark written
 answers. Join requests show the best score, attempts used and violations. Applicants never see
@@ -155,7 +156,7 @@ They exist only in the local practice database.
 | Command | What it does |
 |---|---|
 | `npm run dev:lan` | Like `npm run dev`, but other devices on the same network can open `http://<your-IP>:5173`. Traffic is not encrypted, so use trusted networks only |
-| `npm test` | Runs 28 automatic checks of the backend (uses a throw-away database) |
+| `npm test` | Runs 29 automatic checks of the backend (uses a throw-away database) |
 | `npm run reset-demo` | Clears the local practice data. Stop the app first |
 | `npm run build` | Builds the website for hosting |
 | `npm start` | Runs the backend, which also serves the built website on port 4000 |

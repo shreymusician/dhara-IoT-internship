@@ -110,22 +110,31 @@ quizRoutes.put('/mine/answers', applicant, async (req, res) => {
   res.json({ ok: true });
 });
 
+// A report may arrive late, for example when the applicant was offline. "ago" says
+// how many milliseconds ago it happened.
 quizRoutes.post('/mine/violation', applicant, async (req, res) => {
   const type = VIOLATIONS.includes(req.body?.type) ? req.body.type : 'left';
-  const attempt = await running(req);
+  const key = typeof req.body?.key === 'string' ? req.body.key.slice(0, 40) : '';
+  const attempts = await attemptsOf(req.user._id);
+  const attempt = attempts.find((a) => a.id === req.body?.attempt);
   if (attempt) {
-    await saveAnswers(attempt, req.body.answers);
-    // Reports within a second and a half of each other are the same event.
-    const recorded = await QuizAttempt.findOneAndUpdate(
-      {
-        _id: attempt._id,
-        submittedAt: null,
-        'violations.at': { $not: { $gt: new Date(Date.now() - 1500) } },
-      },
-      { $push: { violations: { type, at: new Date() } } },
-      { returnDocument: 'after' },
-    );
-    if (recorded && recorded.violations.length >= MAX_VIOLATIONS) await finish(recorded, 'violations');
+    if (!attempt.submittedAt) await saveAnswers(attempt, req.body.answers);
+    const ago = Math.max(0, Number(req.body.ago) || 0);
+    const at = Math.max(attempt.createdAt.getTime(), Date.now() - ago);
+    // It only counts if it happened while the test was running.
+    if (!attempt.submittedAt || at <= attempt.submittedAt.getTime()) {
+      const recorded = await QuizAttempt.findOneAndUpdate(
+        {
+          _id: attempt._id,
+          // Reports within a second and a half of each other are the same event.
+          violations: { $not: { $elemMatch: { at: { $gt: new Date(at - 1500), $lt: new Date(at + 1500) } } } },
+          ...(key && { 'violations.key': { $ne: key } }),
+        },
+        { $push: { violations: { type, at: new Date(at), key } } },
+        { returnDocument: 'after' },
+      );
+      if (recorded && recorded.violations.length >= MAX_VIOLATIONS) await finish(recorded, 'violations');
+    }
   }
   res.json(await stateFor(req.user));
 });

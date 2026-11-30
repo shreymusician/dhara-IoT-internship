@@ -11,12 +11,34 @@ const WARNINGS = {
   cut: 'Cutting is not allowed.',
   paste: 'Pasting is not allowed.',
 };
+const RETRY_MS = 3000;
+
+// Violations not yet received by the server are kept on the device, so they are not
+// lost when someone goes offline or closes the page.
+const storageKey = (id) => `dhara-quiz-${id}`;
+function readPending(id) {
+  try {
+    return JSON.parse(localStorage.getItem(storageKey(id))) ?? [];
+  } catch {
+    return [];
+  }
+}
+function writePending(id, list) {
+  try {
+    if (list.length) localStorage.setItem(storageKey(id), JSON.stringify(list));
+    else localStorage.removeItem(storageKey(id));
+  } catch {
+    // Storage can be switched off; the list in memory still works.
+  }
+}
+
 const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
 // "attempt" is the running attempt from the server. "onState" receives every new state.
 export default function TakeQuiz({ attempt, maxViolations, onState }) {
   const [answers, setAnswers] = useState(attempt.answers ?? {});
-  const [violations, setViolations] = useState(attempt.violations);
+  const [received, setReceived] = useState(attempt.violations); // counted by the server
+  const [unsent, setUnsent] = useState(() => readPending(attempt.id).length);
   const [warning, setWarning] = useState('');
   const [problem, setProblem] = useState('');
   const [confirming, setConfirming] = useState(false);
@@ -27,6 +49,11 @@ export default function TakeQuiz({ attempt, maxViolations, onState }) {
   const latest = useRef(answers);
   const saveTimer = useRef(null);
   const { id } = attempt;
+  const pending = useRef(null);
+  pending.current ??= readPending(id);
+  const flushing = useRef(null);
+  const violations = Math.min(received + unsent, maxViolations);
+  const locked = violations >= maxViolations;
 
   const send = useCallback(
     (path, extra = {}, method = 'POST') => {
@@ -40,16 +67,50 @@ export default function TakeQuiz({ attempt, maxViolations, onState }) {
     [id],
   );
 
+  // Sends waiting violations one by one. Only one run at a time.
+  const flush = useCallback(() => {
+    flushing.current ??= (async () => {
+      try {
+        while (pending.current.length) {
+          const { type, at, key } = pending.current[0];
+          const state = await send('violation', { type, key, ago: Date.now() - at });
+          pending.current = pending.current.slice(1);
+          writePending(id, pending.current);
+          setUnsent(pending.current.length);
+          if (state.current?.id === id) setReceived(state.current.violations);
+          onState(state);
+        }
+        setProblem('');
+      } catch (error) {
+        setProblem(`${error.message} The violation will be sent when the connection returns.`);
+      } finally {
+        flushing.current = null;
+      }
+    })();
+    return flushing.current;
+  }, [id, send, onState]);
+
+  useEffect(() => {
+    flush();
+    const timer = setInterval(() => pending.current.length && flush(), RETRY_MS);
+    window.addEventListener('online', flush);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('online', flush);
+    };
+  }, [flush]);
+
   const submit = useCallback(async () => {
     clearTimeout(saveTimer.current);
     setSending(true);
     try {
+      await flush();
       onState(await send('submit'));
     } catch (error) {
       setProblem(`${error.message} Trying again…`);
       setSending(false);
     }
-  }, [send, onState]);
+  }, [send, flush, onState]);
 
   // The countdown. At zero the answers are sent, and sent again if that fails.
   useEffect(() => {
@@ -70,23 +131,23 @@ export default function TakeQuiz({ attempt, maxViolations, onState }) {
     // One absence counts once, even though browsers report it in several ways.
     let away = false;
 
-    async function violation(type) {
+    function violation(type) {
       setWarning(WARNINGS[type]);
-      try {
-        const state = await send('violation', { type });
-        if (state.current) setViolations(state.current.violations);
-        onState(state);
-      } catch (error) {
-        setProblem(error.message);
-      }
+      const key = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+      pending.current = [...pending.current, { type, at: Date.now(), key }];
+      writePending(id, pending.current);
+      setUnsent(pending.current.length);
+      flush();
     }
     const leave = () => {
       if (away) return;
       away = true;
       violation('left');
     };
+    // Back again. Some phones never say the window has focus again, so becoming
+    // visible, or any tap or key press, counts as being back.
     const back = () => {
-      if (document.visibilityState === 'visible' && document.hasFocus()) away = false;
+      away = false;
     };
     const visibility = () => (document.visibilityState === 'hidden' ? leave() : back());
     const clipboard = (event) => {
@@ -110,6 +171,8 @@ export default function TakeQuiz({ attempt, maxViolations, onState }) {
       ['dragstart', block],
       ['drop', block],
       ['keydown', keys],
+      ['keydown', back],
+      ['pointerdown', back],
     ];
     onWindow.forEach(([name, listener]) => window.addEventListener(name, listener));
     onDocument.forEach(([name, listener]) => document.addEventListener(name, listener));
@@ -117,7 +180,7 @@ export default function TakeQuiz({ attempt, maxViolations, onState }) {
       onWindow.forEach(([name, listener]) => window.removeEventListener(name, listener));
       onDocument.forEach(([name, listener]) => document.removeEventListener(name, listener));
     };
-  }, [send, onState]);
+  }, [id, flush]);
 
   // Answers are saved shortly after each change, so nothing is lost.
   function answer(position, value) {
@@ -156,18 +219,24 @@ export default function TakeQuiz({ attempt, maxViolations, onState }) {
         <div className="quiz-warning" role="alert">
           <p>
             <strong>Violation recorded.</strong> {warning}
-            {violations >= maxViolations - 1 && ' One more and your test is submitted automatically.'}
+            {locked
+              ? ' That was your last warning. The test is being submitted.'
+              : violations >= maxViolations - 1 && ' One more and your test is submitted automatically.'}
           </p>
-          <button type="button" onClick={() => setWarning('')}>
-            Continue the test
-          </button>
+          {locked ? (
+            <p className="muted">{problem || 'Please wait…'}</p>
+          ) : (
+            <button type="button" onClick={() => setWarning('')}>
+              Continue the test
+            </button>
+          )}
         </div>
       )}
 
       <ol className="quiz-questions">
         {attempt.questions.map((q, i) => (
           <li key={i} className="card">
-            <fieldset disabled={sending}>
+            <fieldset disabled={sending || locked}>
               <legend className="visually-hidden">Question {i + 1}</legend>
               <span className="topic">{q.category}</span>
               <p className="pre prompt">

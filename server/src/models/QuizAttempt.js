@@ -16,7 +16,8 @@ const attemptSchema = new mongoose.Schema(
     deadline: { type: Date, required: true },
     submittedAt: { type: Date, default: null },
     endedBy: { type: String, enum: ['', 'applicant', 'time', 'violations'], default: '' },
-    violations: [{ _id: false, type: { type: String }, at: Date }],
+    // "key" comes from the browser, so a report that is sent again is counted once.
+    violations: [{ _id: false, type: { type: String }, at: Date, key: String }],
   },
   { timestamps: true, minimize: false },
 );

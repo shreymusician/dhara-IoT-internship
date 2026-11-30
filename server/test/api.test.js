@@ -891,3 +891,26 @@ test('Dhara Quiz: an attempt left past its time is submitted automatically', asy
   await mentor('POST', `/interns/requests/${user.id}/reject`);
   assert.equal(await QuizAttempt.countDocuments({ user: user._id }), 0);
 });
+
+test('Dhara Quiz: violations reported late are counted once each', async () => {
+  const mentor = await quizMentor();
+  const email = 'offline@dhara.test';
+  const password = 'quiz-applicant-pass';
+  await client()('POST', '/auth/signup', signupForm({ email, password }));
+  const applicant = client();
+  await applicant('POST', '/auth/login', { email, password });
+  const user = await User.findOne({ email });
+  await mentor('POST', `/quiz/send/${user.id}`);
+  const attempt = (await applicant('POST', '/quiz/mine/start')).body.current.id;
+  // The test began 100 seconds ago.
+  await QuizAttempt.collection.updateOne(
+    { _id: new mongoose.Types.ObjectId(attempt) },
+    { $set: { createdAt: new Date(Date.now() - 100000) } },
+  );
+  const report = (key, ago) => applicant('POST', '/quiz/mine/violation', { attempt, type: 'left', key, ago });
+  assert.equal((await report('a', 60000)).body.current.violations, 1);
+  assert.equal((await report('a', 30000)).body.current.violations, 1, 'the same report sent again');
+  // Two reports arriving together, but from different moments, both count.
+  const state = (await report('b', 20000)).body;
+  assert.equal(state.history[0].endedBy, 'violations');
+});
