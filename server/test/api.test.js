@@ -1,9 +1,11 @@
 // Automatic checks of the main flows. Run with: npm test
 // Uses a throw-away database, so your real and practice data are not touched.
 import assert from 'node:assert/strict';
+import http from 'node:http';
 import { after, before, test } from 'node:test';
 import mongoose from 'mongoose';
 import { createApp } from '../src/app.js';
+import { config } from '../src/config.js';
 import { startLocalMongo } from '../src/db.js';
 import { Submission } from '../src/models/Submission.js';
 import { User } from '../src/models/User.js';
@@ -165,6 +167,7 @@ const signupForm = (changes = {}) => ({
   phone: '+91 00000 00000',
   gender: 'Female',
   dateOfBirth: '2005-06-15',
+  pincode: '110001',
   city: 'Sample City',
   state: 'Sample State',
   education: { status: 'College', institution: 'Sample College A', branch: 'ECE', semester: '5' },
@@ -184,6 +187,9 @@ test('sign-up form rejects missing or wrong answers', async () => {
     { dateOfBirth: '' },
     { dateOfBirth: '2099-01-01' },
     { city: '' },
+    { pincode: '' },
+    { pincode: '012345' },
+    { pincode: '12345' },
     { state: '' },
     { gender: '' },
     { gender: 'Other' },
@@ -203,6 +209,35 @@ test('sign-up form rejects missing or wrong answers', async () => {
   }
   assert.equal(await User.countDocuments({ email: 'joiner@dhara.test' }), 0);
   assert.equal((await visitor('GET', '/signup-options')).status, 200);
+});
+
+test('pincode lookup fills city and state', async () => {
+  // A pretend pincode service, so the test needs no internet.
+  const asked = [];
+  const fake = http.createServer((req, res) => {
+    asked.push(req.url);
+    if (req.url === '/500000') return res.writeHead(500).end();
+    const found = req.url === '/110001';
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify([{ PostOffice: found ? [{ District: 'Sample District', State: 'Sample State' }] : null }]));
+  });
+  await new Promise((resolve) => fake.listen(0, '127.0.0.1', resolve));
+  const real = config.pincodeApi;
+  config.pincodeApi = `http://127.0.0.1:${fake.address().port}/`;
+  try {
+    const visitor = client();
+    const found = await visitor('GET', '/pincode/110001');
+    assert.deepEqual(found.body, { city: 'Sample District', state: 'Sample State' });
+    await visitor('GET', '/pincode/110001');
+    assert.equal(asked.length, 1, 'the second answer comes from memory');
+    assert.equal((await visitor('GET', '/pincode/999999')).status, 404);
+    assert.equal((await visitor('GET', '/pincode/500000')).status, 503);
+    assert.equal((await visitor('GET', '/pincode/abc')).status, 400);
+    assert.equal(asked.length, 3, 'bad pincodes are never sent out');
+  } finally {
+    config.pincodeApi = real;
+    fake.close();
+  }
 });
 
 test('sign up, wait for approval, then log in', async () => {

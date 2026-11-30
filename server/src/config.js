@@ -35,6 +35,7 @@ export const config = {
     email: process.env.ADMIN_EMAIL || '',
     password: process.env.ADMIN_PASSWORD || '',
   },
+  pincodeApi: 'https://api.postalpincode.in/pincode/',
   localDbDir: path.join(SERVER_DIR, '.local-db'),
   clientDist: path.resolve(SERVER_DIR, '../client/dist'),
 };

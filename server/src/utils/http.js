@@ -41,6 +41,13 @@ export function objectId(value, label = 'Item') {
   return value;
 }
 
+// Indian pincodes have six digits and never start with 0.
+export function pincode(value) {
+  const clean = text(value, 'Pincode', { max: 6 });
+  if (!/^[1-9]\d{5}$/.test(clean)) throw new HttpError(400, 'Please enter a valid 6-digit pincode.');
+  return clean;
+}
+
 // Only normal web links are allowed (never "javascript:" links).
 export function webLink(value) {
   const clean = text(value, 'Link', { required: false, max: 500 });

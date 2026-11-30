@@ -82,6 +82,7 @@ export function readSignup(body = {}) {
       phone: phone(body.phone),
       gender: choice(body.gender, 'Gender', GENDERS, true),
       dateOfBirth: dateOfBirth(body.dateOfBirth),
+      pincode: check.pincode(body.pincode),
       city: check.text(body.city, 'City', { max: 80 }),
       state: check.text(body.state, 'State', { max: 80 }),
       education: study,

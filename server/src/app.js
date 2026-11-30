@@ -9,6 +9,7 @@ import { announcementRoutes } from './routes/announcements.js';
 import { assignmentRoutes } from './routes/assignments.js';
 import { attendanceRoutes } from './routes/attendance.js';
 import { photoRoutes } from './routes/photos.js';
+import { pincodeRoutes } from './routes/pincode.js';
 import { resourceRoutes } from './routes/resources.js';
 import { signupOptions } from './signupOptions.js';
 import { authRoutes } from './routes/auth.js';
@@ -40,6 +41,7 @@ export function createApp() {
   app.get('/api/signup-options', (req, res) => res.json(signupOptions));
   app.use('/api/auth', authRoutes);
   app.use('/api/photos', photoRoutes);
+  app.use('/api/pincode', pincodeRoutes);
   app.use('/api/interns', internRoutes);
   app.use('/api/assignments', assignmentRoutes);
   app.use('/api/submissions', submissionRoutes);

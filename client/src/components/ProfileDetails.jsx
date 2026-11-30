@@ -20,6 +20,7 @@ export default function ProfileDetails({ profile }) {
     ['Phone', profile.phone],
     ['Gender', profile.gender],
     ['Date of birth', profile.dateOfBirth && dueText(profile.dateOfBirth)],
+    ['Pincode', profile.pincode],
     ['City', profile.city],
     ['State', profile.state],
     ['Education status', education.status],

@@ -65,14 +65,14 @@ internRoutes.get('/export.csv', async (req, res) => {
   ]);
   const index = indexSubmissions(submissions);
   const header = [
-    'Name', 'Email', 'Phone', 'City', 'State', 'Education', 'Institution', 'Batch', 'Account', 'Assigned', 'Approved', 'Waiting for review',
+    'Name', 'Email', 'Phone', 'Pincode', 'City', 'State', 'Education', 'Institution', 'Batch', 'Account', 'Assigned', 'Approved', 'Waiting for review',
     'Needs changes', 'Not started', 'Overdue', 'Progress %', 'Sessions marked', 'Sessions attended', 'Attendance %',
   ];
   const rows = interns.map((i) => {
     const p = internProgress(i.id, assignments, index);
     const a = attendanceOf(i.id, sessions);
     return [
-      i.name, i.email, i.profile?.phone, i.profile?.city, i.profile?.state, i.profile?.education?.status,
+      i.name, i.email, i.profile?.phone, i.profile?.pincode, i.profile?.city, i.profile?.state, i.profile?.education?.status,
       i.college, i.batch, i.active ? 'Active' : 'Deactivated', p.total, p.approved, p.submitted,
       p.needs_changes, p.pending, p.overdue, p.percent, a.marked, a.present + a.late, a.percent ?? '',
     ];

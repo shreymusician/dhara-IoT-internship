@@ -9,6 +9,7 @@ const profileSchema = new mongoose.Schema(
     phone: text,
     gender: text,
     dateOfBirth: text, // "YYYY-MM-DD"
+    pincode: text,
     city: text,
     state: text,
     education: {

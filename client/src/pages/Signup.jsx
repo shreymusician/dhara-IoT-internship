@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, useApi } from '../api.js';
 import AuthCard from '../components/AuthCard.jsx';
+import PlaceFields from '../components/PlaceFields.jsx';
 import { ErrorText, Loading, formValues, useAction } from '../components/ui.jsx';
 import { smallPhoto } from '../photo.js';
 
@@ -78,6 +79,7 @@ export default function Signup() {
           phone: body.phone,
           gender: body.gender,
           dateOfBirth: body.dateOfBirth,
+          pincode: body.pincode,
           city: body.city,
           state: body.state,
           heardFrom: body.heardFrom,
@@ -152,10 +154,7 @@ export default function Signup() {
         <Select label="Gender" name="gender" options={genders} required />
         <Input label="Date of birth" type="date" name="dateOfBirth" autoComplete="bday" max={today} />
       </div>
-      <div className="row">
-        <Input label="City" name="city" autoComplete="address-level2" maxLength={80} />
-        <Input label="State" name="state" autoComplete="address-level1" maxLength={80} />
-      </div>
+      <PlaceFields />
 
       <Select
         label="Current education status"

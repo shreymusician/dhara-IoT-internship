@@ -187,6 +187,8 @@ fieldset, .row > * { min-width: 0; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 button.text-button, button.text-button:not(:disabled):hover { background: none; box-shadow: none; transform: none; color: var(--red); padding: 0; text-decoration: underline; font-size: 0.9rem; }
 .optional { font-weight: 400; color: var(--muted); }
+.auth .hint { margin: -0.55rem 0 0; text-align: left; }
+.hint:empty { display: none; }
 .follow-up { display: flex; flex-direction: column; gap: 0.85rem; background: var(--paper); border-left: 4px solid var(--leaf); border-radius: 10px; padding: 0.8rem; }
 .consent { align-items: flex-start; gap: 0.5rem; }
 .consent input { margin-top: 0.3rem; }

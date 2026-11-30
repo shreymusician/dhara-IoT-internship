@@ -43,7 +43,7 @@ Email addresses are **not verified** yet, so approve only people you recognise.
 | Required | Optional |
 |---|---|
 | Full name, email, phone number, gender (Male or Female), date of birth | Profile image |
-| City, state | Topics of interest |
+| Pincode (fills city and state), city, state | Topics of interest |
 | Current education status and its main follow-ups | How you heard about the internship |
 | Password, consent | |
 
@@ -93,7 +93,7 @@ They exist only in the local practice database.
 | Command | What it does |
 |---|---|
 | `npm run dev:lan` | Like `npm run dev`, but other devices on the same network can open `http://<your-IP>:5173`. Traffic is not encrypted, so use trusted networks only |
-| `npm test` | Runs 16 automatic checks of the backend (uses a throw-away database) |
+| `npm test` | Runs 17 automatic checks of the backend (uses a throw-away database) |
 | `npm run reset-demo` | Clears the local practice data. Stop the app first |
 | `npm run build` | Builds the website for hosting |
 | `npm start` | Runs the backend, which also serves the built website on port 4000 |
@@ -177,6 +177,7 @@ dhara_iot_project/
 | Method and address | Who | Does |
 |---|---|---|
 | `GET /api/signup-options` | everyone | dropdown choices |
+| `GET /api/pincode/:code` | everyone | city and state for an Indian pincode |
 | `POST /api/auth/signup` | everyone | ask to join |
 | `GET /api/photos/:id` | admin, or the person | profile picture |
 | `POST /api/auth/login`, `/logout`, `/password` | everyone | session and password |
@@ -209,6 +210,10 @@ dhara_iot_project/
 - `.env` (your secrets) is listed in `.gitignore`.
 - Phone number, date of birth and other personal details are shown only to mentors. Photos are
   shrunk in the browser, which also removes hidden data such as location.
+
+City and state are filled from the pincode using the free India Post service
+`api.postalpincode.in`. The server sends it only the pincode. If it is down, interns type the two
+fields themselves.
 
 **Privacy duties:** get DHARA's approval for the consent wording in `pages/Signup.jsx`, decide how
 parents' consent is checked for applicants under 18, and agree how long details are kept. The CSV
