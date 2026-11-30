@@ -31,8 +31,8 @@ export default function Layout() {
         ['/resources', 'Resources'],
         ['/announcements', 'Announcements'],
       ];
-  // Staff edit their details and password on one page.
-  const accountLink = isStaff(user) ? ['/account', 'Account'] : ['/password', 'Password'];
+  // Everyone edits their own details and password here.
+  const accountLink = ['/account', 'My account'];
 
   // Close the panel after moving to another page.
   useEffect(() => menu.current?.close(), [pathname]);

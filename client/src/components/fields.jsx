@@ -2,13 +2,13 @@
 export const Optional = () => <span className="optional">(optional)</span>;
 
 // A dropdown that starts empty.
-export function Select({ label, name, options, required = false, value, onChange }) {
+export function Select({ label, name, options, required = false, value, onChange, defaultValue = '' }) {
   return (
     <label>
       <span>
         {label} {!required && <Optional />}
       </span>
-      <select name={name} required={required} {...(onChange ? { value, onChange } : { defaultValue: '' })}>
+      <select name={name} required={required} {...(onChange ? { value, onChange } : { defaultValue })}>
         <option value="" disabled={required}>
           {required ? 'Choose one' : 'Not selected'}
         </option>

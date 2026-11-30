@@ -64,6 +64,25 @@ export function photo(value) {
   return bytes;
 }
 
+// Changes made later on the "My account" page by an intern or a mentor.
+export function readDetails(body, role) {
+  const shared = {
+    phone: phone(body?.phone),
+    gender: choice(body.gender, 'Gender', GENDERS, true),
+    dateOfBirth: dateOfBirth(body.dateOfBirth),
+    pincode: check.pincode(body.pincode),
+    city: check.text(body.city, 'City', { max: 80 }),
+    state: check.text(body.state, 'State', { max: 80 }),
+    interests: interests(body.interests),
+  };
+  if (role === 'intern') return { ...shared, education: education(body.education) };
+  return {
+    ...shared,
+    organisation: check.text(body.organisation, 'Organisation', { required: false, max: 120 }),
+    jobRole: check.text(body.jobRole, 'Job role', { required: false, max: 120 }),
+  };
+}
+
 // The shorter form a mentor fills in from an invitation link.
 export function readMentorSignup(body = {}) {
   if (body.consent !== true) throw new check.HttpError(400, 'Please tick the consent box to continue.');

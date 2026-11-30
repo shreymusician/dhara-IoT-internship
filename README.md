@@ -43,6 +43,10 @@ another browser, it will be refused: cancel it and make a new one. Open the app 
 or web address before creating a link; a `localhost` link only works on your own computer.
 The secret is after `#` in the address and only its hash is stored.
 
+**My account:** everyone can edit their own photo, name, email and password. Interns and mentors
+can also edit their personal details. Changing the email needs the current password. Role, batch and
+approval can only be changed by the Cohort Admin.
+
 Topics: IoT Fundamentals, ESP32 Programming, Sensors and Actuators, Circuit Design,
 Embedded C and Firmware, Wireless Communication, Dashboards.
 
@@ -125,7 +129,7 @@ They exist only in the local practice database.
 | Command | What it does |
 |---|---|
 | `npm run dev:lan` | Like `npm run dev`, but other devices on the same network can open `http://<your-IP>:5173`. Traffic is not encrypted, so use trusted networks only |
-| `npm test` | Runs 20 automatic checks of the backend (uses a throw-away database) |
+| `npm test` | Runs 21 automatic checks of the backend (uses a throw-away database) |
 | `npm run reset-demo` | Clears the local practice data. Stop the app first |
 | `npm run build` | Builds the website for hosting |
 | `npm start` | Runs the backend, which also serves the built website on port 4000 |
@@ -217,7 +221,7 @@ dhara_iot_project/
 | `GET /api/interns/requests` | admin | waiting sign-ups |
 | `POST /api/interns/requests/:id/approve`, `/reject` | admin | approve, reject |
 | `GET /api/auth/me` | logged in | who am I |
-| `PATCH /api/auth/profile` | admin | edit own name, email, photo |
+| `GET, PATCH /api/auth/profile` | everyone | view and edit your own account and details |
 | `GET, PATCH /api/mentors`, `/:id/reset-password` | Cohort Admin | manage mentors |
 | `GET, POST, DELETE /api/invites` | Cohort Admin | list, create, cancel mentor links |
 | `POST /api/invites/open`, `/accept` | invited person | claim a link, create the mentor account |
@@ -278,7 +282,7 @@ Copy-Item server\.env.example server\.env
 Atlas starts empty: demo accounts are never added to it. Special characters in the database
 password (such as `@` or `#`) must be URL-encoded in the connection string.
 
-**Changing your mentor details later:** log in and open **Account** to edit your name, email, photo
+**Changing your mentor details later:** log in and open **My account** to edit your name, email, photo
 or password. Editing the `ADMIN_` lines in `.env` does not change an existing account.
 
 ## 6. Put it online (hosting)

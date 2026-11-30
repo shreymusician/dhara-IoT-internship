@@ -438,8 +438,6 @@ test('a mentor can edit their own name, email and photo', async () => {
   const login = await client()('POST', '/auth/login', { email: moved.email, password: DEMO.admin.password });
   assert.equal(login.status, 200);
 
-  const { session } = await demoIntern();
-  assert.equal((await session('PATCH', '/auth/profile', moved)).status, 403);
 });
 
 // Logs in and returns a client for that person.
@@ -597,6 +595,52 @@ test('mentor invitations: 10 minutes, one device, one use', async () => {
   const race = (await boss('POST', '/invites')).body;
   const results = await Promise.all([1, 2, 3].map(() => client()('POST', '/invites/open', { token: race.token })));
   assert.deepEqual(results.map((r) => r.status).sort(), [200, 403, 403]);
+});
+
+test('everyone can edit their own details, and nothing else', async () => {
+  const { session, id } = await demoIntern();
+  const basic = { name: 'Ravi Edited', email: DEMO.interns[1].email };
+  const details = {
+    phone: '+91 00000 11111',
+    gender: 'Male',
+    dateOfBirth: '2004-03-02',
+    pincode: '110001',
+    city: 'New City',
+    state: 'New State',
+    interests: ['Circuit Design'],
+    education: { status: 'College', institution: 'New Institute', branch: 'CSE', semester: '3' },
+  };
+  assert.equal((await client()('GET', '/auth/profile')).status, 401);
+  // First time for an account added by the admin: consent is needed.
+  assert.equal((await session('PATCH', '/auth/profile', { ...basic, details })).status, 400);
+  const sneaky = { role: 'admin', batch: 'Hacked', active: false, pending: true, id: 'someone-else' };
+  const saved = await session('PATCH', '/auth/profile', {
+    ...basic,
+    ...sneaky,
+    details: { ...details, ...sneaky },
+    consent: true,
+  });
+  assert.equal(saved.status, 200);
+  assert.equal(saved.body.user.role, 'intern');
+  assert.equal(saved.body.user.batch, 'Demo Batch');
+  assert.equal(saved.body.user.college, 'New Institute');
+  const mine = (await session('GET', '/auth/profile')).body.user;
+  assert.equal(mine.id, id);
+  assert.equal(mine.profile.city, 'New City');
+  const firstConsent = mine.profile.consentAt;
+  // Later edits keep the original consent and need no new tick.
+  const again = await session('PATCH', '/auth/profile', { ...basic, details: { ...details, city: 'Third City' } });
+  assert.equal(again.status, 200);
+  const after = (await session('GET', '/auth/profile')).body.user.profile;
+  assert.equal(after.city, 'Third City');
+  assert.equal(after.consentAt, firstConsent);
+  const bad = { ...basic, details: { ...details, phone: '12' } };
+  assert.equal((await session('PATCH', '/auth/profile', bad)).status, 400);
+  // Changing the email still needs the password.
+  const moved = { ...basic, email: 'ravi.new@dhara.test' };
+  assert.equal((await session('PATCH', '/auth/profile', moved)).status, 400);
+  const ok = { ...moved, currentPassword: DEMO.internPassword };
+  assert.equal((await session('PATCH', '/auth/profile', ok)).status, 200);
 });
 
 test('deleting an assignment removes its submissions', async () => {

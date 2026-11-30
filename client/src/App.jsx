@@ -4,7 +4,7 @@ import { useAuth } from './auth.jsx';
 import { isCohortAdmin, isStaff } from './roles.js';
 import Layout from './components/Layout.jsx';
 import AccountStatus from './pages/AccountStatus.jsx';
-import Account from './pages/admin/Account.jsx';
+import Account from './pages/Account.jsx';
 import AdminAttendance from './pages/admin/Attendance.jsx';
 import AdminDashboard from './pages/admin/Dashboard.jsx';
 import Announcements from './pages/Announcements.jsx';
@@ -60,7 +60,6 @@ export default function App() {
             <Route path="assignments/:id" element={<AssignmentDetail />} />
             <Route path="submissions" element={<Submissions />} />
             <Route path="submissions/:id" element={<Review />} />
-            <Route path="account" element={<Account />} />
             {isCohortAdmin(user) && <Route path="mentors" element={<Mentors />} />}
           </>
         ) : (
@@ -72,7 +71,7 @@ export default function App() {
         <Route path="attendance" element={isStaff(user) ? <AdminAttendance /> : <InternAttendance />} />
         <Route path="resources" element={<Resources />} />
         <Route path="announcements" element={<Announcements />} />
-        <Route path="password" element={<ChangePassword />} />
+        <Route path="account" element={<Account />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

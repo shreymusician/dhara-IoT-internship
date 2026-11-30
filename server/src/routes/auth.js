@@ -1,11 +1,11 @@
-// Sign up, log in, log out, "who am I?", change password and edit staff details.
+// Sign up, log in, log out, "who am I?", change password and edit your own details.
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { endSession, requireLogin, requireRole, startSession } from '../middleware/auth.js';
 import { User } from '../models/User.js';
 import * as check from '../utils/http.js';
 import { checkPassword, hashPassword } from '../utils/passwords.js';
-import { photo as readPhoto, readSignup } from '../utils/signup.js';
+import { photo as readPhoto, readDetails, readSignup } from '../utils/signup.js';
 
 export const authRoutes = Router();
 
@@ -84,13 +84,24 @@ const profileLimiter = rateLimit({
   message: { error: 'Too many failed attempts. Please wait 15 minutes.' },
 });
 
-// The Cohort Admin and mentors edit their own name, email and picture.
-authRoutes.patch('/profile', requireLogin, requireRole('admin', 'mentor'), profileLimiter, async (req, res) => {
+const everyone = requireRole('admin', 'mentor', 'intern');
+
+// Your own account with all its details.
+authRoutes.get('/profile', requireLogin, everyone, (req, res) => {
+  res.json({ user: req.user.toDetailed() });
+});
+
+// Everyone edits their own name, email and picture. Interns and mentors can also
+// edit their personal details. The account is always the logged-in one, and
+// things like role, batch or approval can never be changed here.
+authRoutes.patch('/profile', requireLogin, everyone, profileLimiter, async (req, res) => {
   const name = check.text(req.body?.name, 'Name', { max: 100 });
   const email = check.email(req.body?.email);
   // "photo": a new picture, null to remove it, or left out to keep it.
   const picture = req.body.photo ? readPhoto(req.body.photo) : req.body.photo;
   const user = await User.findById(req.user.id).select('+passwordHash');
+
+  const details = req.body.details && user.role !== 'admin' ? readDetails(req.body.details, user.role) : null;
 
   // The email is used to log in, so changing it needs the password.
   if (email !== user.email) {
@@ -101,6 +112,15 @@ authRoutes.patch('/profile', requireLogin, requireRole('admin', 'mentor'), profi
     if (await User.exists({ email, _id: { $ne: user._id } })) {
       throw new check.HttpError(409, 'Another account already uses this email.');
     }
+  }
+  if (details) {
+    // Someone added by the Cohort Admin has not given consent yet.
+    const consentAt = user.profile?.consentAt ?? (req.body.consent === true ? new Date() : null);
+    if (!consentAt) throw new check.HttpError(400, 'Please tick the consent box to save your details.');
+    const before = user.profile?.toObject() ?? {};
+    user.profile = { ...before, ...details, consentAt };
+    // Keeps the institution in the intern list and spreadsheet up to date.
+    if (user.role === 'intern') user.college = details.education.institution ?? '';
   }
   user.name = name;
   user.email = email;

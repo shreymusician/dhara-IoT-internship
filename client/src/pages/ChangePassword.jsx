@@ -26,7 +26,8 @@ export default function ChangePassword({ forced = false }) {
 
   return (
     <div className={forced ? 'center' : ''}>
-      <form className="card form auth" onSubmit={submit}>
+      {/* On the account page it is as wide as the details card above it */}
+      <form className={`card form auth${forced ? '' : ' wide'}`} onSubmit={submit}>
         {forced && <img src="/logo.png" alt="DHARA" />}
         <h1>{forced ? 'Set your own password' : 'Change password'}</h1>
         {forced && <p className="muted">Welcome! Please replace the temporary password before you continue.</p>}

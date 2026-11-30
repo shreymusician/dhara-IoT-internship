@@ -3,13 +3,15 @@
 import { useRef, useState } from 'react';
 import { api } from '../api.js';
 
-export default function PlaceFields() {
-  const [pincode, setPincode] = useState('');
-  const [place, setPlace] = useState({ city: '', state: '' });
+// "initial" fills the boxes with saved answers (used on the account page).
+export default function PlaceFields({ initial = {} }) {
+  const [pincode, setPincode] = useState(initial.pincode ?? '');
+  const [place, setPlace] = useState({ city: initial.city ?? '', state: initial.state ?? '' });
   const [message, setMessage] = useState('');
   const latest = useRef('');
-  // True while city and state hold what we filled in, not what the person typed.
-  const filled = useRef(false);
+  // True while city and state belong to the pincode (not typed by hand just now),
+  // so they are cleared when the pincode changes.
+  const filled = useRef(Boolean(initial.pincode));
 
   async function changePincode(event) {
     const code = event.target.value.replace(/\D/g, '').slice(0, 6);
