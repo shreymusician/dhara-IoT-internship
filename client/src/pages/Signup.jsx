@@ -7,39 +7,8 @@ import AuthCard from '../components/AuthCard.jsx';
 import PasswordField from '../components/PasswordField.jsx';
 import PhotoPicker from '../components/PhotoPicker.jsx';
 import PlaceFields from '../components/PlaceFields.jsx';
+import { Input, Optional, Select } from '../components/fields.jsx';
 import { ErrorText, Loading, formValues, useAction } from '../components/ui.jsx';
-
-const Optional = () => <span className="optional">(optional)</span>;
-
-// A dropdown that starts empty.
-function Select({ label, name, options, required = false, value, onChange }) {
-  return (
-    <label>
-      <span>
-        {label} {!required && <Optional />}
-      </span>
-      <select name={name} required={required} {...(onChange ? { value, onChange } : { defaultValue: '' })}>
-        <option value="" disabled={required}>
-          {required ? 'Choose one' : 'Not selected'}
-        </option>
-        {options.map((option) => (
-          <option key={option}>{option}</option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-function Input({ label, optional = false, ...props }) {
-  return (
-    <label>
-      <span>
-        {label} {optional && <Optional />}
-      </span>
-      <input required={!optional} {...props} />
-    </label>
-  );
-}
 
 export default function Signup() {
   const options = useApi('/signup-options');

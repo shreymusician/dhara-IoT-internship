@@ -1,4 +1,4 @@
-// The answers an intern gave on the sign-up form (shown to mentors only).
+// The answers someone gave on a sign-up or invitation form (shown to staff only).
 import { dueText } from './ui.jsx';
 
 const EDUCATION_LABELS = {
@@ -13,8 +13,8 @@ const EDUCATION_LABELS = {
   experience: 'Years of experience',
 };
 
-export default function ProfileDetails({ profile }) {
-  if (!profile) return <p className="muted">No sign-up details: this account was added by a mentor.</p>;
+export default function ProfileDetails({ profile, interestsLabel = 'Topics of interest' }) {
+  if (!profile) return <p className="muted">No sign-up details: this account was added by the Cohort Admin.</p>;
   const { education = {} } = profile;
   const rows = [
     ['Phone', profile.phone],
@@ -25,7 +25,9 @@ export default function ProfileDetails({ profile }) {
     ['State', profile.state],
     ['Education status', education.status],
     ...Object.entries(EDUCATION_LABELS).map(([key, label]) => [label, education[key]]),
-    ['Topics of interest', profile.interests?.join(', ')],
+    ['Company or institution', profile.organisation],
+    ['Job role', profile.jobRole],
+    [interestsLabel, profile.interests?.join(', ')],
     ['Heard about us from', profile.heardOther || profile.heardFrom],
     ['Consent given', profile.consentAt && new Date(profile.consentAt).toLocaleString('en-IN')],
   ].filter(([, value]) => value);

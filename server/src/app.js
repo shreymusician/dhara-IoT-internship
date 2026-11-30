@@ -8,6 +8,7 @@ import { config } from './config.js';
 import { announcementRoutes } from './routes/announcements.js';
 import { assignmentRoutes } from './routes/assignments.js';
 import { attendanceRoutes } from './routes/attendance.js';
+import { inviteRoutes } from './routes/invites.js';
 import { mentorRoutes } from './routes/mentors.js';
 import { photoRoutes } from './routes/photos.js';
 import { pincodeRoutes } from './routes/pincode.js';
@@ -33,7 +34,7 @@ export function createApp() {
     }),
   );
   // Sign-up and the account page may include a small photo, so only they accept more data.
-  app.use(['/api/auth/signup', '/api/auth/profile'], express.json({ limit: '300kb' }));
+  app.use(['/api/auth/signup', '/api/auth/profile', '/api/invites/accept'], express.json({ limit: '300kb' }));
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
 
@@ -45,6 +46,7 @@ export function createApp() {
   app.use('/api/pincode', pincodeRoutes);
   app.use('/api/interns', internRoutes);
   app.use('/api/mentors', mentorRoutes);
+  app.use('/api/invites', inviteRoutes);
   app.use('/api/assignments', assignmentRoutes);
   app.use('/api/submissions', submissionRoutes);
   app.use('/api/dashboard', dashboardRoutes);

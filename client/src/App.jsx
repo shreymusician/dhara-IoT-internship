@@ -1,5 +1,5 @@
 // Decides which page to show, based on the address and the user's role.
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth.jsx';
 import { isCohortAdmin, isStaff } from './roles.js';
 import Layout from './components/Layout.jsx';
@@ -20,14 +20,18 @@ import Submissions from './pages/admin/Submissions.jsx';
 import ChangePassword from './pages/ChangePassword.jsx';
 import InternAssignment from './pages/intern/Assignment.jsx';
 import InternDashboard from './pages/intern/Dashboard.jsx';
+import Invite from './pages/Invite.jsx';
 import Landing from './pages/Landing.jsx';
 import Login from './pages/Login.jsx';
 import Signup from './pages/Signup.jsx';
 
 export default function App() {
   const { user } = useAuth();
+  const { pathname } = useLocation();
 
   if (user === undefined) return <p className="loading">Loading…</p>;
+  // The mentor invitation page has its own rules.
+  if (pathname === '/invite') return <Invite />;
   // Visitors who are not logged in.
   if (!user) {
     return (

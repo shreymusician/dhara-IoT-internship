@@ -11,6 +11,8 @@ const profileSchema = new mongoose.Schema(
     gender: text,
     dateOfBirth: text, // "YYYY-MM-DD"
     pincode: text,
+    organisation: text, // mentors
+    jobRole: text, // mentors
     city: text,
     state: text,
     education: {

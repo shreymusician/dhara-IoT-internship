@@ -30,7 +30,17 @@ The server enforces this table on every request. The database stores the Cohort 
 role `admin`, so an existing admin account is the Cohort Admin automatically. There is no screen
 for creating a second Cohort Admin.
 
-To add a mentor: **Mentors → Add mentor**, then share the temporary password privately.
+### Adding a mentor (invitation link)
+
+1. **Mentors → Generate invite link**, then **Copy link** and send it privately to one person.
+2. They open it and fill in the form (photo, contact details, address, work, expertise, password).
+3. Their mentor account is created at once and they are logged in.
+
+The link is valid for **10 minutes**, works **once**, and is locked to the **first device and
+browser** that opens it. If they open it inside a chat app's built-in browser and then switch to
+another browser, it will be refused: cancel it and make a new one. Open the app with its network
+or web address before creating a link; a `localhost` link only works on your own computer.
+The secret is after `#` in the address and only its hash is stored.
 
 Topics: IoT Fundamentals, ESP32 Programming, Sensors and Actuators, Circuit Design,
 Embedded C and Firmware, Wireless Communication, Dashboards.
@@ -114,7 +124,7 @@ They exist only in the local practice database.
 | Command | What it does |
 |---|---|
 | `npm run dev:lan` | Like `npm run dev`, but other devices on the same network can open `http://<your-IP>:5173`. Traffic is not encrypted, so use trusted networks only |
-| `npm test` | Runs 19 automatic checks of the backend (uses a throw-away database) |
+| `npm test` | Runs 20 automatic checks of the backend (uses a throw-away database) |
 | `npm run reset-demo` | Clears the local practice data. Stop the app first |
 | `npm run build` | Builds the website for hosting |
 | `npm start` | Runs the backend, which also serves the built website on port 4000 |
@@ -186,6 +196,7 @@ dhara_iot_project/
 | `assignments` | title, topic, instructions, optional due date | many interns |
 | `submissions` | answer, link, status, feedback, earlier attempts | one intern + one assignment |
 | `sessions` | name, date, who was present, late or absent | many interns |
+| `invites` | mentor invitation links (deleted automatically a day after expiry) | the admin who made it |
 | `announcements` | title and message | - |
 | `resources` | title, topic, link, note | - |
 
@@ -206,7 +217,9 @@ dhara_iot_project/
 | `POST /api/interns/requests/:id/approve`, `/reject` | admin | approve, reject |
 | `GET /api/auth/me` | logged in | who am I |
 | `PATCH /api/auth/profile` | admin | edit own name, email, photo |
-| `GET, POST, PATCH /api/mentors`, `/:id/reset-password` | Cohort Admin | manage mentors |
+| `GET, PATCH /api/mentors`, `/:id/reset-password` | Cohort Admin | manage mentors |
+| `GET, POST, DELETE /api/invites` | Cohort Admin | list, create, cancel mentor links |
+| `POST /api/invites/open`, `/accept` | invited person | claim a link, create the mentor account |
 | `GET, POST /api/interns` | staff list, Cohort Admin adds | list, add |
 | `GET, PATCH /api/interns/:id` | admin | view, edit, deactivate |
 | `POST /api/interns/:id/reset-password` | admin | new temporary password |

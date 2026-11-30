@@ -1,4 +1,5 @@
-// Cohort Admin only: add, edit and deactivate mentors.
+// Cohort Admin only: view, edit and deactivate mentors.
+// New mentors join through an invitation link (see invites.js).
 import { Router } from 'express';
 import { requireLogin, requireRole } from '../middleware/auth.js';
 import { User } from '../models/User.js';
@@ -24,22 +25,7 @@ async function freeEmail(email, exceptId) {
 
 mentorRoutes.get('/', async (req, res) => {
   const mentors = await User.find({ role: 'mentor' }).sort({ name: 1 });
-  res.json({ mentors: mentors.map((m) => m.toPublic()) });
-});
-
-mentorRoutes.post('/', async (req, res) => {
-  const name = check.text(req.body?.name, 'Name', { max: 100 });
-  const email = await freeEmail(check.email(req.body?.email));
-  // Shown to the Cohort Admin once; the mentor must change it at first login.
-  const tempPassword = temporaryPassword();
-  const mentor = await User.create({
-    name,
-    email,
-    role: 'mentor',
-    mustChangePassword: true,
-    passwordHash: await hashPassword(tempPassword),
-  });
-  res.status(201).json({ mentor: mentor.toPublic(), tempPassword });
+  res.json({ mentors: mentors.map((m) => m.toDetailed()) });
 });
 
 mentorRoutes.patch('/:id', async (req, res) => {

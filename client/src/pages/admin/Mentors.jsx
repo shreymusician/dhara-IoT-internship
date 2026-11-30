@@ -1,29 +1,25 @@
-// Cohort Admin only: add and manage mentors.
+// Cohort Admin only: invite and manage mentors.
 import { useState } from 'react';
 import { api, useApi } from '../../api.js';
 import Avatar from '../../components/Avatar.jsx';
+import InviteLinks from '../../components/InviteLinks.jsx';
+import ProfileDetails from '../../components/ProfileDetails.jsx';
 import { ErrorText, Loading, TempPassword, formValues, useAction } from '../../components/ui.jsx';
 
 export default function Mentors() {
   const { data, error, reload } = useApi('/mentors', { live: true });
-  // null = closed, 'new' = adding, otherwise the mentor being edited
+  // The mentor being edited, or null
   const [editing, setEditing] = useState(null);
   const [temp, setTemp] = useState(null);
   const action = useAction();
 
   if (!data) return <Loading error={error} />;
-  const adding = editing === 'new';
 
   function save(event) {
     event.preventDefault();
     const body = formValues(event.currentTarget);
     action.run(async () => {
-      if (adding) {
-        const result = await api('/mentors', { method: 'POST', body });
-        setTemp({ email: result.mentor.email, password: result.tempPassword });
-      } else {
-        await api(`/mentors/${editing.id}`, { method: 'PATCH', body });
-      }
+      await api(`/mentors/${editing.id}`, { method: 'PATCH', body });
       setEditing(null);
       reload();
     });
@@ -47,14 +43,12 @@ export default function Mentors() {
 
   return (
     <>
-      <div className="page-head">
-        <h1>Mentors</h1>
-        {!editing && <button onClick={() => setEditing('new')}>+ Add mentor</button>}
-      </div>
+      <h1>Mentors</h1>
+      <InviteLinks />
       {temp && <TempPassword info={temp} onClose={() => setTemp(null)} />}
       {editing && (
-        <form className="card form" onSubmit={save} key={adding ? 'new' : editing.id}>
-          <h2>{adding ? 'New mentor' : `Edit ${editing.name}`}</h2>
+        <form className="card form" onSubmit={save} key={editing.id}>
+          <h2>Edit {editing.name}</h2>
           <div className="row">
             <label>
               Full name
@@ -66,7 +60,7 @@ export default function Mentors() {
             </label>
           </div>
           <div className="actions">
-            <button disabled={action.busy}>{adding ? 'Add mentor' : 'Save changes'}</button>
+            <button disabled={action.busy}>Save changes</button>
             <button type="button" className="ghost" onClick={() => setEditing(null)}>
               Cancel
             </button>
@@ -76,7 +70,7 @@ export default function Mentors() {
       <ErrorText>{action.error}</ErrorText>
       <section className="card">
         {data.mentors.length === 0 ? (
-          <p className="muted">No mentors yet. Add one to help you run the internship.</p>
+          <p className="muted">No mentors yet. Generate an invite link and send it to the person.</p>
         ) : (
           <ul className="list">
             {data.mentors.map((m) => (
@@ -101,6 +95,12 @@ export default function Mentors() {
                     {m.active ? 'Deactivate' : 'Reactivate'}
                   </button>
                 </span>
+                {m.profile && (
+                  <details className="more">
+                    <summary>See details</summary>
+                    <ProfileDetails profile={m.profile} interestsLabel="Areas of expertise" />
+                  </details>
+                )}
               </li>
             ))}
           </ul>

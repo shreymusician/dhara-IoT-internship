@@ -7,6 +7,7 @@ import mongoose from 'mongoose';
 import { createApp } from '../src/app.js';
 import { config } from '../src/config.js';
 import { startLocalMongo } from '../src/db.js';
+import { Invite } from '../src/models/Invite.js';
 import { Submission } from '../src/models/Submission.js';
 import { User } from '../src/models/User.js';
 import { DEMO, seedDemoData } from '../src/seed.js';
@@ -15,17 +16,23 @@ let mongo;
 let server;
 let base;
 
-// A tiny "browser" that remembers its login cookie.
+// A tiny "browser" that remembers its cookies.
 function client() {
-  let cookie = '';
+  const jar = new Map();
   return async (method, url, body) => {
+    const cookie = [...jar].map(([name, value]) => `${name}=${value}`).join('; ');
     const res = await fetch(base + url, {
       method,
       headers: { 'Content-Type': 'application/json', Cookie: cookie },
       body: body ? JSON.stringify(body) : undefined,
     });
-    const set = res.headers.get('set-cookie');
-    if (set) cookie = set.split(';')[0];
+    for (const set of res.headers.getSetCookie()) {
+      const [pair] = set.split(';');
+      const [name, value] = pair.split('=');
+      // An empty value means "delete this cookie".
+      if (value) jar.set(name, value);
+      else jar.delete(name);
+    }
     return { status: res.status, body: await res.json() };
   };
 }
@@ -449,12 +456,12 @@ test('hierarchy: the Cohort Admin manages accounts, mentors run the internship',
   const [asha, ravi, meera] = await Promise.all(DEMO.interns.map((i) => idOf(i.email)));
   const guideId = await idOf(DEMO.mentor.email);
 
-  // Add a second mentor; they start with a temporary password.
-  const added = await boss('POST', '/mentors', { name: 'Second Mentor', email: 'second@dhara.test' });
-  assert.equal(added.status, 201);
-  const second = await loginAs({ email: 'second@dhara.test', password: added.body.tempPassword });
-  assert.equal((await second('GET', '/interns')).status, 403);
-  await second('POST', '/auth/password', { currentPassword: added.body.tempPassword, newPassword });
+  // A second mentor joins through an invitation link.
+  const { token } = (await boss('POST', '/invites')).body;
+  const second = client();
+  await second('POST', '/invites/open', { token });
+  assert.equal((await second('POST', '/invites/accept', mentorForm(token, 'second@dhara.test'))).status, 201);
+  assert.equal((await boss('POST', '/mentors', { name: 'x', email: 'x@dhara.test' })).status, 404);
 
   // Every mentor sees the whole internship.
   const guide = await loginAs(DEMO.mentor);
@@ -468,7 +475,8 @@ test('hierarchy: the Cohort Admin manages accounts, mentors run the internship',
   // Things only the Cohort Admin may do.
   const forbidden = [
     ['GET', '/mentors'],
-    ['POST', '/mentors', { name: 'x', email: 'x@dhara.test' }],
+    ['POST', '/invites'],
+    ['GET', '/invites'],
     ['PATCH', `/mentors/${guideId}`, { active: false }],
     ['POST', `/mentors/${guideId}/reset-password`],
     ['POST', '/interns', { name: 'x', email: 'y@dhara.test' }],
@@ -508,6 +516,78 @@ test('hierarchy: the Cohort Admin manages accounts, mentors run the internship',
   // A deactivated mentor loses access at once.
   assert.equal((await boss('PATCH', `/mentors/${guideId}`, { active: false })).status, 200);
   assert.equal((await guide('GET', '/interns')).status, 401);
+});
+
+// A complete, made-up mentor form.
+function mentorForm(token, email, changes = {}) {
+  return {
+    token,
+    name: 'Invited Mentor',
+    email,
+    phone: '+91 00000 00000',
+    gender: 'Female',
+    dateOfBirth: '1995-01-15',
+    pincode: '110001',
+    city: 'Sample City',
+    state: 'Sample State',
+    interests: ['Dashboards'],
+    consent: true,
+    password: newPassword,
+    ...changes,
+  };
+}
+
+test('mentor invitations: 10 minutes, one device, one use', async () => {
+  const boss = await loginAs({ email: 'new.mentor@dhara.test', password: DEMO.admin.password });
+  assert.equal((await client()('POST', '/invites')).status, 401);
+  const made = await boss('POST', '/invites');
+  assert.equal(made.status, 201);
+  const { token, id } = made.body;
+  assert.ok(made.body.secondsLeft > 590 && made.body.secondsLeft <= 600);
+  // The secret itself is never stored or listed.
+  assert.notEqual((await Invite.findById(id)).tokenHash, token);
+  assert.equal(JSON.stringify((await boss('GET', '/invites')).body).includes(token), false);
+
+  const phone = client();
+  const laptop = client();
+  assert.equal((await phone('POST', '/invites/open', { token: 'made-up' })).status, 404);
+  // Without opening it first, the form cannot be sent.
+  assert.equal((await phone('POST', '/invites/accept', mentorForm(token, 'm1@dhara.test'))).status, 403);
+  assert.equal((await phone('POST', '/invites/open', { token })).status, 200);
+  // The same device may reload; any other device is refused.
+  assert.equal((await phone('POST', '/invites/open', { token })).status, 200);
+  assert.equal((await laptop('POST', '/invites/open', { token })).status, 403);
+  assert.equal((await laptop('POST', '/invites/accept', mentorForm(token, 'm1@dhara.test'))).status, 403);
+  assert.equal((await boss('GET', '/invites')).body.invites.find((i) => i.id === id).opened, true);
+
+  // Mistakes do not use up the link.
+  assert.equal((await phone('POST', '/invites/accept', mentorForm(token, 'm1@dhara.test', { consent: false }))).status, 400);
+  assert.equal((await phone('POST', '/invites/accept', mentorForm(token, DEMO.interns[0].email))).status, 409);
+  const done = await phone('POST', '/invites/accept', mentorForm(token, 'm1@dhara.test', { role: 'admin' }));
+  assert.equal(done.status, 201);
+  assert.equal(done.body.user.role, 'mentor');
+  // They are logged in straight away, and the link is finished.
+  assert.equal((await phone('GET', '/interns')).status, 200);
+  assert.equal((await phone('POST', '/invites/open', { token })).status, 410);
+  assert.equal((await phone('POST', '/invites/accept', mentorForm(token, 'm2@dhara.test'))).status, 410);
+  const listed = (await boss('GET', '/mentors')).body.mentors.find((m) => m.email === 'm1@dhara.test');
+  assert.equal(listed.profile.city, 'Sample City');
+
+  // Expired and cancelled links do not work.
+  const old = (await boss('POST', '/invites')).body;
+  const holder = client();
+  await holder('POST', '/invites/open', { token: old.token });
+  await Invite.updateOne({ _id: old.id }, { expiresAt: new Date(Date.now() - 1000) });
+  assert.equal((await holder('POST', '/invites/open', { token: old.token })).status, 410);
+  assert.equal((await holder('POST', '/invites/accept', mentorForm(old.token, 'm3@dhara.test'))).status, 410);
+  const gone = (await boss('POST', '/invites')).body;
+  assert.equal((await boss('DELETE', `/invites/${gone.id}`)).status, 200);
+  assert.equal((await client()('POST', '/invites/open', { token: gone.token })).status, 404);
+
+  // Two devices opening at the same moment: only one wins.
+  const race = (await boss('POST', '/invites')).body;
+  const results = await Promise.all([1, 2, 3].map(() => client()('POST', '/invites/open', { token: race.token })));
+  assert.deepEqual(results.map((r) => r.status).sort(), [200, 403, 403]);
 });
 
 test('deleting an assignment removes its submissions', async () => {

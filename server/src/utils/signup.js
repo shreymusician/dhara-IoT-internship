@@ -64,6 +64,32 @@ export function photo(value) {
   return bytes;
 }
 
+// The shorter form a mentor fills in from an invitation link.
+export function readMentorSignup(body = {}) {
+  if (body.consent !== true) throw new check.HttpError(400, 'Please tick the consent box to continue.');
+  const name = check.text(body.name, 'Full name', { max: 100 });
+  const email = check.email(body.email);
+  const picture = photo(body.photo);
+  return {
+    name,
+    email,
+    hasPhoto: Boolean(picture),
+    photo: picture ?? undefined,
+    profile: {
+      phone: phone(body.phone),
+      gender: choice(body.gender, 'Gender', GENDERS, true),
+      dateOfBirth: dateOfBirth(body.dateOfBirth),
+      pincode: check.pincode(body.pincode),
+      city: check.text(body.city, 'City', { max: 80 }),
+      state: check.text(body.state, 'State', { max: 80 }),
+      organisation: check.text(body.organisation, 'Organisation', { required: false, max: 120 }),
+      jobRole: check.text(body.jobRole, 'Job role', { required: false, max: 120 }),
+      interests: interests(body.interests), // shown as "areas of expertise"
+      consentAt: new Date(),
+    },
+  };
+}
+
 export function readSignup(body = {}) {
   if (body.consent !== true) throw new check.HttpError(400, 'Please tick the consent box to continue.');
   const name = check.text(body.name, 'Full name', { max: 100 });

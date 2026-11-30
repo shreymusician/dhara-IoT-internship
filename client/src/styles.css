@@ -200,6 +200,14 @@ button.text-button, button.text-button:not(:disabled):hover { background: none; 
 .password-box button:hover { background: var(--mint); }
 .password-box svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
+/* mentor invitations */
+.invite { margin-top: 1rem; }
+.invite input { width: 100%; font-family: Consolas, monospace; font-size: 0.85rem; }
+.invite .actions { margin-top: 0.5rem; }
+.timer { background: var(--mint); border-radius: 999px; padding: 0.4rem 1rem; align-self: center; font-variant-numeric: tabular-nums; }
+.timer.ending { background: #fdf0cf; color: var(--amber); }
+.list li .more { width: 100%; }
+
 /* dashboard tiles that open a page; highlighted when something is waiting */
 .tile.link { text-decoration: none; color: inherit; }
 .tile.link:hover { border-color: var(--leaf); }
