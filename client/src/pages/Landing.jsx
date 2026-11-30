@@ -33,7 +33,10 @@ const STEPS = [
 // The curved "signal" lines on both sides of the program pill.
 const Signal = ({ flip }) => (
   <svg viewBox="0 0 26 44" aria-hidden="true" style={flip ? { transform: 'scaleX(-1)' } : undefined}>
-    <path d="M12 8C4 16 4 28 12 36M23 2C10 13 10 31 23 42" fill="none" stroke="#0f7f78" strokeWidth="3" strokeLinecap="round" />
+    <g fill="none" stroke="#0f7f78" strokeWidth="3" strokeLinecap="round">
+      <path className="wave" d="M23 2C10 13 10 31 23 42" />
+      <path className="wave outer" d="M12 8C4 16 4 28 12 36" />
+    </g>
   </svg>
 );
 
@@ -69,7 +72,7 @@ export default function Landing() {
         {/* Decorations: sun, leaves and soft circles */}
         <svg className="decor sun" viewBox="0 0 80 80" aria-hidden="true">
           <circle cx="40" cy="40" r="24" fill="#ffd873" />
-          <circle cx="40" cy="40" r="36" fill="none" stroke="#f4b63f" strokeWidth="2.5" strokeDasharray="2 8" strokeLinecap="round" />
+          <circle className="rays" cx="40" cy="40" r="36" fill="none" stroke="#f4b63f" strokeWidth="2.5" strokeDasharray="2 8" strokeLinecap="round" />
         </svg>
         <svg className="decor leaves" viewBox="0 0 200 180" aria-hidden="true">
           <path d="M200 6C150 40 130 80 70 110" fill="none" stroke="#2c8d5c" strokeWidth="4" strokeLinecap="round" />

@@ -161,12 +161,15 @@ a.button.big { padding: 0.75rem 1.6rem; font-size: 1.08rem; }
   display: grid;
   place-items: center;
   padding: 1.25rem;
-  background:
-    radial-gradient(circle at 8% 12%, #ffe3a3 0 90px, transparent 91px),
-    radial-gradient(circle at 96% 28%, #cfeee9 0 150px, transparent 151px),
-    radial-gradient(circle at 4% 88%, #d6efd9 0 180px, transparent 181px),
-    linear-gradient(var(--paper), var(--mint));
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(var(--paper), var(--mint));
 }
+/* three soft circles that drift behind the card */
+.center::before, .center::after { content: ''; position: absolute; z-index: -1; border-radius: 50%; animation: drift 14s ease-in-out infinite; }
+.center::before { width: 180px; height: 180px; top: 4%; left: -20px; background: #ffe3a3; }
+.center::after { width: 320px; height: 320px; right: -110px; top: 22%; background: #cfeee9; animation-delay: -7s; }
 /* lets the card shrink on small phones instead of growing to fit its longest line */
 .center { grid-template-columns: minmax(0, 1fr); }
 fieldset, .row > * { min-width: 0; }
@@ -285,8 +288,75 @@ button:not(:disabled):hover, a.button:hover { transform: translateY(-2px); box-s
 button:not(:disabled):active, a.button:active { transform: none; }
 .item:hover { transform: translateY(-3px); border-color: var(--leaf); box-shadow: 0 12px 26px rgb(15 61 46 / 15%); }
 
+/* ------------------------------------------------------------------
+   Animations: gentle, nature + IoT themed movement. Nothing starts
+   hidden or fades in, so every page is readable straight away.
+   ------------------------------------------------------------------ */
+
+/* hero: turning sun rays, swaying leaves, floating circles */
+.decor.sun .rays { transform-origin: 40px 40px; animation: spin 24s linear infinite; }
+.decor.leaves { transform-origin: top right; animation: sway 6s ease-in-out infinite; }
+.decor.blob { animation: drift 11s ease-in-out infinite; }
+.decor.blob.two { animation-delay: -5s; }
+/* colour flowing through "Systems" */
+.hero h1 .accent { background-image: linear-gradient(100deg, #0f4d36, #1c9a5e, #0f7f78, #0f4d36); background-size: 300% 100%; animation: flow 6s linear infinite; }
+/* wireless signal spreading out from the program pill */
+.program .wave { animation: signal 1.8s ease-in-out infinite; }
+.program .wave.outer { animation-delay: 0.35s; }
+
+/* Learn, Build, Impact: bobbing circles and a data pulse along the dotted line */
+.orb { animation: bob 3.6s ease-in-out infinite; }
+.pillars li:nth-child(2) .orb { animation-delay: -2.4s; }
+.pillars li:nth-child(3) .orb { animation-delay: -1.2s; }
+.pillars::after { content: ''; position: absolute; top: calc(3rem + 32px); left: 18%; width: 12px; height: 12px; border-radius: 50%; background: var(--sun); box-shadow: 0 0 0 5px rgb(244 182 63 / 30%); animation: travel 4s ease-in-out infinite; }
+.orb svg { transition: transform 0.35s; }
+.pillars li:hover .orb svg { transform: rotate(-12deg) scale(1.2); }
+
+/* cards lift and their number does a spin */
+.topics li, .steps li { transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s; }
+.topics li:hover, .steps li:hover { transform: translateY(-6px) rotate(-0.6deg); border-color: var(--leaf); box-shadow: 0 14px 28px rgb(15 61 46 / 15%); }
+.number { transition: transform 0.45s; }
+.topics li:hover .number, .steps li:hover .number { transform: rotate(360deg) scale(1.12); }
+
+/* rolling hills */
+.hills { overflow: hidden; }
+.hills path { transform-origin: center; animation: roll 9s ease-in-out infinite alternate; }
+.hills path:nth-child(2) { animation-duration: 7s; animation-direction: alternate-reverse; }
+.hills path:nth-child(3) { animation-duration: 12s; }
+
+/* a shine that sweeps across buttons on hover */
+button:not(.text-button), a.button { position: relative; overflow: hidden; }
+button:not(.text-button)::after, a.button::after { content: ''; position: absolute; top: 0; bottom: 0; left: -70%; width: 45%; background: linear-gradient(100deg, transparent, rgb(255 255 255 / 45%), transparent); transform: skewX(-20deg); pointer-events: none; }
+button:not(.text-button):not(:disabled):hover::after, a.button:hover::after { left: 130%; transition: left 0.6s ease-out; }
+
+/* inside the app: light running along progress bars, "waiting" dot pulsing */
+.fill { position: relative; overflow: hidden; }
+.fill::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 50%) 50%, transparent 70%); transform: translateX(-100%); animation: sheen 2.8s ease-in-out infinite; }
+.badge.submitted::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 0.35rem; border-radius: 50%; background: currentColor; animation: blink 1.3s ease-in-out infinite; }
+.tile { transition: transform 0.2s, box-shadow 0.2s; }
+.tile:hover { transform: translateY(-4px); box-shadow: 0 12px 24px rgb(15 61 46 / 14%); }
+
+/* the empty photo circle gently asks to be tapped */
+.photo-button span.avatar { animation: ring 2s ease-out infinite; }
+.photo-button .avatar { transition: transform 0.2s, box-shadow 0.15s; }
+.photo-button:hover .avatar { transform: scale(1.07); }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes sway { 50% { transform: rotate(-7deg); } }
+@keyframes drift { 33% { transform: translate(22px, 26px) scale(1.06); } 66% { transform: translate(-14px, 12px) scale(0.95); } }
+@keyframes flow { to { background-position: -300% 0; } }
+@keyframes signal { 0%, 100% { opacity: 0.25; } 45% { opacity: 1; } }
+@keyframes bob { 50% { transform: translateY(-10px); } }
+@keyframes travel { 0% { left: 18%; opacity: 0; } 10%, 90% { opacity: 1; } 100% { left: 81%; opacity: 0; } }
+@keyframes roll { from { transform: scaleX(1.1) translateX(-3.5%); } to { transform: scaleX(1.1) translateX(3.5%); } }
+@keyframes sheen { 60%, 100% { transform: translateX(100%); } }
+@keyframes blink { 50% { opacity: 0.25; } }
+@keyframes ring { 0% { box-shadow: 0 0 0 0 rgb(53 166 109 / 55%); } 100% { box-shadow: 0 0 0 16px rgb(53 166 109 / 0%); } }
+
+/* people who ask their device for less motion get a still page */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition: none !important; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .pillars::after { display: none; }
 }
 
 @media (max-width: 900px) {
@@ -299,6 +369,6 @@ button:not(:disabled):active, a.button:active { transform: none; }
   .kicker { letter-spacing: 0.25em; }
   .program svg { display: none; }
   .pillars { grid-template-columns: 1fr; gap: 1.6rem; }
-  .pillars::before { display: none; }
+  .pillars::before, .pillars::after { display: none; }
   .topics li { flex-basis: 100%; }
 }
