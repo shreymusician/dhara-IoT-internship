@@ -92,7 +92,8 @@ internRoutes.get('/export.csv', async (req, res) => {
 });
 
 // People who signed up and are waiting for a decision, oldest first.
-internRoutes.get('/requests', cohortAdmin, async (req, res) => {
+// All staff can see them; only the Cohort Admin approves or rejects.
+internRoutes.get('/requests', async (req, res) => {
   const waiting = await User.find({ role: 'intern', pending: true, rejected: { $ne: true } }).sort({ createdAt: 1 });
   res.json({ requests: waiting.map((u) => u.toDetailed()) });
 });

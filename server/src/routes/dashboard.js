@@ -44,10 +44,8 @@ dashboardRoutes.get('/', async (req, res) => {
 
   if (isIntern) return res.json(body);
 
-  if (role === 'admin') {
-    body.requestCount = await User.countDocuments({ role: 'intern', pending: true, rejected: { $ne: true } });
-    body.mentorCount = await User.countDocuments({ role: 'mentor', active: true });
-  }
+  body.requestCount = await User.countDocuments({ role: 'intern', pending: true, rejected: { $ne: true } });
+  if (role === 'admin') body.mentorCount = await User.countDocuments({ role: 'mentor', active: true });
   body.internCount = interns.length;
   body.assignmentCount = assignments.length;
   body.interns = interns.map((i) => ({

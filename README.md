@@ -18,6 +18,7 @@ Everyone belongs to **one internship**, so interns are not split between mentors
 | What | Cohort Admin | Mentor | Intern |
 |---|---|---|---|
 | Add, edit, deactivate mentors | ✅ | - | - |
+| See join requests | ✅ | ✅ | - |
 | Approve sign-ups, add or edit interns | ✅ | - | - |
 | See interns and their progress | ✅ | ✅ | self |
 | Create assignments and review work | ✅ | ✅ | submits own |

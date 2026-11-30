@@ -14,7 +14,7 @@ export default function AdminDashboard() {
     <>
       <h1>{cohortAdmin ? 'Cohort dashboard' : 'Internship dashboard'}</h1>
       <StatusTiles counts={data.overall}>
-        {cohortAdmin && <StatTile label="Join requests" value={data.requestCount} to="/interns" alert />}
+        <StatTile label="Join requests" value={data.requestCount} to="/interns" alert />
         {cohortAdmin && <StatTile label="Mentors" value={data.mentorCount} to="/mentors" />}
         <StatTile label="Active interns" value={data.internCount} />
         <StatTile label="Assignments" value={data.assignmentCount} />
