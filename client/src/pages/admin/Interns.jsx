@@ -6,7 +6,7 @@ import JoinRequests from '../../components/JoinRequests.jsx';
 import { ErrorText, Loading, ProgressBar, TempPassword, formValues, useAction } from '../../components/ui.jsx';
 
 export default function Interns() {
-  const { data, error, reload } = useApi('/interns');
+  const { data, error, reload } = useApi('/interns', { live: true });
   const [adding, setAdding] = useState(false);
   const [created, setCreated] = useState(null);
   const action = useAction();

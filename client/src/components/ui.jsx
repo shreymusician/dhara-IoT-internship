@@ -1,5 +1,6 @@
 // Small building blocks reused on many pages.
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 
 const STATUS_LABELS = {
   pending: 'Not started',
@@ -22,12 +23,21 @@ export const ProgressBar = ({ counts }) => (
   </div>
 );
 
-export const StatTile = ({ label, value }) => (
-  <div className="tile">
-    <strong>{value}</strong>
-    <span>{label}</span>
-  </div>
-);
+// With "to", the tile is also a link, and stands out when there is something waiting.
+export function StatTile({ label, value, to }) {
+  const content = (
+    <>
+      <strong>{value}</strong>
+      <span>{label}</span>
+    </>
+  );
+  if (!to) return <div className="tile">{content}</div>;
+  return (
+    <Link to={to} className={value > 0 ? 'tile link attention' : 'tile link'}>
+      {content}
+    </Link>
+  );
+}
 
 export const StatusTiles = ({ counts, children }) => (
   <div className="tiles">

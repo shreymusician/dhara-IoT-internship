@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, useApi } from '../api.js';
 import AuthCard from '../components/AuthCard.jsx';
+import PasswordField from '../components/PasswordField.jsx';
 import PlaceFields from '../components/PlaceFields.jsx';
 import { ErrorText, Loading, formValues, useAction } from '../components/ui.jsx';
 import { smallPhoto } from '../photo.js';
@@ -211,14 +212,8 @@ export default function Signup() {
       {heardFrom === 'Other' && <Input label="Please tell us where" name="heardOther" optional maxLength={120} />}
 
       <div className="row">
-        <Input
-          label="Password (10+ characters)"
-          type="password"
-          name="password"
-          autoComplete="new-password"
-          minLength={10}
-        />
-        <Input label="Repeat password" type="password" name="repeat" autoComplete="new-password" minLength={10} />
+        <PasswordField label="Password (10+ characters)" name="password" autoComplete="new-password" minLength={10} />
+        <PasswordField label="Repeat password" name="repeat" autoComplete="new-password" minLength={10} />
       </div>
 
       <label className="check consent">

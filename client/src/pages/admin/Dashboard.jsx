@@ -3,7 +3,7 @@ import { useApi } from '../../api.js';
 import { Loading, ProgressBar, StatTile, StatusTiles, TopicProgress } from '../../components/ui.jsx';
 
 export default function AdminDashboard() {
-  const { data, error } = useApi('/dashboard');
+  const { data, error } = useApi('/dashboard', { live: true });
   if (!data) return <Loading error={error} />;
   const waiting = data.overall.submitted;
 
@@ -11,6 +11,7 @@ export default function AdminDashboard() {
     <>
       <h1>Internship dashboard</h1>
       <StatusTiles counts={data.overall}>
+        <StatTile label="Join requests" value={data.requestCount} to="/interns" />
         <StatTile label="Active interns" value={data.internCount} />
         <StatTile label="Assignments" value={data.assignmentCount} />
       </StatusTiles>

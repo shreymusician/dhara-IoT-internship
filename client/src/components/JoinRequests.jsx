@@ -5,7 +5,7 @@ import ProfileDetails from './ProfileDetails.jsx';
 import { ErrorText, useAction } from './ui.jsx';
 
 export default function JoinRequests({ onApproved }) {
-  const { data, error, reload } = useApi('/interns/requests');
+  const { data, error, reload } = useApi('/interns/requests', { live: true });
   const action = useAction();
 
   function approve(person) {

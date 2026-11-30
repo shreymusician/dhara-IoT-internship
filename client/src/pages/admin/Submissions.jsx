@@ -11,7 +11,7 @@ const TABS = [
 export default function Submissions() {
   const [params, setParams] = useSearchParams();
   const status = params.get('status') ?? 'submitted';
-  const { data, error } = useApi(`/submissions?status=${encodeURIComponent(status)}`);
+  const { data, error } = useApi(`/submissions?status=${encodeURIComponent(status)}`, { live: true });
 
   return (
     <>

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import AuthCard from '../components/AuthCard.jsx';
+import PasswordField from '../components/PasswordField.jsx';
 import { ErrorText, formValues, useAction } from '../components/ui.jsx';
 
 export default function Login() {
@@ -20,10 +21,7 @@ export default function Login() {
         Email
         <input type="email" name="email" autoComplete="username" required />
       </label>
-      <label>
-        Password
-        <input type="password" name="password" autoComplete="current-password" required />
-      </label>
+      <PasswordField label="Password" name="password" autoComplete="current-password" />
       <ErrorText>{error}</ErrorText>
       <button disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
       <p>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
+import PasswordField from '../components/PasswordField.jsx';
 import { ErrorText, formValues, useAction } from '../components/ui.jsx';
 
 // "forced" is true when someone logs in with a temporary password.
@@ -29,18 +30,18 @@ export default function ChangePassword({ forced = false }) {
         {forced && <img src="/logo.png" alt="DHARA" />}
         <h1>{forced ? 'Set your own password' : 'Change password'}</h1>
         {forced && <p className="muted">Welcome! Please replace the temporary password before you continue.</p>}
-        <label>
-          {forced ? 'Temporary password' : 'Current password'}
-          <input type="password" name="currentPassword" autoComplete="current-password" required />
-        </label>
-        <label>
-          New password (at least 10 characters)
-          <input type="password" name="newPassword" autoComplete="new-password" minLength={10} required />
-        </label>
-        <label>
-          Repeat new password
-          <input type="password" name="repeat" autoComplete="new-password" minLength={10} required />
-        </label>
+        <PasswordField
+          label={forced ? 'Temporary password' : 'Current password'}
+          name="currentPassword"
+          autoComplete="current-password"
+        />
+        <PasswordField
+          label="New password (at least 10 characters)"
+          name="newPassword"
+          autoComplete="new-password"
+          minLength={10}
+        />
+        <PasswordField label="Repeat new password" name="repeat" autoComplete="new-password" minLength={10} />
         <ErrorText>{error}</ErrorText>
         {saved && <p className="success">Password changed.</p>}
         <button disabled={busy}>{busy ? 'Saving…' : 'Save password'}</button>

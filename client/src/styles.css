@@ -162,7 +162,8 @@ a.button.big { padding: 0.75rem 1.6rem; font-size: 1.08rem; }
   padding: 1.25rem;
   position: relative;
   isolation: isolate;
-  overflow: hidden;
+  /* "clip", not "hidden": hidden boxes can still be scrolled sideways by tapping a field */
+  overflow: clip;
   background: linear-gradient(var(--paper), var(--mint));
 }
 /* three soft circles that drift behind the card */
@@ -189,6 +190,18 @@ fieldset, .row > * { min-width: 0; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 button.text-button, button.text-button:not(:disabled):hover { background: none; box-shadow: none; transform: none; color: var(--red); padding: 0; text-decoration: underline; font-size: 0.9rem; }
 .optional { font-weight: 400; color: var(--muted); }
+
+/* password box with its show / hide button inside the right edge */
+.password-field { display: flex; flex-direction: column; gap: 0.25rem; }
+.password-box { position: relative; display: flex; }
+.password-box input { flex: 1; min-width: 0; padding-right: 4.6rem; }
+.password-box button, .password-box button:not(:disabled):hover { position: absolute; right: 4px; top: 4px; bottom: 4px; padding: 0 0.75rem; background: var(--mint); color: var(--emerald); font-size: 0.85rem; box-shadow: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* dashboard tiles that open a page; highlighted when something is waiting */
+.tile.link { text-decoration: none; color: inherit; }
+.tile.link:hover { border-color: var(--leaf); }
+.tile.attention { background: #fff6dc; border-top-color: var(--sun); }
 .auth .hint { margin: -0.55rem 0 0; text-align: left; }
 .hint:empty { display: none; }
 .follow-up { display: flex; flex-direction: column; gap: 0.85rem; background: var(--paper); border-left: 4px solid var(--leaf); border-radius: 10px; padding: 0.8rem; }
@@ -205,7 +218,7 @@ button.text-button, button.text-button:not(:disabled):hover { background: none; 
 .auth > p { text-align: center; margin: 0; }
 
 /* landing page: hero */
-.landing { overflow-x: hidden; }
+.landing { overflow-x: clip; }
 .hero { position: relative; isolation: isolate; background: linear-gradient(180deg, #fcfdf9, #eef8ee); }
 .hero-inner { max-width: 760px; margin: 0 auto; padding: 4rem 1.25rem 3.5rem; }
 .hero-text { text-align: center; }
