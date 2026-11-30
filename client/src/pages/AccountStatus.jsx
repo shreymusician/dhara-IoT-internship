@@ -70,16 +70,17 @@ function Applicant() {
   if (quiz?.current) {
     return <TakeQuiz key={quiz.current.id} attempt={quiz.current} maxViolations={quiz.maxViolations} onState={update} />;
   }
-  return <StatusPage quiz={quiz} quizError={error} onQuiz={update} />;
+  return <StatusPage quiz={quiz} quizError={error} onQuiz={update} onCheck={reload} />;
 }
 
-function StatusPage({ quiz, quizError, onQuiz }) {
+function StatusPage({ quiz, quizError, onQuiz, onCheck }) {
   const { user, setUser, logout } = useAuth();
   const [checked, setChecked] = useState('');
   const waiting = user.status === 'pending';
 
   // Ask the server again. If the mentor has approved, the app opens by itself.
   const check = useCallback(async () => {
+    onCheck?.(); // also ask whether the quiz has arrived
     try {
       const data = await api('/auth/me');
       setUser(data.user);
@@ -88,7 +89,7 @@ function StatusPage({ quiz, quizError, onQuiz }) {
       if (error.status === 401) setUser(null);
       else setChecked(error.message);
     }
-  }, [setUser]);
+  }, [setUser, onCheck]);
 
   const now = waiting ? stage(quiz) : null;
   const info = now ? { ...STATUS.pending, label: now.badge, title: now.title, text: now.text } : STATUS[user.status];
@@ -116,6 +117,10 @@ function StatusPage({ quiz, quizError, onQuiz }) {
           <p>{info.text}</p>
         </div>
 
+        {/* The quiz comes first, so nobody has to scroll to find it. */}
+        {waiting && quizError && <p className="error">{quizError}</p>}
+        {waiting && quiz?.sent && <QuizIntro quiz={quiz} onState={onQuiz} />}
+
         {waiting && (
           <ol className="journey">
             {STEPS.map((label, i) => {
@@ -128,9 +133,6 @@ function StatusPage({ quiz, quizError, onQuiz }) {
             })}
           </ol>
         )}
-
-        {waiting && quizError && <p className="error">{quizError}</p>}
-        {waiting && quiz?.sent && <QuizIntro quiz={quiz} onState={onQuiz} />}
 
         <div className="status-actions">
           {waiting && (
