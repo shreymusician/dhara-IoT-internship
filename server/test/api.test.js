@@ -1,0 +1,208 @@
+// Automatic checks of the main flows. Run with: npm test
+// Uses a throw-away database, so your real and practice data are not touched.
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import mongoose from 'mongoose';
+import { createApp } from '../src/app.js';
+import { startLocalMongo } from '../src/db.js';
+import { Submission } from '../src/models/Submission.js';
+import { User } from '../src/models/User.js';
+import { DEMO, seedDemoData } from '../src/seed.js';
+
+let mongo;
+let server;
+let base;
+
+// A tiny "browser" that remembers its login cookie.
+function client() {
+  let cookie = '';
+  return async (method, url, body) => {
+    const res = await fetch(base + url, {
+      method,
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const set = res.headers.get('set-cookie');
+    if (set) cookie = set.split(';')[0];
+    return { status: res.status, body: await res.json() };
+  };
+}
+
+const admin = client();
+const intern = client();
+const other = client();
+const newPassword = 'My-New-Pass-97531';
+let internId;
+let tempPassword;
+let assignmentId;
+let submissionId;
+
+before(async () => {
+  mongo = await startLocalMongo();
+  await mongoose.connect(mongo.getUri('test'));
+  await Promise.all([User.init(), Submission.init()]);
+  await seedDemoData();
+  server = createApp().listen(0, '127.0.0.1');
+  await new Promise((resolve) => server.once('listening', resolve));
+  base = `http://127.0.0.1:${server.address().port}/api`;
+});
+
+after(async () => {
+  server?.close();
+  await mongoose.disconnect();
+  await mongo?.stop();
+});
+
+test('visitors who are not logged in are blocked', async () => {
+  for (const url of ['/interns', '/assignments', '/submissions', '/dashboard']) {
+    assert.equal((await client()('GET', url)).status, 401, url);
+  }
+});
+
+test('wrong password and injection tricks are rejected', async () => {
+  const wrong = await client()('POST', '/auth/login', { email: DEMO.admin.email, password: 'nope' });
+  assert.equal(wrong.status, 401);
+  const trick = await client()('POST', '/auth/login', { email: { $ne: null }, password: { $ne: null } });
+  assert.equal(trick.status, 400);
+});
+
+test('admin logs in and adds an intern', async () => {
+  const login = await admin('POST', '/auth/login', DEMO.admin);
+  assert.equal(login.status, 200);
+  assert.equal(login.body.user.passwordHash, undefined);
+
+  const details = { name: 'Test Intern', email: 'test@dhara.test' };
+  const added = await admin('POST', '/interns', details);
+  assert.equal(added.status, 201);
+  ({ tempPassword } = added.body);
+  internId = added.body.intern.id;
+  assert.equal((await admin('POST', '/interns', details)).status, 409);
+});
+
+test('admin creates an assignment; bad input is rejected', async () => {
+  const good = {
+    title: 'Wi-Fi scan',
+    topic: 'Wireless Communication',
+    description: 'List nearby networks.',
+    assignedTo: [internId],
+  };
+  assert.equal((await admin('POST', '/assignments', { ...good, assignedTo: [] })).status, 400);
+  assert.equal((await admin('POST', '/assignments', { ...good, topic: 'Other' })).status, 400);
+  assert.equal((await admin('POST', '/assignments', { ...good, dueDate: '2030-02-30' })).status, 400);
+  const created = await admin('POST', '/assignments', good);
+  assert.equal(created.status, 201);
+  assignmentId = created.body.assignment.id;
+});
+
+test('new intern must change the temporary password first', async () => {
+  const login = await intern('POST', '/auth/login', { email: 'test@dhara.test', password: tempPassword });
+  assert.equal(login.body.user.mustChangePassword, true);
+  assert.equal((await intern('GET', '/assignments')).status, 403);
+  const changed = await intern('POST', '/auth/password', { currentPassword: tempPassword, newPassword });
+  assert.equal(changed.status, 200);
+  assert.equal((await intern('GET', '/assignments')).body.assignments.length, 1);
+});
+
+test('interns cannot use admin features or see others’ work', async () => {
+  assert.equal((await intern('GET', '/interns')).status, 403);
+  assert.equal((await intern('GET', '/submissions')).status, 403);
+  assert.equal((await intern('POST', '/assignments', {})).status, 403);
+  await other('POST', '/auth/login', { email: DEMO.interns[0].email, password: DEMO.internPassword });
+  assert.equal((await other('GET', `/assignments/${assignmentId}`)).status, 404);
+  assert.equal((await other('PUT', `/assignments/${assignmentId}/submission`, { answer: 'x' })).status, 404);
+});
+
+test('submit, ask for changes, resubmit, approve, see progress', async () => {
+  const url = `/assignments/${assignmentId}/submission`;
+  assert.equal((await intern('PUT', url, { answer: 'x', link: 'javascript:alert(1)' })).status, 400);
+  const first = await intern('PUT', url, { answer: 'First try', link: 'https://example.com/code' });
+  assert.equal(first.status, 201);
+  submissionId = first.body.submission._id;
+
+  const review = (body) => admin('PATCH', `/submissions/${submissionId}/review`, body);
+  const seen = first.body.submission.submittedAt;
+  assert.equal((await review({ status: 'needs_changes', submittedAt: seen })).status, 400);
+  assert.equal((await review({ status: 'needs_changes', feedback: 'Add RSSI', submittedAt: seen })).status, 200);
+
+  const second = await intern('PUT', url, { answer: 'Second try with RSSI' });
+  assert.equal(second.body.submission.history.length, 1);
+  // Approving an out-of-date version is refused.
+  assert.equal((await review({ status: 'approved', submittedAt: seen })).status, 409);
+  const latest = second.body.submission.submittedAt;
+  assert.equal((await review({ status: 'approved', feedback: 'Great', submittedAt: latest })).status, 200);
+  assert.equal((await intern('PUT', url, { answer: 'late edit' })).status, 409);
+
+  const mine = await intern('GET', '/dashboard');
+  assert.equal(mine.body.overall.percent, 100);
+  assert.equal(mine.body.interns, undefined);
+  const all = await admin('GET', '/dashboard');
+  assert.equal(all.body.interns.find((i) => i.id === internId).progress.approved, 1);
+});
+
+test('past due date shows as overdue', async () => {
+  const created = await admin('POST', '/assignments', {
+    title: 'Old task',
+    topic: 'Dashboards',
+    description: 'Past due.',
+    dueDate: '2000-01-01',
+    assignedTo: [internId],
+  });
+  assert.equal(created.status, 201);
+  assert.equal((await intern('GET', '/dashboard')).body.overall.overdue, 1);
+});
+
+test('deactivating an intern logs them out', async () => {
+  assert.equal((await admin('PATCH', `/interns/${internId}`, { active: false })).status, 200);
+  assert.equal((await intern('GET', '/assignments')).status, 401);
+  const login = await client()('POST', '/auth/login', { email: 'test@dhara.test', password: newPassword });
+  assert.equal(login.status, 401);
+});
+
+test('sign up, wait for approval, then log in', async () => {
+  const details = {
+    name: 'New Joiner',
+    email: 'joiner@dhara.test',
+    college: 'Sample College A',
+    password: newPassword,
+    // A visitor must not be able to choose these.
+    role: 'admin',
+    pending: false,
+  };
+  const visitor = client();
+  assert.equal((await visitor('POST', '/auth/signup', { ...details, password: 'short' })).status, 400);
+  assert.equal((await visitor('POST', '/auth/signup', details)).status, 202);
+  // Signing up twice gives the same answer and creates nothing new.
+  assert.equal((await visitor('POST', '/auth/signup', details)).status, 202);
+  assert.equal(await User.countDocuments({ email: details.email }), 1);
+  assert.equal((await User.findOne({ email: details.email })).role, 'intern');
+
+  const login = () => visitor('POST', '/auth/login', { email: details.email, password: newPassword });
+  assert.equal((await login()).status, 403);
+
+  const { body } = await admin('GET', '/interns/requests');
+  assert.equal(body.requests.length, 1);
+  const { id } = body.requests[0];
+  assert.equal((await admin('GET', `/interns/${id}`)).status, 404);
+  const early = { title: 't', topic: 'Dashboards', description: 'd', assignedTo: [id] };
+  assert.equal((await admin('POST', '/assignments', early)).status, 400);
+  assert.equal((await visitor('POST', `/interns/requests/${id}/approve`)).status, 401);
+
+  assert.equal((await admin('POST', `/interns/requests/${id}/approve`)).status, 200);
+  assert.equal((await login()).status, 200);
+  assert.equal((await visitor('GET', '/dashboard')).status, 200);
+  // An approved account cannot be removed through the "reject" button.
+  assert.equal((await admin('DELETE', `/interns/requests/${id}`)).status, 404);
+});
+
+test('rejecting a request deletes it', async () => {
+  const details = { name: 'Nope', email: 'nope@dhara.test', college: 'X', password: newPassword };
+  await client()('POST', '/auth/signup', details);
+  const { body } = await admin('GET', '/interns/requests');
+  assert.equal((await admin('DELETE', `/interns/requests/${body.requests[0].id}`)).status, 200);
+  assert.equal(await User.countDocuments({ email: details.email }), 0);
+});
+
+test('deleting an assignment removes its submissions', async () => {
+  assert.equal((await admin('DELETE', `/assignments/${assignmentId}`)).status, 200);
+  assert.equal(await Submission.countDocuments({ assignment: assignmentId }), 0);
+});

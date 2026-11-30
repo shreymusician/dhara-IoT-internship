@@ -1,0 +1,58 @@
+// Builds the web server: security settings, the API routes, and error handling.
+import fs from 'node:fs';
+import path from 'node:path';
+import cookieParser from 'cookie-parser';
+import express from 'express';
+import helmet from 'helmet';
+import { config } from './config.js';
+import { assignmentRoutes } from './routes/assignments.js';
+import { authRoutes } from './routes/auth.js';
+import { dashboardRoutes } from './routes/dashboard.js';
+import { internRoutes } from './routes/interns.js';
+import { submissionRoutes } from './routes/submissions.js';
+import { TOPICS } from './topics.js';
+import { HttpError } from './utils/http.js';
+
+export function createApp() {
+  const app = express();
+  // Hosting services sit in front of the app; this lets us see the visitor's real address.
+  if (config.isProduction) app.set('trust proxy', 1);
+
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: { upgradeInsecureRequests: config.isProduction ? [] : null },
+      },
+    }),
+  );
+  app.use(express.json({ limit: '100kb' }));
+  app.use(cookieParser());
+
+  app.get('/api/health', (req, res) => res.json({ ok: true }));
+  app.get('/api/topics', (req, res) => res.json({ topics: TOPICS }));
+  app.use('/api/auth', authRoutes);
+  app.use('/api/interns', internRoutes);
+  app.use('/api/assignments', assignmentRoutes);
+  app.use('/api/submissions', submissionRoutes);
+  app.use('/api/dashboard', dashboardRoutes);
+  app.use('/api', () => {
+    throw new HttpError(404, 'Not found.');
+  });
+
+  // After "npm run build" this server also serves the React app.
+  if (fs.existsSync(config.clientDist)) {
+    app.use(express.static(config.clientDist));
+    app.get('/{*page}', (req, res) => res.sendFile(path.join(config.clientDist, 'index.html')));
+  }
+
+  // Every error ends up here and becomes a tidy JSON message.
+  app.use((error, req, res, next) => {
+    if (res.headersSent) return next(error);
+    if (error.code === 11000) return res.status(409).json({ error: 'That already exists.' });
+    const status = error.status ?? 500;
+    if (status >= 500) console.error(error);
+    res.status(status).json({ error: status >= 500 ? 'Something went wrong on the server.' : error.message });
+  });
+
+  return app;
+}

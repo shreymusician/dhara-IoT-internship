@@ -1,0 +1,61 @@
+// Decides which page to show, based on the address and the user's role.
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { useAuth } from './auth.jsx';
+import Layout from './components/Layout.jsx';
+import AdminDashboard from './pages/admin/Dashboard.jsx';
+import AssignmentDetail from './pages/admin/AssignmentDetail.jsx';
+import Assignments from './pages/admin/Assignments.jsx';
+import InternDetail from './pages/admin/InternDetail.jsx';
+import Interns from './pages/admin/Interns.jsx';
+import Review from './pages/admin/Review.jsx';
+import Submissions from './pages/admin/Submissions.jsx';
+import ChangePassword from './pages/ChangePassword.jsx';
+import InternAssignment from './pages/intern/Assignment.jsx';
+import InternDashboard from './pages/intern/Dashboard.jsx';
+import Landing from './pages/Landing.jsx';
+import Login from './pages/Login.jsx';
+import Signup from './pages/Signup.jsx';
+
+export default function App() {
+  const { user } = useAuth();
+
+  if (user === undefined) return <p className="loading">Loading…</p>;
+  // Visitors who are not logged in.
+  if (!user) {
+    return (
+      <Routes>
+        <Route index element={<Landing />} />
+        <Route path="login" element={<Login />} />
+        <Route path="signup" element={<Signup />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    );
+  }
+  if (user.mustChangePassword) return <ChangePassword forced />;
+
+  // These checks only choose what to show. The backend enforces the real permissions.
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        {user.role === 'admin' ? (
+          <>
+            <Route index element={<AdminDashboard />} />
+            <Route path="interns" element={<Interns />} />
+            <Route path="interns/:id" element={<InternDetail />} />
+            <Route path="assignments" element={<Assignments />} />
+            <Route path="assignments/:id" element={<AssignmentDetail />} />
+            <Route path="submissions" element={<Submissions />} />
+            <Route path="submissions/:id" element={<Review />} />
+          </>
+        ) : (
+          <>
+            <Route index element={<InternDashboard />} />
+            <Route path="assignments/:id" element={<InternAssignment />} />
+          </>
+        )}
+        <Route path="password" element={<ChangePassword />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
+  );
+}

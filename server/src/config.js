@@ -1,0 +1,40 @@
+// All settings are read here, so the rest of the code never touches process.env.
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const SERVER_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+const envFile = path.join(SERVER_DIR, '.env');
+if (fs.existsSync(envFile)) process.loadEnvFile(envFile);
+
+const isProduction = process.env.NODE_ENV === 'production';
+
+// While developing we create a random secret once and keep it in a local file,
+// so you stay logged in after restarting the server.
+function loadJwtSecret() {
+  if (process.env.JWT_SECRET) {
+    if (process.env.JWT_SECRET.length < 32) throw new Error('JWT_SECRET must be at least 32 characters.');
+    return process.env.JWT_SECRET;
+  }
+  if (isProduction) throw new Error('JWT_SECRET is required when NODE_ENV=production.');
+  const file = path.join(SERVER_DIR, '.local-secret');
+  if (!fs.existsSync(file)) fs.writeFileSync(file, crypto.randomBytes(48).toString('hex'));
+  return fs.readFileSync(file, 'utf8').trim();
+}
+
+export const config = {
+  isProduction,
+  port: Number(process.env.PORT) || 4000,
+  mongoUri: process.env.MONGODB_URI || '',
+  jwtSecret: loadJwtSecret(),
+  timezone: process.env.APP_TIMEZONE || 'Asia/Kolkata',
+  admin: {
+    name: process.env.ADMIN_NAME || 'DHARA Admin',
+    email: process.env.ADMIN_EMAIL || '',
+    password: process.env.ADMIN_PASSWORD || '',
+  },
+  localDbDir: path.join(SERVER_DIR, '.local-db'),
+  clientDist: path.resolve(SERVER_DIR, '../client/dist'),
+};

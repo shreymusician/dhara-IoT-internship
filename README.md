@@ -1,0 +1,250 @@
+# 🌱 DHARA: IoT and Embedded Systems Internship Manager
+
+A full-stack web app to manage interns, give assignments, review their work and track progress.
+
+> **DHARA**, an initiative of Anita Humanitarian Foundation
+> *Restoring Nature. Measuring Impact. Empowering People.*
+
+---
+
+## 1. What it can do
+
+A public **landing page** leads visitors to **Join** (sign up) or **Log in**.
+
+| Admin / Mentor | Intern |
+|---|---|
+| Approve or reject join requests | Sign up and wait for approval |
+| Add, edit and deactivate interns | Log in (and replace a temporary password) |
+| Reset an intern's password | See only their own assignments |
+| Create, edit, delete and assign assignments | Submit an answer and an optional link |
+| Approve work or ask for changes, with feedback | Read feedback and resubmit |
+| Dashboard by intern and by topic | Own progress dashboard |
+
+Topics: IoT Fundamentals, ESP32 Programming, Sensors and Actuators, Circuit Design,
+Embedded C and Firmware, Wireless Communication, Dashboards.
+
+**Built with:** React, Vite, React Router and [Motion](https://motion.dev) (animations) on the
+frontend; Node.js, Express and Mongoose on the backend; MongoDB for data.
+
+### How interns join
+
+1. **Sign up (the normal way):** landing page → **Join** → fill the form. The account is
+   *waiting*. The mentor opens **Interns → Join requests** and approves it (or rejects it, which
+   deletes it). Then the intern logs in.
+2. **Added by the mentor:** **Interns → Add intern** gives a temporary password to share privately.
+
+Email addresses are **not verified** yet, so approve only people you recognise.
+
+## 2. Run it on your computer
+
+You need [Node.js](https://nodejs.org) 22.9 or newer. All commands run inside `E:\dhara_iot_project`.
+
+**Step 1: install the packages** (first time only)
+
+```powershell
+npm install
+```
+
+**Step 2: start the app**
+
+```powershell
+npm run dev
+```
+
+**Step 3:** open <http://localhost:5173> in your browser. Press `Ctrl+C` in the terminal to stop.
+
+No database setup is needed for practice. The app starts a private **local MongoDB** and fills it
+with **made-up** demo data. (If MongoDB 8.2.6 is not already on the computer, the first start
+downloads it from MongoDB, which takes a few minutes and needs internet.)
+
+### Practice logins
+
+The made-up emails and passwords are in [`server/src/seed.js`](server/src/seed.js), under `DEMO`.
+They exist only in the local practice database.
+
+### Try the full flow
+
+1. On the landing page choose **Join** and sign up with a made-up intern.
+2. Log in as the demo mentor → **Interns** → **Approve** the request.
+3. **Assignments** → **New assignment** → choose the new intern.
+   Then log out, log in as the new intern, open the assignment and submit.
+4. Log out. Log in as the mentor → **Reviews** → open it → **Approve** or **Ask for changes**.
+5. Check the **Dashboard**: progress has moved. 🎉
+
+### Other commands
+
+| Command | What it does |
+|---|---|
+| `npm run dev:lan` | Like `npm run dev`, but other devices on the same network can open `http://<your-IP>:5173`. Traffic is not encrypted, so use trusted networks only |
+| `npm test` | Runs 12 automatic checks of the backend (uses a throw-away database) |
+| `npm run reset-demo` | Clears the local practice data. Stop the app first |
+| `npm run build` | Builds the website for hosting |
+| `npm start` | Runs the backend, which also serves the built website on port 4000 |
+
+## 3. How it works (the architecture)
+
+Think of a restaurant 🍽️
+
+- **Frontend (React)** is the menu and dining table: what you see and click.
+- **Backend (Node.js + Express)** is the waiter and kitchen: takes requests, checks permission, does the work.
+- **Database (MongoDB)** is the pantry: where everything is stored.
+
+```
+ Browser (React, port 5173)
+      │  asks:  GET /api/assignments   (with a login cookie)
+      ▼
+ Express server (port 4000)
+      │  1. Who are you?          middleware/auth.js
+      │  2. Are you allowed?      requireRole(...)
+      │  3. Is the input valid?   utils/http.js
+      │  4. Do the work           routes/*.js
+      ▼
+ MongoDB (local practice database, or MongoDB Atlas)
+```
+
+### Follow one click: "Submit"
+
+1. [`pages/intern/Assignment.jsx`](client/src/pages/intern/Assignment.jsx) reads the form.
+2. [`api.js`](client/src/api.js) sends `PUT /api/assignments/:id/submission`.
+3. [`routes/assignments.js`](server/src/routes/assignments.js) checks that you are that intern and the assignment is yours.
+4. [`models/Submission.js`](server/src/models/Submission.js) saves it in MongoDB.
+5. The page reloads the data and shows **Waiting for review**.
+
+### Folder map
+
+```
+dhara_iot_project/
+├─ server/                  BACKEND
+│  ├─ src/
+│  │  ├─ index.js           starting point
+│  │  ├─ app.js             security settings and route list
+│  │  ├─ config.js          reads settings (.env)
+│  │  ├─ db.js              connects to the database
+│  │  ├─ seed.js            demo data and first admin
+│  │  ├─ topics.js          list of internship topics
+│  │  ├─ models/            shape of the data: User, Assignment, Submission
+│  │  ├─ routes/            auth, interns, assignments, submissions, dashboard
+│  │  ├─ middleware/        login and role checks
+│  │  └─ utils/             input checks, passwords, progress maths
+│  ├─ test/api.test.js      automatic checks
+│  └─ .env.example          settings template
+├─ client/                  FRONTEND
+│  ├─ src/
+│  │  ├─ App.jsx            which page shows for which address and role
+│  │  ├─ auth.jsx           remembers who is logged in
+│  │  ├─ api.js             talks to the backend
+│  │  ├─ components/        reusable pieces (bars, badges, forms)
+│  │  ├─ pages/             one file per screen (admin/, intern/)
+│  │  └─ styles.css         DHARA colours, layout and CSS animations
+│  └─ public/logo.png       official logo (unchanged copy)
+└─ package.json             commands for the whole project
+```
+
+### The data
+
+| Collection | Holds | Linked to |
+|---|---|---|
+| `users` | admins and interns | - |
+| `assignments` | title, topic, instructions, optional due date | many interns |
+| `submissions` | answer, link, status, feedback, earlier attempts | one intern + one assignment |
+
+**Status of work:** Not started → Waiting for review → Approved, or Needs changes → resubmit.
+"Overdue" means the due date has passed and nothing was submitted.
+**Progress %** = approved work ÷ assigned work.
+
+### The API
+
+| Method and address | Who | Does |
+|---|---|---|
+| `POST /api/auth/signup` | everyone | ask to join |
+| `POST /api/auth/login`, `/logout`, `/password` | everyone | session and password |
+| `GET /api/interns/requests` | admin | waiting sign-ups |
+| `POST /api/interns/requests/:id/approve`, `DELETE /api/interns/requests/:id` | admin | approve, reject |
+| `GET /api/auth/me` | logged in | who am I |
+| `GET, POST /api/interns` | admin | list, add |
+| `GET, PATCH /api/interns/:id` | admin | view, edit, deactivate |
+| `POST /api/interns/:id/reset-password` | admin | new temporary password |
+| `GET /api/assignments`, `/:id` | both | admin: all, intern: own |
+| `POST /api/assignments`, `PATCH, DELETE /:id` | admin | manage |
+| `PUT /api/assignments/:id/submission` | intern | submit or resubmit |
+| `GET /api/submissions`, `/:id` | admin | review queue |
+| `PATCH /api/submissions/:id/review` | admin | approve or ask for changes |
+| `GET /api/dashboard` | both | progress numbers |
+
+## 4. Safety built in 🔐
+
+- Passwords are stored only as bcrypt hashes.
+- The login lives in an `httpOnly`, `SameSite=Strict` cookie and lasts 8 hours.
+- The **backend** checks roles on every request; hiding a button is never the only protection.
+- 10 wrong logins from one address pause logins for 15 minutes.
+- Nobody gets in without mentor approval. Sign-ups cannot choose a role, are limited to 40 per hour
+  per address and 200 waiting at once, and the form does not reveal which emails are registered.
+- Inputs are checked, and only `http`/`https` links are accepted.
+- `.env` (your secrets) is listed in `.gitignore`.
+
+## 5. Use MongoDB Atlas (online database)
+
+Do these steps yourself, because they involve your own account and password.
+
+1. Create a free account and a free cluster at <https://www.mongodb.com/atlas>.
+2. **Database Access:** add a database user with a strong password.
+3. **Network Access:** add your current IP address.
+4. **Connect → Drivers:** copy the connection string.
+5. Make your settings file:
+
+```powershell
+Copy-Item server\.env.example server\.env
+```
+
+6. Open `server\.env` and fill in `MONGODB_URI` (add `/dhara_iot` before the `?`), `ADMIN_NAME`,
+   `ADMIN_EMAIL` and `ADMIN_PASSWORD` (10+ characters).
+7. Run `npm run dev`. Your admin account is created on the first start. Then delete the
+   `ADMIN_PASSWORD` value from `.env`.
+
+Atlas starts empty: demo accounts are never added to it. Special characters in the database
+password (such as `@` or `#`) must be URL-encoded in the connection string.
+
+## 6. Put it online (hosting)
+
+One Node service can run both frontend and backend. Services such as **Render** or **Railway**
+work this way (check their current plans before you choose).
+
+1. Push the project to a **private** GitHub repository (never commit `.env`).
+2. Create a new web service from that repository.
+3. Build command: `npm install --include=dev && npm run build` (the build tool is a "dev" package)
+4. Start command: `npm start`
+5. Add environment variables: `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`,
+   and for the first start only `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`.
+6. In Atlas **Network Access**, allow your host's outgoing IP addresses.
+7. Open the HTTPS address the host gives you and log in.
+
+Make a `JWT_SECRET` with:
+
+```powershell
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+Before real interns use it: get approval from DHARA, tell interns what data you store,
+turn on database backups, and use real HTTPS only. Hosting has **not** been tested yet.
+
+## 7. Next steps (ideas)
+
+- Email verification for sign-ups
+- File uploads for photos, code and PDFs
+- Announcements and learning resources by topic
+- Attendance and CSV export of progress
+- Email notifications and "forgot password"
+- A separate mentor role with assigned interns
+- Search and page-by-page lists for large batches
+- A live sensor dashboard fed by an ESP32 📡
+- Automatic tests for the frontend
+
+## 8. Troubleshooting
+
+| Problem | Try this |
+|---|---|
+| `EADDRINUSE` (port busy) | Another copy is running. Close that terminal |
+| "Cannot reach the server" | Check the terminal for errors in the `api` lines |
+| Local database will not start | Close other copies; if needed run `npm run reset-demo` (erases practice data) |
+| Atlas connection fails | Check the IP allow-list, user, password and connection string |
+| Forgot the demo password | See `server/src/seed.js` |

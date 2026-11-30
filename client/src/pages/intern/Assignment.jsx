@@ -1,0 +1,69 @@
+import { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { api, useApi } from '../../api.js';
+import Work from '../../components/Work.jsx';
+import { ErrorText, Loading, StatusBadge, dueText, formValues, useAction } from '../../components/ui.jsx';
+
+export default function InternAssignment() {
+  const { id } = useParams();
+  const { data, error, reload } = useApi(`/assignments/${id}`);
+  const [sent, setSent] = useState(false);
+  const action = useAction();
+
+  if (!data) return <Loading error={error} />;
+  const { assignment, status, submission } = data;
+
+  function submit(event) {
+    event.preventDefault();
+    const body = formValues(event.currentTarget);
+    setSent(false);
+    action.run(async () => {
+      await api(`/assignments/${id}/submission`, { method: 'PUT', body });
+      setSent(true);
+      reload();
+    });
+  }
+
+  return (
+    <>
+      <Link to="/">← My work</Link>
+      <section className="card">
+        <span className="topic">{assignment.topic}</span>
+        <h1>{assignment.title}</h1>
+        <p>
+          <span className="muted">{dueText(assignment.dueDate)}</span> <StatusBadge status={status} />
+        </p>
+        <p className="pre">{assignment.description}</p>
+      </section>
+      {submission && (
+        <section className="card">
+          <h2>What you sent</h2>
+          <Work submission={submission} />
+        </section>
+      )}
+      {sent && <p className="notice">Sent to your mentor. Nice work! 🎉</p>}
+      {status !== 'approved' && (
+        <form className="card form" onSubmit={submit} key={submission?.submittedAt ?? 'new'}>
+          <h2>{submission ? 'Update your work' : 'Submit your work'}</h2>
+          <label>
+            Your answer
+            <textarea
+              name="answer"
+              rows={7}
+              defaultValue={submission?.answer}
+              maxLength={10000}
+              placeholder="What did you build? What did you learn? Where did you get stuck?"
+              required
+            />
+          </label>
+          <label>
+            Link (optional): GitHub, Wokwi, Drive…
+            <input type="url" name="link" defaultValue={submission?.link} placeholder="https://" maxLength={500} />
+          </label>
+          <ErrorText>{action.error}</ErrorText>
+          <button disabled={action.busy}>{action.busy ? 'Sending…' : submission ? 'Resubmit' : 'Submit'}</button>
+        </form>
+      )}
+    </>
+  );
+}
