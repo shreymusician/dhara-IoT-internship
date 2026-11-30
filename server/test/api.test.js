@@ -12,6 +12,8 @@ import { Submission } from '../src/models/Submission.js';
 import { User } from '../src/models/User.js';
 import { WebSocket } from 'ws';
 import { attachLive } from '../src/live.js';
+import { hashPassword } from '../src/utils/passwords.js';
+import { QuizAttempt } from '../src/models/QuizAttempt.js';
 import { DEMO, seedDemoData } from '../src/seed.js';
 
 let mongo;
@@ -52,7 +54,7 @@ let submissionId;
 before(async () => {
   mongo = await startLocalMongo();
   await mongoose.connect(mongo.getUri('test'));
-  await Promise.all([User.init(), Submission.init()]);
+  await Promise.all([User.init(), Submission.init(), QuizAttempt.init()]);
   await seedDemoData();
   server = createApp().listen(0, '127.0.0.1');
   closeLive = attachLive(server);
@@ -741,4 +743,119 @@ test('live updates: only our own logged-in pages are told about changes', async 
   await pause();
   assert.deepEqual(socket.messages, ['changed'], 'a change sends one short message and no data');
   socket.terminate();
+});
+
+/* ---------- Dhara Quiz ---------- */
+
+const quizDesign = {
+  title: 'Dhara Quiz',
+  instructions: 'Made-up practice instructions.',
+  minutes: 10,
+  version: null,
+  questions: [
+    { category: 'Aptitude', type: 'single', prompt: '2 + 2?', options: ['3', '4'], correct: [1], marks: 2 },
+    { category: 'Technical', type: 'multiple', prompt: 'Pick sensors', options: ['DHT11', 'LED', 'PIR'], correct: [0, 2], marks: 3 },
+    { category: 'DHARA & Environment', type: 'text', prompt: 'Why save water?', marks: 5 },
+  ],
+};
+
+// A fresh mentor, because earlier tests change the demo accounts.
+async function quizMentor() {
+  const account = { email: 'quiz.mentor@dhara.test', password: 'quiz-mentor-pass' };
+  if (!(await User.exists({ email: account.email }))) {
+    await User.create({ name: 'Quiz Mentor', email: account.email, role: 'mentor', passwordHash: await hashPassword(account.password) });
+  }
+  const mentor = client();
+  assert.equal((await mentor('POST', '/auth/login', account)).status, 200);
+  return mentor;
+}
+
+test('Dhara Quiz: design, send, two monitored attempts and marking', async () => {
+  const boss = client();
+  await boss('POST', '/auth/login', { email: 'new.mentor@dhara.test', password: DEMO.admin.password });
+  const mentor = await quizMentor();
+  const email = 'quiz@dhara.test';
+  const password = 'quiz-applicant-pass';
+  await client()('POST', '/auth/signup', signupForm({ email, password }));
+  const applicant = client();
+  await applicant('POST', '/auth/login', { email, password });
+  const requestOf = async () => (await mentor('GET', '/interns/requests')).body.requests.find((r) => r.email === email);
+  const { id } = await requestOf();
+
+  // Nothing can be started or seen before it is sent, and only staff design it.
+  assert.equal((await mentor('POST', `/quiz/send/${id}`)).status, 409);
+  assert.equal((await applicant('GET', '/quiz')).status, 403);
+  assert.equal((await applicant('PUT', '/quiz', quizDesign)).status, 403);
+  const broken = { ...quizDesign, questions: [{ ...quizDesign.questions[0], correct: [] }] };
+  assert.equal((await mentor('PUT', '/quiz', broken)).status, 400);
+  const saved = await mentor('PUT', '/quiz', quizDesign);
+  assert.equal(saved.status, 200);
+  // Saving over a newer version is refused.
+  assert.equal((await boss('PUT', '/quiz', quizDesign)).status, 409);
+  assert.equal((await boss('PUT', '/quiz', { ...quizDesign, version: saved.body.quiz.updatedAt })).status, 200);
+
+  assert.equal((await applicant('GET', '/quiz/mine')).body.sent, false);
+  assert.equal((await applicant('POST', '/quiz/mine/start')).status, 409);
+  assert.equal((await mentor('POST', `/quiz/send/${id}`)).status, 200);
+
+  // First attempt: submitted by the applicant.
+  const first = (await applicant('POST', '/quiz/mine/start')).body;
+  assert.equal(first.current.number, 1);
+  assert.ok(first.current.secondsLeft > 590);
+  assert.ok(!JSON.stringify(first).includes('"correct"'), 'right answers are never sent');
+  assert.equal((await applicant('POST', '/quiz/mine/start')).body.current.id, first.current.id);
+  const attempt = first.current.id;
+  assert.equal((await applicant('PUT', '/quiz/mine/answers', { attempt, answers: { 0: [1], 1: [2, 0], 9: [1] } })).status, 200);
+  const done = (await applicant('POST', '/quiz/mine/submit', { attempt, answers: { 0: [1], 1: [2, 0], 2: 'Because.' } })).body;
+  assert.equal(done.current, null);
+  assert.equal(done.history[0].endedBy, 'applicant');
+  assert.ok(!('score' in done.history[0]), 'applicants do not see scores');
+  assert.equal((await applicant('PUT', '/quiz/mine/answers', { attempt, answers: {} })).status, 409);
+
+  // Second attempt: the second violation submits it.
+  const second = (await applicant('POST', '/quiz/mine/start')).body.current.id;
+  const violate = (type) => applicant('POST', '/quiz/mine/violation', { attempt: second, type, answers: { 0: [0] } });
+  assert.equal((await violate('left')).body.current.violations, 1);
+  assert.equal((await violate('copy')).body.current.violations, 1, 'instant repeats count once');
+  await new Promise((resolve) => setTimeout(resolve, 1600));
+  const ended = (await violate('paste')).body;
+  assert.equal(ended.current, null);
+  assert.equal(ended.history[1].endedBy, 'violations');
+  assert.equal((await applicant('POST', '/quiz/mine/start')).status, 409, 'only two attempts');
+
+  // Staff see results and mark the written answer.
+  assert.deepEqual((await requestOf()).quiz.best, { score: 5, total: 10 });
+  const results = (await mentor('GET', `/quiz/results/${id}`)).body;
+  assert.equal(results.attempts[0].toMark, 1);
+  assert.equal(results.attempts[1].violations.length, 2);
+  const mark = (marks) => mentor('PATCH', `/quiz/attempts/${results.attempts[0].id}/marks`, { marks });
+  assert.equal((await mark({ 2: 6 })).status, 400);
+  assert.equal((await mark({ 0: 1 })).status, 400);
+  assert.equal((await mark({ 2: 4 })).status, 200);
+  assert.deepEqual((await requestOf()).quiz.best, { score: 9, total: 10 });
+  assert.equal((await applicant('GET', `/quiz/results/${id}`)).status, 403);
+
+  // Approved interns can no longer take it.
+  await mentor('POST', `/interns/requests/${id}/approve`);
+  assert.equal((await applicant('GET', '/quiz/mine')).status, 403);
+});
+
+test('Dhara Quiz: an attempt left past its time is submitted automatically', async () => {
+  const mentor = await quizMentor();
+  const email = 'slow@dhara.test';
+  const password = 'quiz-applicant-pass';
+  await client()('POST', '/auth/signup', signupForm({ email, password }));
+  const applicant = client();
+  await applicant('POST', '/auth/login', { email, password });
+  const user = await User.findOne({ email });
+  await mentor('POST', `/quiz/send/${user.id}`);
+  const attempt = (await applicant('POST', '/quiz/mine/start')).body.current.id;
+  await QuizAttempt.updateOne({ _id: attempt }, { deadline: new Date(Date.now() - 60000) });
+  assert.equal((await applicant('PUT', '/quiz/mine/answers', { attempt, answers: { 0: [1] } })).status, 409);
+  const state = (await applicant('GET', '/quiz/mine')).body;
+  assert.equal(state.history[0].endedBy, 'time');
+
+  // Rejecting an applicant also deletes their attempts.
+  await mentor('POST', `/interns/requests/${user.id}/reject`);
+  assert.equal(await QuizAttempt.countDocuments({ user: user._id }), 0);
 });

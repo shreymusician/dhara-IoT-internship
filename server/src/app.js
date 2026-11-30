@@ -13,6 +13,7 @@ import { inviteRoutes } from './routes/invites.js';
 import { mentorRoutes } from './routes/mentors.js';
 import { photoRoutes } from './routes/photos.js';
 import { pincodeRoutes } from './routes/pincode.js';
+import { quizRoutes } from './routes/quiz.js';
 import { resourceRoutes } from './routes/resources.js';
 import { signupOptions } from './signupOptions.js';
 import { authRoutes } from './routes/auth.js';
@@ -34,8 +35,9 @@ export function createApp() {
       },
     }),
   );
-  // Sign-up and the account page may include a small photo, so only they accept more data.
-  app.use(['/api/auth/signup', '/api/auth/profile', '/api/invites/accept'], express.json({ limit: '300kb' }));
+  // Sign-up and the account page may include a small photo, and a long quiz is
+  // large too, so only they accept more data.
+  app.use(['/api/auth/signup', '/api/auth/profile', '/api/invites/accept', '/api/quiz'], express.json({ limit: '300kb' }));
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
   // Tells open pages to refresh after something is changed.
@@ -48,6 +50,7 @@ export function createApp() {
   app.use('/api/photos', photoRoutes);
   app.use('/api/pincode', pincodeRoutes);
   app.use('/api/interns', internRoutes);
+  app.use('/api/quiz', quizRoutes);
   app.use('/api/mentors', mentorRoutes);
   app.use('/api/invites', inviteRoutes);
   app.use('/api/assignments', assignmentRoutes);

@@ -14,6 +14,8 @@ import AssignmentDetail from './pages/admin/AssignmentDetail.jsx';
 import Assignments from './pages/admin/Assignments.jsx';
 import InternDetail from './pages/admin/InternDetail.jsx';
 import Mentors from './pages/admin/Mentors.jsx';
+import QuizBuilder from './pages/admin/QuizBuilder.jsx';
+import QuizResults from './pages/admin/QuizResults.jsx';
 import Interns from './pages/admin/Interns.jsx';
 import Review from './pages/admin/Review.jsx';
 import Submissions from './pages/admin/Submissions.jsx';
@@ -59,6 +61,8 @@ export default function App() {
             <Route path="assignments" element={<Assignments />} />
             <Route path="assignments/:id" element={<AssignmentDetail />} />
             <Route path="submissions" element={<Submissions />} />
+            <Route path="quiz" element={<QuizBuilder />} />
+            <Route path="quiz/results/:id" element={<QuizResults />} />
             <Route path="submissions/:id" element={<Review />} />
             {isCohortAdmin(user) && <Route path="mentors" element={<Mentors />} />}
           </>

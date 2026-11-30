@@ -19,6 +19,7 @@ export default function Layout() {
         // Only the Cohort Admin manages mentors.
         ...(isCohortAdmin(user) ? [['/mentors', 'Mentors']] : []),
         ['/interns', 'Interns'],
+        ['/quiz', 'Dhara Quiz'],
         ['/assignments', 'Assignments'],
         ['/submissions', 'Reviews'],
         ['/attendance', 'Attendance'],

@@ -25,7 +25,7 @@ export default function InternDetail() {
   const action = useAction();
 
   if (!data) return <Loading error={error} />;
-  const { intern, progress, work, attendance } = data;
+  const { intern, progress, work, attendance, quizAttempts } = data;
 
   const update = (body) => api(`/interns/${id}`, { method: 'PATCH', body });
 
@@ -66,6 +66,11 @@ export default function InternDetail() {
       <section className="card">
         <h2>Sign-up details</h2>
         <ProfileDetails profile={intern.profile} />
+        {quizAttempts > 0 && (
+          <p>
+            <Link to={`/quiz/results/${intern.id}`}>See Dhara Quiz results</Link>
+          </p>
+        )}
       </section>
       <section className="card">
         <h2>Progress</h2>

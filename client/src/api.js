@@ -2,11 +2,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { onChange } from './live.js';
 
-export async function api(url, { method = 'GET', body } = {}) {
+export async function api(url, { method = 'GET', body, keepalive } = {}) {
   let res;
   try {
     res = await fetch(`/api${url}`, {
       method,
+      keepalive,
       headers: body ? { 'Content-Type': 'application/json' } : undefined,
       body: body ? JSON.stringify(body) : undefined,
     });

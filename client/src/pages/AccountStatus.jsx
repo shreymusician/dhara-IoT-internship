@@ -1,9 +1,11 @@
 // What someone sees after logging in when they do not have access (yet):
 // waiting for approval, not approved, or deactivated.
 import { useCallback, useState } from 'react';
-import { api } from '../api.js';
+import { api, useApi } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import Avatar from '../components/Avatar.jsx';
+import QuizIntro from './quiz/QuizIntro.jsx';
+import TakeQuiz from './quiz/TakeQuiz.jsx';
 import './AccountStatus.css';
 
 const STATUS = {
@@ -11,7 +13,7 @@ const STATUS = {
     badge: 'submitted',
     label: 'Waiting for approval',
     title: 'Your application is under review',
-    text: 'A mentor will check your application. This page updates by itself as soon as there is a decision.',
+    text: 'This page updates by itself whenever there is news.',
   },
   rejected: {
     badge: 'overdue',
@@ -28,16 +30,53 @@ const STATUS = {
 };
 
 // The journey shown to applicants who are waiting.
-const STEPS = [
-  ['done', 'Application sent'],
-  ['current', 'Mentor review'],
-  ['', 'Start your internship'],
-];
+const STEPS = ['Request sent', 'Dhara Quiz', 'Mentor review', 'Officially an intern'];
+
+// What the status page says at each point of the journey.
+function stage(quiz) {
+  if (!quiz?.sent) {
+    return { step: 1, badge: 'Waiting for the quiz', title: 'Your request has been sent', text: 'Your mentor will send you the Dhara Quiz. It appears here by itself.' };
+  }
+  if (quiz.attemptsUsed === 0) {
+    return { step: 1, badge: 'Quiz ready', title: 'Your Dhara Quiz is ready', text: 'Read the instructions below and start whenever you like.' };
+  }
+  return { step: 2, badge: 'Mentor review', title: 'Your application is under review', text: 'A mentor will check your quiz and application. This page updates by itself.' };
+}
 
 export default function AccountStatus() {
+  const { user } = useAuth();
+  // Only applicants who are waiting have a quiz.
+  return user.status === 'pending' ? <Applicant /> : <StatusPage />;
+}
+
+function Applicant() {
+  const { data, error, reload } = useApi('/quiz/mine');
+  // The newest state sent back by the test itself, so the screen changes at once.
+  const [mine, setMine] = useState(null);
+  const [from, setFrom] = useState(null);
+  if (data !== from) {
+    setFrom(data);
+    setMine(data);
+  }
+  const quiz = mine;
+  const update = useCallback(
+    (state) => {
+      setMine(state);
+      if (!state.current) reload();
+    },
+    [reload],
+  );
+
+  if (quiz?.current) {
+    return <TakeQuiz key={quiz.current.id} attempt={quiz.current} maxViolations={quiz.maxViolations} onState={update} />;
+  }
+  return <StatusPage quiz={quiz} quizError={error} onQuiz={update} />;
+}
+
+function StatusPage({ quiz, quizError, onQuiz }) {
   const { user, setUser, logout } = useAuth();
   const [checked, setChecked] = useState('');
-  const info = STATUS[user.status];
+  const waiting = user.status === 'pending';
 
   // Ask the server again. If the mentor has approved, the app opens by itself.
   const check = useCallback(async () => {
@@ -51,7 +90,8 @@ export default function AccountStatus() {
     }
   }, [setUser]);
 
-  const waiting = user.status === 'pending';
+  const now = waiting ? stage(quiz) : null;
+  const info = now ? { ...STATUS.pending, label: now.badge, title: now.title, text: now.text } : STATUS[user.status];
   const appliedOn = new Date(user.createdAt).toLocaleDateString('en-IN', { dateStyle: 'medium' });
 
   return (
@@ -78,13 +118,19 @@ export default function AccountStatus() {
 
         {waiting && (
           <ol className="journey">
-            {STEPS.map(([state, label]) => (
-              <li className={state} key={label} aria-current={state === 'current' ? 'step' : undefined}>
-                {label}
-              </li>
-            ))}
+            {STEPS.map((label, i) => {
+              const state = i < now.step ? 'done' : i === now.step ? 'current' : '';
+              return (
+                <li className={state} key={label} aria-current={state === 'current' ? 'step' : undefined}>
+                  {label}
+                </li>
+              );
+            })}
           </ol>
         )}
+
+        {waiting && quizError && <p className="error">{quizError}</p>}
+        {waiting && quiz?.sent && <QuizIntro quiz={quiz} onState={onQuiz} />}
 
         <div className="status-actions">
           {waiting && (

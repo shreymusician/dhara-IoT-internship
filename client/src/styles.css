@@ -574,3 +574,6 @@ button:not(:disabled):hover, a.button:hover { box-shadow: 0 4px 12px rgb(15 61 4
   .who { font-size: 0.86rem; }
   .who a, .who button, .who a.button { padding-inline: 0.5rem; }
 }
+
+/* quiz progress under a join request */
+.requests .quiz-state { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; margin: 0; font-size: 0.9rem; font-weight: 600; color: var(--emerald); flex-basis: 100%; }

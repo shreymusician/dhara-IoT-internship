@@ -26,8 +26,10 @@ export function broadcastChange() {
 export function announceChanges(req, res, next) {
   if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
     res.on('finish', () => {
-      // Logging in or out changes nothing that other people can see.
-      if (res.statusCode < 400 && !/\/auth\/log(in|out)\b/i.test(req.originalUrl)) broadcastChange();
+      // Logging in or out changes nothing that other people can see, and nor do
+      // the answers a quiz saves while someone is typing.
+      const quiet = /\/auth\/log(in|out)\b|\/quiz\/mine\/answers\b/i.test(req.originalUrl);
+      if (res.statusCode < 400 && !quiet) broadcastChange();
     });
   }
   next();

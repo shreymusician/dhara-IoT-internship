@@ -20,6 +20,7 @@ Everyone belongs to **one internship**, so interns are not split between mentors
 | Add, edit, deactivate mentors | ✅ | - | - |
 | See join requests | ✅ | ✅ | - |
 | Approve or reject sign-ups | ✅ | ✅ | - |
+| Design, send and mark the Dhara Quiz | ✅ | ✅ | applicants take it |
 | Add or edit interns | ✅ | - | - |
 | See interns and their progress | ✅ | ✅ | self |
 | Create assignments and review work | ✅ | ✅ | submits own |
@@ -56,12 +57,35 @@ only); Node.js, Express and Mongoose on the backend; MongoDB for data.
 
 ### How interns join
 
-1. **Sign up (the normal way):** landing page → **Apply Now** → fill the form. The account is
-   *waiting*. The mentor opens **Interns → Join requests** and approves or rejects it. The
-   applicant can log in meanwhile to follow the status.
+1. **Sign up (the normal way):** landing page → **Apply Now** → fill the form. The journey is
+   **Request sent → Dhara Quiz → Mentor review → Officially an intern**. Staff open
+   **Interns → Join requests**, press **Send Dhara Quiz**, read the results, then approve or reject.
 2. **Added by the mentor:** **Interns → Add intern** gives a temporary password to share privately.
 
 Email addresses are **not verified** yet, so approve only people you recognise.
+
+### The Dhara Quiz 📝
+
+**Design it** (Cohort Admin or mentor): **Dhara Quiz** in the menu. Set the title, instructions,
+time limit (1 to 180 minutes) and up to 60 questions in three categories: Aptitude, Technical and
+DHARA & Environment. A question has one right answer, several right answers, or a written answer.
+There is one shared quiz. A test already started keeps its own copy of the questions.
+
+**Take it** (applicant): the quiz appears on the status page once sent. There is no last date;
+the timer starts with **Start**. Each applicant gets **2 attempts**.
+
+**Monitoring:** leaving the tab or app, closing or reloading the page, and trying to copy, cut or
+paste are violations. The **second violation submits the test**. Answers are saved while typing,
+and the server keeps the timer, so closing the page does not stop the clock.
+
+**Results:** choice questions are marked automatically (all or nothing); staff mark written
+answers. Join requests show the best score, attempts used and violations. Applicants never see
+scores or right answers. Staff may approve without a finished quiz after a warning.
+
+**What monitoring cannot do:** a web page cannot lock a phone or computer. It cannot see a second
+device, a person helping, or a screenshot, and some split-screen or floating-window setups may go
+unnoticed. A call or notification that covers the page can count as a violation. Treat violations
+as information for the reviewer, not as proof of cheating.
 
 ### Account status
 
@@ -130,7 +154,7 @@ They exist only in the local practice database.
 | Command | What it does |
 |---|---|
 | `npm run dev:lan` | Like `npm run dev`, but other devices on the same network can open `http://<your-IP>:5173`. Traffic is not encrypted, so use trusted networks only |
-| `npm test` | Runs 24 automatic checks of the backend (uses a throw-away database) |
+| `npm test` | Runs 26 automatic checks of the backend (uses a throw-away database) |
 | `npm run reset-demo` | Clears the local practice data. Stop the app first |
 | `npm run build` | Builds the website for hosting |
 | `npm start` | Runs the backend, which also serves the built website on port 4000 |
@@ -215,7 +239,7 @@ dhara_iot_project/
 │  │  ├─ api.js             talks to the backend
 │  │  ├─ live.js            listens for changes
 │  │  ├─ components/        reusable pieces (bars, badges, forms)
-│  │  ├─ pages/             one file per screen (admin/, intern/)
+│  │  ├─ pages/             one file per screen (admin/, intern/, quiz/)
 │  │  └─ styles.css         DHARA colours, layout and CSS animations
 │  └─ public/
 │     ├─ logo.png           official logo (unchanged copy), shown on the pages
@@ -229,6 +253,8 @@ dhara_iot_project/
 | Collection | Holds | Linked to |
 |---|---|---|
 | `users` | Cohort Admin, mentors and interns, with sign-up details and a small photo | - |
+| `quizzes` | the Dhara Quiz and its right answers | - |
+| `quizattempts` | questions, answers, marks, violations, times (deleted on rejection) | one applicant |
 | `assignments` | title, topic, instructions, optional due date | many interns |
 | `submissions` | answer, link, status, feedback, earlier attempts | one intern + one assignment |
 | `sessions` | name, date, who was present, late or absent | many interns |
@@ -265,6 +291,9 @@ dhara_iot_project/
 | `GET /api/submissions`, `/:id` | admin | review queue |
 | `PATCH /api/submissions/:id/review` | admin | approve or ask for changes |
 | `GET /api/dashboard` | both | progress numbers |
+| `GET, PUT /api/quiz` | staff | read and design the quiz |
+| `POST /api/quiz/send/:id`, `GET /results/:id`, `PATCH /attempts/:id/marks` | staff | send, results, marking |
+| `GET /api/quiz/mine`, `POST /mine/start`, `/violation`, `/submit`, `PUT /mine/answers` | waiting applicant | take the quiz |
 | `GET /api/interns/export.csv` | admin | spreadsheet of progress and attendance |
 | `GET /api/announcements`, `/resources`, `/attendance` | both | read (interns see only their own attendance) |
 | `POST, DELETE /api/announcements`, `/resources` | admin | publish and remove |

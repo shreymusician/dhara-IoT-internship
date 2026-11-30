@@ -11,6 +11,8 @@ import * as check from '../utils/http.js';
 import { hashPassword, temporaryPassword } from '../utils/passwords.js';
 import { indexSubmissions, internProgress, pairKey, statusOf, today } from '../utils/progress.js';
 import { approvedInterns } from '../utils/scope.js';
+import { QuizAttempt } from '../models/QuizAttempt.js';
+import { attemptsOf, summaryOf } from '../utils/quiz.js';
 
 export const internRoutes = Router();
 internRoutes.use(requireLogin, requireRole('admin', 'mentor'));
@@ -95,7 +97,13 @@ internRoutes.get('/export.csv', async (req, res) => {
 // All staff (Cohort Admin and mentors) can see, approve and reject them.
 internRoutes.get('/requests', async (req, res) => {
   const waiting = await User.find({ role: 'intern', pending: true, rejected: { $ne: true } }).sort({ createdAt: 1 });
-  res.json({ requests: waiting.map((u) => u.toDetailed()) });
+  const requests = await Promise.all(
+    waiting.map(async (u) => ({
+      ...u.toDetailed(),
+      quiz: { sentAt: u.quizSentAt ?? null, ...summaryOf(await attemptsOf(u._id)) },
+    })),
+  );
+  res.json({ requests });
 });
 
 internRoutes.post('/requests/:id/approve', async (req, res) => {
@@ -116,6 +124,7 @@ internRoutes.post('/requests/:id/reject', async (req, res) => {
     { rejected: true, hasPhoto: false, college: '', batch: '', $unset: { profile: 1, photo: 1 } },
   );
   if (!rejected) throw new check.HttpError(404, 'Request not found.');
+  await QuizAttempt.deleteMany({ user: rejected._id });
   res.json({ ok: true });
 });
 
@@ -126,6 +135,7 @@ internRoutes.get('/:id', async (req, res) => {
   const index = indexSubmissions(submissions);
   const sessions = await Session.find({ 'records.intern': intern._id }).lean();
   res.json({
+    quizAttempts: await QuizAttempt.countDocuments({ user: intern._id }),
     intern: intern.toDetailed(),
     attendance: attendanceOf(intern.id, sessions),
     progress: internProgress(intern.id, assignments, index),
