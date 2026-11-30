@@ -135,6 +135,16 @@ They exist only in the local practice database.
 | `npm run build` | Builds the website for hosting |
 | `npm start` | Runs the backend, which also serves the built website on port 4000 |
 
+### Save it as an app 📱
+
+- **Android (Chrome):** menu ⋮ → **Add to Home screen** (or **Install app**).
+- **iPhone (Safari):** Share → **Add to Home Screen**.
+- **Laptop (Chrome or Edge):** the install button in the address bar.
+
+A full "Install app" needs the site to be hosted with HTTPS (or opened on `localhost`).
+Over `http://<your-IP>:5173` you get a home screen shortcut instead.
+If an old icon still shows, remove the shortcut and add it again.
+
 ## 3. How it works (the architecture)
 
 Think of a restaurant 🍽️
@@ -190,7 +200,10 @@ dhara_iot_project/
 │  │  ├─ components/        reusable pieces (bars, badges, forms)
 │  │  ├─ pages/             one file per screen (admin/, intern/)
 │  │  └─ styles.css         DHARA colours, layout and CSS animations
-│  └─ public/logo.png       official logo (unchanged copy)
+│  └─ public/
+│     ├─ logo.png           official logo (unchanged copy), shown on the pages
+│     ├─ icons/             internship group logo, only for tab and app icons
+│     └─ manifest.webmanifest  name and icons used when the site is saved as an app
 └─ package.json             commands for the whole project
 ```
 
