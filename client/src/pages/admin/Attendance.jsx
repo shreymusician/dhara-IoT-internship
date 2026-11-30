@@ -15,9 +15,9 @@ function SessionForm({ session, interns, onDone, onCancel }) {
   // Active interns, plus anyone already marked in this session.
   const marked = Object.fromEntries((session?.records ?? []).map((r) => [r.intern, r.status]));
   const people = interns.filter((i) => i.active || marked[i.id]);
-  const [records, setRecords] = useState(() =>
-    session ? marked : Object.fromEntries(people.map((i) => [i.id, 'present'])),
-  );
+  const [chosen, setRecords] = useState(marked);
+  // In a new session everyone starts as present, including anyone approved just now.
+  const records = session ? chosen : { ...Object.fromEntries(people.map((i) => [i.id, 'present'])), ...chosen };
   const action = useAction();
 
   function submit(event) {

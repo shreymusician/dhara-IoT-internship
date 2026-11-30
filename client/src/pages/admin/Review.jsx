@@ -8,10 +8,15 @@ export default function Review() {
   const { id } = useParams();
   const { data, error, reload } = useApi(`/submissions/${id}`);
   const [saved, setSaved] = useState(false);
+  // Which version of the work the reviewer has been told about.
+  const [seen, setSeen] = useState(null);
   const action = useAction();
 
   if (!data) return <Loading error={error} />;
   const { submission } = data;
+  const version = `${id} ${submission.submittedAt}`;
+  if (!seen?.startsWith(`${id} `)) setSeen(version);
+  const resubmitted = Boolean(seen?.startsWith(`${id} `)) && seen !== version;
 
   function review(event) {
     event.preventDefault();
@@ -45,8 +50,16 @@ export default function Review() {
         <h2>Submitted work</h2>
         <Work submission={submission} />
       </section>
-      <form className="card form" onSubmit={review} key={submission.submittedAt}>
+      <form className="card form" onSubmit={review} key={id}>
         <h2>Your review</h2>
+        {resubmitted && (
+          <div className="notice" role="status">
+            <p>The intern just sent a new version. It is shown above.</p>
+            <button type="button" className="ghost" onClick={() => setSeen(version)}>
+              I have read it
+            </button>
+          </div>
+        )}
         <label>
           Feedback (required if asking for changes)
           <textarea name="feedback" rows={4} defaultValue={submission.feedback} maxLength={3000} />
@@ -54,10 +67,10 @@ export default function Review() {
         <ErrorText>{action.error}</ErrorText>
         {saved && <p className="success">Review saved. The intern can see it now.</p>}
         <div className="actions">
-          <button value="approved" disabled={action.busy}>
+          <button value="approved" disabled={action.busy || resubmitted}>
             Approve
           </button>
-          <button value="needs_changes" className="warn" disabled={action.busy}>
+          <button value="needs_changes" className="warn" disabled={action.busy || resubmitted}>
             Ask for changes
           </button>
         </div>

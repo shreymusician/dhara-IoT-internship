@@ -9,7 +9,7 @@ import { isCohortAdmin } from '../../roles.js';
 
 export default function Interns() {
   const cohortAdmin = isCohortAdmin(useAuth().user);
-  const { data, error, reload } = useApi('/interns', { live: true });
+  const { data, error, reload } = useApi('/interns');
   const [adding, setAdding] = useState(false);
   const [created, setCreated] = useState(null);
   const action = useAction();

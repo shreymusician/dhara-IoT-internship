@@ -1,5 +1,6 @@
 // Every conversation with the backend goes through this file.
 import { useCallback, useEffect, useState } from 'react';
+import { onChange } from './live.js';
 
 export async function api(url, { method = 'GET', body } = {}) {
   let res;
@@ -23,13 +24,10 @@ export async function api(url, { method = 'GET', body } = {}) {
   return data;
 }
 
-// How often "live" pages ask the server for fresh data.
-const REFRESH_MS = 10000;
-
-// Loads data when a page opens. Call reload() after you change something.
-// With { live: true } it also refreshes by itself, so new sign-ups and
-// submissions appear without reloading the page.
-export function useApi(url, { live = false } = {}) {
+// Loads data when a page opens, and again whenever anything changes on the server
+// (see live.js). Call reload() to fetch again yourself.
+// Use { live: false } where fresh data would disturb someone who is typing.
+export function useApi(url, { live = true } = {}) {
   const [state, setState] = useState({ url, data: null, error: '' });
   const [version, setVersion] = useState(0);
 
@@ -38,8 +36,10 @@ export function useApi(url, { live = false } = {}) {
     api(url)
       .then((data) => current && setState({ url, data, error: '' }))
       .catch((e) => {
-        // If a refresh fails, keep showing what we already have.
-        if (current) setState((old) => (old.url === url && old.data ? old : { url, data: null, error: e.message }));
+        // If a refresh fails, keep showing what we already have, unless the
+        // item was deleted or we are no longer allowed to see it.
+        const gone = e.status === 403 || e.status === 404;
+        if (current) setState((old) => (!gone && old.url === url && old.data ? old : { url, data: null, error: e.message }));
       });
     return () => {
       current = false;
@@ -48,20 +48,7 @@ export function useApi(url, { live = false } = {}) {
 
   const reload = useCallback(() => setVersion((v) => v + 1), []);
 
-  useEffect(() => {
-    if (!live) return undefined;
-    // Only while the page is actually being looked at.
-    const refresh = () => document.visibilityState === 'visible' && reload();
-    const timer = setInterval(refresh, REFRESH_MS);
-    // Refresh straight away when someone switches back to the tab or phone browser.
-    document.addEventListener('visibilitychange', refresh);
-    window.addEventListener('focus', refresh);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', refresh);
-      window.removeEventListener('focus', refresh);
-    };
-  }, [live, reload]);
+  useEffect(() => (live ? onChange(reload) : undefined), [live, reload]);
 
   // Never show the previous page's data under a new address.
   const fresh = state.url === url;

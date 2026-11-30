@@ -10,10 +10,13 @@ import { startLocalMongo } from '../src/db.js';
 import { Invite } from '../src/models/Invite.js';
 import { Submission } from '../src/models/Submission.js';
 import { User } from '../src/models/User.js';
+import { WebSocket } from 'ws';
+import { attachLive } from '../src/live.js';
 import { DEMO, seedDemoData } from '../src/seed.js';
 
 let mongo;
 let server;
+let closeLive;
 let base;
 
 // A tiny "browser" that remembers its cookies.
@@ -52,11 +55,13 @@ before(async () => {
   await Promise.all([User.init(), Submission.init()]);
   await seedDemoData();
   server = createApp().listen(0, '127.0.0.1');
+  closeLive = attachLive(server);
   await new Promise((resolve) => server.once('listening', resolve));
   base = `http://127.0.0.1:${server.address().port}/api`;
 });
 
 after(async () => {
+  closeLive?.();
   server?.close();
   await mongoose.disconnect();
   await mongo?.stop();
@@ -687,4 +692,53 @@ test('changing the password keeps a "remember me" login long', async () => {
     assert.equal(changed.status, 200);
     assert.match(session(changed), new RegExp(`Max-Age=${maxAge}`, 'i'));
   }
+});
+
+test('live updates: only our own logged-in pages are told about changes', async () => {
+  const web = base.replace('/api', '');
+  const login = await fetch(base + '/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    // An earlier test moved the Cohort Admin to this email.
+    body: JSON.stringify({ email: 'new.mentor@dhara.test', password: DEMO.admin.password }),
+  });
+  const cookie = login.headers.getSetCookie()[0].split(';')[0];
+
+  const connect = (headers) =>
+    new Promise((resolve) => {
+      const socket = new WebSocket(base.replace('http', 'ws') + '/live', { headers });
+      socket.messages = [];
+      socket.on('message', (data) => socket.messages.push(String(data)));
+      socket.on('open', () => resolve({ socket }));
+      socket.on('unexpected-response', (request, response) => {
+        resolve({ status: response.statusCode });
+        request.destroy();
+      });
+      socket.on('error', () => {});
+    });
+  assert.equal((await connect({ Origin: web })).status, 401);
+  assert.equal((await connect({ Origin: 'http://evil.example', Cookie: cookie })).status, 403);
+  assert.equal((await connect({ Cookie: cookie })).status, 403);
+  const { socket } = await connect({ Origin: web, Cookie: cookie });
+  assert.ok(socket);
+
+  const pause = () => new Promise((resolve) => setTimeout(resolve, 250));
+  const send = (method, url, body) =>
+    fetch(base + url, {
+      method,
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  await pause();
+  socket.messages.length = 0;
+
+  await send('GET', '/announcements');
+  assert.equal((await send('POST', '/announcements', {})).status, 400);
+  await pause();
+  assert.deepEqual(socket.messages, [], 'reading or failing sends nothing');
+
+  assert.equal((await send('POST', '/announcements', { title: 'Hello', message: 'Live' })).status, 201);
+  await pause();
+  assert.deepEqual(socket.messages, ['changed'], 'a change sends one short message and no data');
+  socket.terminate();
 });

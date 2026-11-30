@@ -11,7 +11,7 @@ import { Input, Optional, PhoneInput, Select } from '../components/fields.jsx';
 import { ErrorText, Loading, formValues, useAction } from '../components/ui.jsx';
 
 export default function Signup() {
-  const options = useApi('/signup-options');
+  const options = useApi('/signup-options', { live: false });
   const { busy, error, run } = useAction();
   const [readingPhoto, setReadingPhoto] = useState(false);
   const [photo, setPhoto] = useState('');

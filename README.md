@@ -130,7 +130,7 @@ They exist only in the local practice database.
 | Command | What it does |
 |---|---|
 | `npm run dev:lan` | Like `npm run dev`, but other devices on the same network can open `http://<your-IP>:5173`. Traffic is not encrypted, so use trusted networks only |
-| `npm test` | Runs 23 automatic checks of the backend (uses a throw-away database) |
+| `npm test` | Runs 24 automatic checks of the backend (uses a throw-away database) |
 | `npm run reset-demo` | Clears the local practice data. Stop the app first |
 | `npm run build` | Builds the website for hosting |
 | `npm start` | Runs the backend, which also serves the built website on port 4000 |
@@ -173,6 +173,21 @@ Think of a restaurant 🍽️
 3. [`routes/assignments.js`](server/src/routes/assignments.js) checks that you are that intern and the assignment is yours.
 4. [`models/Submission.js`](server/src/models/Submission.js) saves it in MongoDB.
 5. The page reloads the data and shows **Waiting for review**.
+6. The server sends "changed" to every open page, so your mentor sees it without refreshing.
+
+### Live updates ⚡
+
+Like a doorbell 🔔: the server keeps a **WebSocket** (a connection that stays open) with each
+logged-in tab. When someone changes something, it rings every bell with one word, "changed".
+Each page then asks the normal API for fresh data, so permission checks still apply and no
+personal data travels over the WebSocket.
+
+- Only logged-in pages from this website can connect (`server/src/live.js`).
+- If the connection drops, the page reconnects by itself and checks every 10 seconds meanwhile.
+- **My account** is not refreshed while you edit it.
+- If a work is resubmitted while being reviewed, the reviewer must confirm they have read it.
+- Changes typed straight into the database (for example in the Atlas website) are not announced.
+  Pages pick those up within a minute.
 
 ### Folder map
 
@@ -183,6 +198,7 @@ dhara_iot_project/
 │  │  ├─ index.js           starting point
 │  │  ├─ app.js             security settings and route list
 │  │  ├─ config.js          reads settings (.env)
+│  │  ├─ live.js            WebSocket that announces changes
 │  │  ├─ db.js              connects to the database
 │  │  ├─ seed.js            demo data and first admin
 │  │  ├─ topics.js          list of internship topics
@@ -197,6 +213,7 @@ dhara_iot_project/
 │  │  ├─ App.jsx            which page shows for which address and role
 │  │  ├─ auth.jsx           remembers who is logged in
 │  │  ├─ api.js             talks to the backend
+│  │  ├─ live.js            listens for changes
 │  │  ├─ components/        reusable pieces (bars, badges, forms)
 │  │  ├─ pages/             one file per screen (admin/, intern/)
 │  │  └─ styles.css         DHARA colours, layout and CSS animations
@@ -312,6 +329,9 @@ work this way (check their current plans before you choose).
    and for the first start only `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`.
 6. In Atlas **Network Access**, allow your host's outgoing IP addresses.
 7. Open the HTTPS address the host gives you and log in.
+
+The host must support **WebSockets**, and run **one instance** of the app: with several copies,
+a change made on one would not be announced to pages connected to another.
 
 Make a `JWT_SECRET` with:
 

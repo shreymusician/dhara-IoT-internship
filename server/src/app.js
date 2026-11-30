@@ -5,6 +5,7 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import helmet from 'helmet';
 import { config } from './config.js';
+import { announceChanges } from './live.js';
 import { announcementRoutes } from './routes/announcements.js';
 import { assignmentRoutes } from './routes/assignments.js';
 import { attendanceRoutes } from './routes/attendance.js';
@@ -37,6 +38,8 @@ export function createApp() {
   app.use(['/api/auth/signup', '/api/auth/profile', '/api/invites/accept'], express.json({ limit: '300kb' }));
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
+  // Tells open pages to refresh after something is changed.
+  app.use('/api', announceChanges);
 
   app.get('/api/health', (req, res) => res.json({ ok: true }));
   app.get('/api/topics', (req, res) => res.json({ topics: TOPICS }));

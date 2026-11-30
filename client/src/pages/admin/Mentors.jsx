@@ -7,7 +7,7 @@ import ProfileDetails from '../../components/ProfileDetails.jsx';
 import { ErrorText, Loading, TempPassword, formValues, useAction } from '../../components/ui.jsx';
 
 export default function Mentors() {
-  const { data, error, reload } = useApi('/mentors', { live: true });
+  const { data, error, reload } = useApi('/mentors');
   // The mentor being edited, or null
   const [editing, setEditing] = useState(null);
   const [temp, setTemp] = useState(null);

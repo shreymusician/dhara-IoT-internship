@@ -9,10 +9,10 @@ const ORDER = { overdue: 0, needs_changes: 1, pending: 2, submitted: 3, approved
 
 export default function InternDashboard() {
   const { user } = useAuth();
-  const dashboard = useApi('/dashboard', { live: true });
-  const list = useApi('/assignments', { live: true });
+  const dashboard = useApi('/dashboard');
+  const list = useApi('/assignments');
   // Optional: the page still works if this one fails to load.
-  const news = useApi('/announcements', { live: true }).data?.announcements ?? [];
+  const news = useApi('/announcements').data?.announcements ?? [];
   if (!dashboard.data || !list.data) return <Loading error={dashboard.error || list.error} />;
 
   const assignments = list.data.assignments.toSorted((a, b) => ORDER[a.status] - ORDER[b.status]);

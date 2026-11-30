@@ -27,15 +27,23 @@ export function endSession(res) {
   res.clearCookie(COOKIE, cookieOptions());
 }
 
-export async function requireLogin(req, res, next) {
+// Who does the login cookie belong to? null if it is missing, expired or cancelled.
+export async function sessionOf(req) {
   let payload;
   try {
     payload = jwt.verify(req.cookies?.[COOKIE] ?? '', config.jwtSecret, { algorithms: ['HS256'] });
   } catch {
-    throw new HttpError(401, 'Please log in.');
+    return null;
   }
   const user = await User.findById(payload.sub);
-  if (!user || user.tokenVersion !== payload.v) throw new HttpError(401, 'Please log in.');
+  if (!user || user.tokenVersion !== payload.v) return null;
+  return { user, payload };
+}
+
+export async function requireLogin(req, res, next) {
+  const session = await sessionOf(req);
+  if (!session) throw new HttpError(401, 'Please log in.');
+  const { user, payload } = session;
   req.user = user;
   req.remembered = payload.exp - payload.iat > HOURS * 60 * 60;
   next();

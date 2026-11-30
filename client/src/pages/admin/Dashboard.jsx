@@ -6,7 +6,7 @@ import { Loading, ProgressBar, StatTile, StatusTiles, TopicProgress } from '../.
 
 export default function AdminDashboard() {
   const cohortAdmin = isCohortAdmin(useAuth().user);
-  const { data, error } = useApi('/dashboard', { live: true });
+  const { data, error } = useApi('/dashboard');
   if (!data) return <Loading error={error} />;
   const waiting = data.overall.submitted;
 

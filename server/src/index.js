@@ -2,6 +2,7 @@
 import { createApp } from './app.js';
 import { config } from './config.js';
 import { closeDb, connectDb } from './db.js';
+import { attachLive } from './live.js';
 import { ensureAdmin, seedDemoData } from './seed.js';
 
 const { isLocal } = await connectDb();
@@ -20,7 +21,11 @@ const server = createApp().listen(config.port, host, (error) => {
   console.log(`API ready on http://localhost:${config.port}`);
 });
 
+// WebSocket for live updates, on the same address as the API.
+const closeLive = attachLive(server);
+
 async function shutdown() {
+  closeLive();
   server.close();
   await closeDb();
   process.exit(0);

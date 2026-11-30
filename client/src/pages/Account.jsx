@@ -90,8 +90,8 @@ function DetailsForm({ saved: account, options }) {
 }
 
 export default function Account() {
-  const account = useApi('/auth/profile');
-  const options = useApi('/signup-options');
+  const account = useApi('/auth/profile', { live: false });
+  const options = useApi('/signup-options', { live: false });
   if (!account.data || !options.data) return <Loading error={account.error || options.error} />;
 
   return (

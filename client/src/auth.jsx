@@ -1,6 +1,7 @@
 // Remembers who is logged in and shares it with every page.
 import { createContext, useContext, useEffect, useState } from 'react';
 import { api } from './api.js';
+import { connectLive, onChange } from './live.js';
 
 const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
@@ -17,6 +18,23 @@ export function AuthProvider({ children }) {
     window.addEventListener('logged-out', onLogout);
     return () => window.removeEventListener('logged-out', onLogout);
   }, []);
+
+  // While logged in, listen for changes. Our own account may be one of them, for
+  // example an approval, a deactivation or a password reset.
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return undefined;
+    const stopListening = onChange(() => {
+      api('/auth/me')
+        .then((data) => setUser((old) => old && data.user))
+        .catch((error) => error.status === 401 && setUser(null));
+    });
+    const disconnect = connectLive();
+    return () => {
+      stopListening();
+      disconnect();
+    };
+  }, [userId]);
 
   async function login(email, password, rememberMe) {
     const data = await api('/auth/login', { method: 'POST', body: { email, password, rememberMe } });

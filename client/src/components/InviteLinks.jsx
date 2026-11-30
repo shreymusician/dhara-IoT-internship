@@ -86,7 +86,7 @@ function OpenInvite({ invite, onCancel, busy }) {
 }
 
 export default function InviteLinks() {
-  const { data, error, reload } = useApi('/invites', { live: true });
+  const { data, error, reload } = useApi('/invites');
   const [created, setCreated] = useState(null);
   const action = useAction();
 

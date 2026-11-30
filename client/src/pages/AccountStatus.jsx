@@ -1,6 +1,6 @@
 // What someone sees after logging in when they do not have access (yet):
 // waiting for approval, not approved, or deactivated.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import Avatar from '../components/Avatar.jsx';
@@ -50,16 +50,6 @@ export default function AccountStatus() {
       else setChecked(error.message);
     }
   }, [setUser]);
-
-  useEffect(() => {
-    const refresh = () => document.visibilityState === 'visible' && check();
-    const timer = setInterval(refresh, 10000);
-    document.addEventListener('visibilitychange', refresh);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', refresh);
-    };
-  }, [check]);
 
   const waiting = user.status === 'pending';
   const appliedOn = new Date(user.createdAt).toLocaleDateString('en-IN', { dateStyle: 'medium' });

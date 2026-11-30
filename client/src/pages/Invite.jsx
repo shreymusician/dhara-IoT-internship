@@ -17,7 +17,7 @@ export default function Invite() {
   const { user, setUser, logout } = useAuth();
   const token = useLocation().hash.slice(1);
   const navigate = useNavigate();
-  const options = useApi('/signup-options');
+  const options = useApi('/signup-options', { live: false });
   const { busy, error, run } = useAction();
   const [photo, setPhoto] = useState('');
   const [readingPhoto, setReadingPhoto] = useState(false);
