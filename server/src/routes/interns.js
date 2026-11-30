@@ -169,11 +169,18 @@ internRoutes.patch('/:id', cohortAdmin, async (req, res) => {
     }
     intern.email = email;
   }
-  if (body.active !== undefined) {
-    if (typeof body.active !== 'boolean') throw new check.HttpError(400, 'Active must be true or false.');
-    intern.active = body.active;
-    if (!body.active) intern.tokenVersion += 1;
-  }
+  await intern.save();
+  res.json({ intern: intern.toPublic() });
+});
+
+// All staff (Cohort Admin and mentors) can deactivate and reactivate an intern.
+internRoutes.patch('/:id/active', async (req, res) => {
+  const intern = await findIntern(req.params.id);
+  const { active } = req.body ?? {};
+  if (typeof active !== 'boolean') throw new check.HttpError(400, 'Active must be true or false.');
+  intern.active = active;
+  // Logs them out everywhere at once.
+  if (!active) intern.tokenVersion += 1;
   await intern.save();
   res.json({ intern: intern.toPublic() });
 });

@@ -184,7 +184,7 @@ test('past due date shows as overdue', async () => {
 });
 
 test('deactivating an intern logs them out', async () => {
-  assert.equal((await admin('PATCH', `/interns/${internId}`, { active: false })).status, 200);
+  assert.equal((await admin('PATCH', `/interns/${internId}/active`, { active: false })).status, 200);
   assert.equal((await intern('GET', '/assignments')).status, 401);
   // They can still log in, but only to see that the account is deactivated.
   const again = client();
@@ -516,7 +516,7 @@ test('hierarchy: the Cohort Admin manages accounts, mentors run the internship',
     ['PATCH', `/mentors/${guideId}`, { active: false }],
     ['POST', `/mentors/${guideId}/reset-password`],
     ['POST', '/interns', { name: 'x', email: 'y@dhara.test' }],
-    ['PATCH', `/interns/${asha}`, { active: false }],
+    ['PATCH', `/interns/${asha}`, { name: 'Changed by a mentor' }],
     ['POST', `/interns/${asha}/reset-password`],
   ];
   for (const [method, url, body] of forbidden) {
@@ -769,6 +769,38 @@ async function quizMentor() {
   assert.equal((await mentor('POST', '/auth/login', account)).status, 200);
   return mentor;
 }
+
+test('optional education questions can be left empty', async () => {
+  const form = (education, email) => signupForm({ email, education });
+  const cases = [
+    { status: 'School', institution: 'Sample School' },
+    { status: 'Pre-University', institution: 'Sample College' },
+    { status: 'Employed', institution: 'Sample Company' },
+  ];
+  for (const [i, education] of cases.entries()) {
+    const result = await client()('POST', '/auth/signup', form(education, `optional${i}@dhara.test`));
+    assert.equal(result.status, 202, education.status);
+  }
+  // Required ones are still required.
+  const missing = await client()('POST', '/auth/signup', form({ status: 'College', institution: 'X' }, 'missing@dhara.test'));
+  assert.equal(missing.status, 400);
+});
+
+test('mentors can deactivate and reactivate interns, but not edit them', async () => {
+  const mentor = await quizMentor();
+  const target = await User.create({
+    name: 'Access Test', email: 'access@dhara.test', role: 'intern', passwordHash: await hashPassword(DEMO.internPassword),
+  });
+  const theirs = client();
+  await theirs('POST', '/auth/login', { email: target.email, password: DEMO.internPassword });
+  assert.equal((await theirs('PATCH', `/interns/${target.id}/active`, { active: false })).status, 403);
+  assert.equal((await mentor('PATCH', `/interns/${target.id}`, { name: 'Changed' })).status, 403);
+  assert.equal((await mentor('PATCH', `/interns/${target.id}/active`, { active: 'no' })).status, 400);
+  assert.equal((await mentor('PATCH', `/interns/${target.id}/active`, { active: false })).status, 200);
+  assert.equal((await theirs('GET', '/assignments')).status, 401);
+  assert.equal((await mentor('PATCH', `/interns/${target.id}/active`, { active: true })).status, 200);
+  assert.equal((await User.findById(target.id)).active, true);
+});
 
 test('Dhara Quiz: design, send, two monitored attempts and marking', async () => {
   const boss = client();

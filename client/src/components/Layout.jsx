@@ -1,7 +1,7 @@
 // The top bar that stays on every page after login.
 // Wide screens show the menu as tabs; phones show a ☰ button that opens a left panel.
 import { useEffect, useRef } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { ROLE_LABELS, isCohortAdmin, isStaff } from '../roles.js';
 import Avatar from './Avatar.jsx';
@@ -62,7 +62,9 @@ export default function Layout() {
         <img src="/logo.png" alt="DHARA" className="brand" />
         <nav>{navLinks(links)}</nav>
         <div className="who">
-          <Avatar person={user} />
+          <Link to="/account" className="avatar-link" aria-label="My account" title="My account">
+            <Avatar person={user} />
+          </Link>
           <span className="who-name">
             {user.name} <small>({ROLE_LABELS[user.role]})</small>
           </span>

@@ -1,6 +1,7 @@
 // The left panel used on phones. A <dialog> keeps keyboard focus inside while
 // open and closes with the Escape key (or the phone's back gesture in many browsers).
 import { useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { ROLE_LABELS } from '../roles.js';
 import Avatar from './Avatar.jsx';
 
@@ -23,7 +24,9 @@ export default function SideMenu({ ref, user, onLogout, children }) {
     >
       <div className="side-panel">
         <div className="side-head">
-          <Avatar person={user} />
+          <Link to="/account" className="avatar-link" aria-label="My account" onClick={() => ref.current.close()}>
+            <Avatar person={user} />
+          </Link>
           <div>
             <strong>{user.name}</strong>
             <span>{ROLE_LABELS[user.role]}</span>

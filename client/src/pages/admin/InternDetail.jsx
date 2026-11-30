@@ -43,7 +43,7 @@ export default function InternDetail() {
   function toggleActive() {
     if (intern.active && !window.confirm(`Deactivate ${intern.name}? They will not be able to log in.`)) return;
     action.run(async () => {
-      await update({ active: !intern.active });
+      await api(`/interns/${id}/active`, { method: 'PATCH', body: { active: !intern.active } });
       reload();
     });
   }
@@ -144,12 +144,25 @@ export default function InternDetail() {
           <button type="button" className="ghost" onClick={resetPassword} disabled={action.busy}>
             Reset password
           </button>
-          <button type="button" className="danger" onClick={toggleActive} disabled={action.busy}>
-            {intern.active ? 'Deactivate' : 'Reactivate'}
-          </button>
         </div>
       </form>
       )}
+
+      {/* The Cohort Admin and mentors can both do this */}
+      <section className="card">
+        <h2>Account access</h2>
+        <p className="muted">
+          {intern.active
+            ? 'Deactivating logs them out and closes the internship pages to them. Their work and attendance are kept.'
+            : 'This account is deactivated. Reactivate it to let them use the internship pages again.'}
+        </p>
+        <ErrorText>{action.error}</ErrorText>
+        <div className="actions">
+          <button type="button" className={intern.active ? 'danger' : ''} onClick={toggleActive} disabled={action.busy}>
+            {intern.active ? 'Deactivate intern' : 'Reactivate intern'}
+          </button>
+        </div>
+      </section>
     </>
   );
 }

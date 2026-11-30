@@ -34,12 +34,16 @@ function dateOfBirth(value) {
 function education(value) {
   const status = choice(value?.status, 'Current education status', Object.keys(EDUCATION), true);
   // Only the follow-ups that belong to the chosen status are kept.
-  const answers = EDUCATION[status].map((field) => [
-    field.name,
-    field.options
-      ? choice(value[field.name], field.label, field.options, field.required)
-      : check.text(value[field.name], field.label, { required: field.required, max: 120 }),
-  ]);
+  const answers = EDUCATION[status].map((field) => {
+    // Always true or false: leaving it undefined would count as required.
+    const required = Boolean(field.required);
+    return [
+      field.name,
+      field.options
+        ? choice(value[field.name], field.label, field.options, required)
+        : check.text(value[field.name], field.label, { required, max: 120 }),
+    ];
+  });
   return { status, ...Object.fromEntries(answers) };
 }
 
