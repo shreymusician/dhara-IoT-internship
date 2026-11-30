@@ -6,6 +6,9 @@ import { HttpError } from '../utils/http.js';
 
 const COOKIE = 'dhara_session';
 const HOURS = 8;
+const REMEMBER_DAYS = 30;
+const SESSION_MAX_AGE = HOURS * 60 * 60 * 1000;
+const REMEMBER_MAX_AGE = REMEMBER_DAYS * 24 * 60 * 60 * 1000;
 
 const cookieOptions = () => ({
   httpOnly: true, // JavaScript in the page cannot read it
@@ -13,9 +16,11 @@ const cookieOptions = () => ({
   secure: config.isProduction, // HTTPS only when hosted
 });
 
-export function startSession(res, user) {
-  const token = jwt.sign({ sub: user.id, v: user.tokenVersion }, config.jwtSecret, { expiresIn: `${HOURS}h` });
-  res.cookie(COOKIE, token, { ...cookieOptions(), maxAge: HOURS * 60 * 60 * 1000 });
+export function startSession(res, user, rememberMe = false) {
+  const maxAge = rememberMe ? REMEMBER_MAX_AGE : SESSION_MAX_AGE;
+  const expiresIn = rememberMe ? `${REMEMBER_DAYS}d` : `${HOURS}h`;
+  const token = jwt.sign({ sub: user.id, v: user.tokenVersion }, config.jwtSecret, { expiresIn });
+  res.cookie(COOKIE, token, { ...cookieOptions(), maxAge });
 }
 
 export function endSession(res) {

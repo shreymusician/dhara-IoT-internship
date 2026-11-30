@@ -29,7 +29,7 @@ authRoutes.post('/login', loginLimiter, async (req, res) => {
   const ok = await checkPassword(plain, user?.passwordHash ?? dummyHash);
   // Applicants can log in too: the app then shows them the status of their account.
   if (!user || !ok) throw new check.HttpError(401, 'Wrong email or password.');
-  startSession(res, user);
+  startSession(res, user, req.body?.rememberMe === true);
   res.json({ user: user.toPublic() });
 });
 

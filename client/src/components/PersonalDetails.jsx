@@ -1,7 +1,7 @@
 // The personal details part of "My account", filled in with what is already saved.
 import { useState } from 'react';
 import PlaceFields from './PlaceFields.jsx';
-import { Input, Optional, Select } from './fields.jsx';
+import { Input, Optional, PhoneInput, Select } from './fields.jsx';
 
 export default function PersonalDetails({ role, profile, options }) {
   const saved = profile ?? {};
@@ -12,7 +12,7 @@ export default function PersonalDetails({ role, profile, options }) {
 
   return (
     <>
-      <Input label="Phone number" type="tel" name="phone" defaultValue={saved.phone} maxLength={20} />
+      <PhoneInput name="phone" defaultValue={saved.phone} required />
       <div className="row">
         <Select label="Gender" name="gender" options={options.genders} defaultValue={saved.gender} required />
         <Input label="Date of birth" type="date" name="dateOfBirth" defaultValue={saved.dateOfBirth} max={today} />

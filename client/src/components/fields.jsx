@@ -106,3 +106,42 @@ export function Input({ label, optional = false, ...props }) {
     </label>
   );
 }
+
+function limitPhoneDigits(value) {
+  let digits = 0;
+  return [...value].reduce((result, char) => {
+    if (/\d/.test(char)) {
+      if (digits < 10) {
+        digits += 1;
+        return result + char;
+      }
+      return result;
+    }
+    return result;
+  }, '');
+}
+
+export function PhoneInput({ label = 'Phone number', defaultValue = '', ...props }) {
+  const [phone, setPhone] = useState(() => {
+    const digits = String(defaultValue).replace(/\D/g, '');
+    const nationalNumber = String(defaultValue).trim().startsWith('+91') && digits.length === 12 ? digits.slice(2) : digits;
+    return limitPhoneDigits(nationalNumber);
+  });
+
+  return (
+    <label>
+      <span>{label}</span>
+      <input
+        {...props}
+        type="tel"
+        inputMode="numeric"
+        autoComplete="tel"
+        maxLength={10}
+        pattern="[0-9]{10}"
+        title="Enter a 10-digit phone number"
+        value={phone}
+        onChange={(event) => setPhone(limitPhoneDigits(event.target.value))}
+      />
+    </label>
+  );
+}

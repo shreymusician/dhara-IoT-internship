@@ -10,8 +10,8 @@ export default function Login() {
 
   function submit(event) {
     event.preventDefault();
-    const { email, password } = formValues(event.currentTarget);
-    run(() => login(email, password));
+    const { email, password, rememberMe } = formValues(event.currentTarget);
+    run(() => login(email, password, rememberMe === 'on'));
   }
 
   return (
@@ -22,6 +22,10 @@ export default function Login() {
         <input type="email" name="email" autoComplete="username" required />
       </label>
       <PasswordField label="Password" name="password" autoComplete="current-password" />
+      <label className="check remember">
+        <input type="checkbox" name="rememberMe" />
+        <span>Remember me <span className="muted small">(stay signed in for 30 days)</span></span>
+      </label>
       <ErrorText>{error}</ErrorText>
       <button disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
       <p>

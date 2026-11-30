@@ -8,7 +8,7 @@ import AuthCard from '../components/AuthCard.jsx';
 import PasswordField from '../components/PasswordField.jsx';
 import PhotoPicker from '../components/PhotoPicker.jsx';
 import PlaceFields from '../components/PlaceFields.jsx';
-import { Input, Optional, Select } from '../components/fields.jsx';
+import { Input, Optional, PhoneInput, Select } from '../components/fields.jsx';
 import { ErrorText, Loading, formValues, useAction } from '../components/ui.jsx';
 
 const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
@@ -110,7 +110,7 @@ export default function Invite() {
       <PhotoPicker src={photo} onChange={setPhoto} onRemove={() => setPhoto('')} onBusy={setReadingPhoto} />
       <Input label="Full name" name="name" autoComplete="name" maxLength={100} />
       <Input label="Email address" type="email" name="email" autoComplete="email" />
-      <Input label="Phone number" type="tel" name="phone" autoComplete="tel" maxLength={20} />
+      <PhoneInput name="phone" required />
       <div className="row">
         <Select label="Gender" name="gender" options={genders} required />
         <Input label="Date of birth" type="date" name="dateOfBirth" autoComplete="bday" max={today} />

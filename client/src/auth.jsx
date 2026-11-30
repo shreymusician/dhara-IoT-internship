@@ -18,8 +18,8 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('logged-out', onLogout);
   }, []);
 
-  async function login(email, password) {
-    const data = await api('/auth/login', { method: 'POST', body: { email, password } });
+  async function login(email, password, rememberMe) {
+    const data = await api('/auth/login', { method: 'POST', body: { email, password, rememberMe } });
     setUser(data.user);
   }
 

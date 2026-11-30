@@ -75,6 +75,22 @@ test('wrong password and injection tricks are rejected', async () => {
   assert.equal(trick.status, 400);
 });
 
+test('remember me extends the login cookie to 30 days', async () => {
+  const checkCookie = async (rememberMe) => {
+    const response = await fetch(base + '/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...DEMO.admin, rememberMe }),
+    });
+    assert.equal(response.status, 200);
+    return response.headers.getSetCookie().find((cookie) => cookie.startsWith('dhara_session='));
+  };
+  const standardCookie = await checkCookie(false);
+  const rememberedCookie = await checkCookie(true);
+  assert.match(standardCookie, /Max-Age=28800/i);
+  assert.match(rememberedCookie, /Max-Age=2592000/i);
+});
+
 test('admin logs in and adds an intern', async () => {
   const login = await admin('POST', '/auth/login', DEMO.admin);
   assert.equal(login.status, 200);
@@ -174,7 +190,7 @@ test('deactivating an intern logs them out', async () => {
 const signupForm = (changes = {}) => ({
   name: 'New Joiner',
   email: 'joiner@dhara.test',
-  phone: '+91 00000 00000',
+  phone: '0000000000',
   gender: 'Female',
   dateOfBirth: '2005-06-15',
   pincode: '110001',
@@ -193,6 +209,8 @@ test('sign-up form rejects missing or wrong answers', async () => {
     { consent: false },
     { consent: 'true' },
     { phone: '123' },
+    { phone: '00000000000' },
+    { phone: '+91 00000 00000' },
     { phone: 'call me maybe' },
     { dateOfBirth: '' },
     { dateOfBirth: '2099-01-01' },
@@ -533,7 +551,7 @@ function mentorForm(token, email, changes = {}) {
     token,
     name: 'Invited Mentor',
     email,
-    phone: '+91 00000 00000',
+    phone: '0000000000',
     gender: 'Female',
     dateOfBirth: '1995-01-15',
     pincode: '110001',
@@ -603,7 +621,7 @@ test('everyone can edit their own details, and nothing else', async () => {
   const { session, id } = await demoIntern();
   const basic = { name: 'Ravi Edited', email: DEMO.interns[1].email };
   const details = {
-    phone: '+91 00000 11111',
+    phone: '0000011111',
     gender: 'Male',
     dateOfBirth: '2004-03-02',
     pincode: '110001',

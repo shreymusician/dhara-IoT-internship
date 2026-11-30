@@ -79,7 +79,7 @@ updates by itself.
 
 | Required | Optional |
 |---|---|
-| Full name, email, phone number, gender (Male or Female), date of birth | Profile image |
+| Full name, email, 10-digit phone number, gender (Male or Female), date of birth | Profile image |
 | Pincode (fills city and state), city, state | Topics of interest |
 | Current education status and its main follow-ups | How you heard about the internship |
 | Password, consent | |

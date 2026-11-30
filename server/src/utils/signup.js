@@ -14,10 +14,9 @@ function choice(value, label, options, required) {
 }
 
 function phone(value) {
-  const clean = check.text(value, 'Phone number', { max: 20 });
-  const digits = clean.replace(/\D/g, '');
-  if (!/^\+?[\d\s-]+$/.test(clean) || digits.length < 10 || digits.length > 15) {
-    throw new check.HttpError(400, 'Please enter a valid phone number (10 to 15 digits).');
+  const clean = check.text(value, 'Phone number', { max: 10 });
+  if (!/^\d{10}$/.test(clean)) {
+    throw new check.HttpError(400, 'Please enter a valid 10-digit phone number.');
   }
   return clean;
 }
