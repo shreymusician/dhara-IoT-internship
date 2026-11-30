@@ -49,6 +49,38 @@ a { color: var(--emerald); text-underline-offset: 3px; }
 .topbar nav { display: flex; flex-wrap: wrap; gap: 0.3rem; flex: 1; }
 .topbar nav a, .who a { position: relative; text-decoration: none; padding: 0.35rem 0.85rem; border-radius: 999px; color: var(--forest); }
 .topbar nav a { padding-inline: 0.65rem; font-size: 0.95rem; }
+.topbar nav a.official-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0.08rem 0;
+  padding: 0.48rem 0.8rem;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+}
+.topbar nav a.official-link svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.topbar nav a.official-link .external-arrow {
+  width: 15px;
+  height: 15px;
+  opacity: 0.72;
+}
+.topbar nav a.official-link:hover {
+  border-color: #9dd0af;
+  background: var(--mint);
+  color: var(--emerald);
+}
 /* mentors have many tabs: give them their own row on narrower screens */
 @media (max-width: 1250px) { .topbar nav:not(:empty) { order: 3; flex-basis: 100%; } .topbar .who { margin-left: auto; } }
 .topbar nav a.active { background: var(--brand-gradient); color: var(--white); }
@@ -118,6 +150,100 @@ textarea { resize: vertical; }
 input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible, summary:focus-visible {
   outline: 3px solid var(--emerald);
   outline-offset: 3px;
+}
+.custom-select {
+  position: relative;
+}
+.custom-select-native {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+.custom-select-trigger {
+  width: 100%;
+  min-height: 43px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border: 1px solid #6f9080;
+  border-radius: 10px;
+  background: var(--white);
+  color: var(--forest);
+  font-weight: 400;
+  text-align: left;
+  padding: 0.5rem 0.7rem;
+}
+.custom-select-trigger.placeholder {
+  color: var(--muted);
+}
+.custom-select-trigger svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 160ms ease;
+}
+.custom-select-trigger.open svg {
+  transform: rotate(180deg);
+}
+.custom-select-options {
+  position: absolute;
+  z-index: 30;
+  width: 100%;
+  max-height: 280px;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0.35rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+  box-shadow: 0 12px 30px rgb(15 61 46 / 18%);
+}
+.custom-select-options li {
+  margin: 0;
+}
+.custom-select-options button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--forest);
+  font-weight: 400;
+  text-align: left;
+  padding: 0.65rem 0.75rem;
+  box-shadow: none;
+}
+.custom-select-options button.selected {
+  background: var(--mint);
+  color: var(--emerald);
+  font-weight: 600;
+}
+.custom-select-options button svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.custom-select-backdrop {
+  display: none;
 }
 fieldset { border: 1px solid var(--line); border-radius: 10px; display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; }
 .check { flex-direction: row; align-items: center; font-weight: 400; }
@@ -359,9 +485,37 @@ button:not(:disabled):hover, a.button:hover { box-shadow: 0 4px 12px rgb(15 61 4
   .topbar { gap: 0.5rem; padding: 0.5rem 0.9rem; }
   .brand { height: 40px; }
   .topbar nav:empty { display: none; }
+  .topbar nav:not(:empty) { justify-content: center; }
+  .topbar nav a.official-link { width: 100%; justify-content: center; padding-block: 0.42rem; }
   .topbar .who { margin-left: auto; flex-wrap: nowrap; gap: 0.35rem; }
   .who a { padding-inline: 0.55rem; white-space: nowrap; }
   .who button, .who a.button { padding-inline: 0.9rem; white-space: nowrap; }
+  .custom-select-backdrop {
+    display: block;
+    position: fixed;
+    z-index: 29;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    background: rgb(15 61 46 / 28%);
+  }
+  .custom-select-options {
+    position: fixed;
+    z-index: 30;
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+    width: auto;
+    max-height: 65vh;
+    margin: 0;
+    padding: 0.5rem;
+    border-radius: 16px;
+  }
+  .custom-select-options button {
+    min-height: 48px;
+  }
   /* wide tables scroll sideways instead of breaking names apart */
   td a { white-space: nowrap; }
   main { padding: 1.1rem 0.9rem; }

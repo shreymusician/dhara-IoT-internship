@@ -59,7 +59,24 @@ export default function Landing() {
     <div className="landing">
       <header className="topbar">
         <img src="/logo.png" alt="DHARA" className="brand" />
-        <nav />
+        <nav aria-label="Main navigation">
+          <a
+            href="https://www.dharaforindia.com/"
+            className="official-link"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Visit the official DHARA website (opens in a new tab)"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 21c4.97 0 9-4.03 9-9s-4.03-9-9-9-9 4.03-9 9 4.03 9 9 9Z" />
+              <path d="M3 12h18M12 3c2.25 2.45 3.5 5.45 3.5 9S14.25 18.55 12 21c-2.25-2.45-3.5-5.45-3.5-9S9.75 5.45 12 3Z" />
+            </svg>
+            <span>Official DHARA</span>
+            <svg className="external-arrow" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M14 5h5v5M19 5l-8 8M19 10v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h7" />
+            </svg>
+          </a>
+        </nav>
         <div className="who">
           <Link to="/login">Log in</Link>
           <Link to="/signup" className="button">
