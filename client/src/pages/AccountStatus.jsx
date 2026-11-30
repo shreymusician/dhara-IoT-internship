@@ -117,10 +117,6 @@ function StatusPage({ quiz, quizError, onQuiz, onCheck }) {
           <p>{info.text}</p>
         </div>
 
-        {/* The quiz comes first, so nobody has to scroll to find it. */}
-        {waiting && quizError && <p className="error">{quizError}</p>}
-        {waiting && quiz?.sent && <QuizIntro quiz={quiz} onState={onQuiz} />}
-
         {waiting && (
           <ol className="journey">
             {STEPS.map((label, i) => {
@@ -133,6 +129,9 @@ function StatusPage({ quiz, quizError, onQuiz, onCheck }) {
             })}
           </ol>
         )}
+
+        {waiting && quizError && <p className="error">{quizError}</p>}
+        {waiting && quiz?.sent && <QuizIntro quiz={quiz} onState={onQuiz} />}
 
         <div className="status-actions">
           {waiting && (
