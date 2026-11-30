@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import Avatar from '../components/Avatar.jsx';
+import './AccountStatus.css';
 
 const STATUS = {
   pending: {
@@ -60,21 +61,32 @@ export default function AccountStatus() {
     };
   }, [check]);
 
+  const waiting = user.status === 'pending';
+  const appliedOn = new Date(user.createdAt).toLocaleDateString('en-IN', { dateStyle: 'medium' });
+
   return (
     <div className="center">
-      <main className="card form auth">
+      <main className="status-card">
         <img className="status-logo" src="/logo.png" alt="DHARA" />
-        <div className="status-person">
-          <Avatar person={user} large />
-          <strong>{user.name}</strong>
-          <span className="muted small">{user.email}</span>
+
+        <div className="status-profile">
+          <Avatar person={user} />
+          <div className="status-who">
+            <strong>{user.name}</strong>
+            <span>{user.email}</span>
+            <span>Applied on {appliedOn}</span>
+          </div>
         </div>
-        <span className={`badge ${info.badge} status-badge`} role="status">
-          {info.label}
-        </span>
-        <h1>{info.title}</h1>
-        <p>{info.text}</p>
-        {user.status === 'pending' && (
+
+        <div className="status-summary">
+          <span className={`badge ${info.badge}`} role="status">
+            {info.label}
+          </span>
+          <h1>{info.title}</h1>
+          <p>{info.text}</p>
+        </div>
+
+        {waiting && (
           <ol className="journey">
             {STEPS.map(([state, label]) => (
               <li className={state} key={label} aria-current={state === 'current' ? 'step' : undefined}>
@@ -83,18 +95,18 @@ export default function AccountStatus() {
             ))}
           </ol>
         )}
-        <p className="muted small">Applied on {new Date(user.createdAt).toLocaleDateString('en-IN', { dateStyle: 'medium' })}</p>
-        {user.status === 'pending' && (
-          <>
+
+        <div className="status-actions">
+          {waiting && (
             <button type="button" onClick={check}>
               Check status now
             </button>
-            {checked && <p className="muted small">{checked}</p>}
-          </>
-        )}
-        <button type="button" className="ghost" onClick={logout}>
-          Log out
-        </button>
+          )}
+          <button type="button" className="ghost" onClick={logout}>
+            Log out
+          </button>
+          {waiting && checked && <p className="status-note">{checked}</p>}
+        </div>
       </main>
     </div>
   );
