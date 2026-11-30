@@ -2,11 +2,14 @@
 import { Router } from 'express';
 import { requireLogin, requireRole } from '../middleware/auth.js';
 import { Assignment } from '../models/Assignment.js';
+import { Session } from '../models/Session.js';
+import { attendanceOf } from '../utils/attendance.js';
+import { toCsv } from '../utils/csv.js';
 import { Submission } from '../models/Submission.js';
 import { User } from '../models/User.js';
 import * as check from '../utils/http.js';
 import { hashPassword, temporaryPassword } from '../utils/passwords.js';
-import { indexSubmissions, internProgress, pairKey, statusOf } from '../utils/progress.js';
+import { indexSubmissions, internProgress, pairKey, statusOf, today } from '../utils/progress.js';
 
 export const internRoutes = Router();
 internRoutes.use(requireLogin, requireRole('admin'));
@@ -52,6 +55,31 @@ internRoutes.post('/', async (req, res) => {
   res.status(201).json({ intern: intern.toPublic(), tempPassword });
 });
 
+// Progress and attendance of every intern as a spreadsheet file.
+internRoutes.get('/export.csv', async (req, res) => {
+  const [interns, assignments, submissions, sessions] = await Promise.all([
+    User.find({ role: 'intern', pending: { $ne: true } }).sort({ name: 1 }),
+    Assignment.find().lean(),
+    Submission.find().lean(),
+    Session.find().lean(),
+  ]);
+  const index = indexSubmissions(submissions);
+  const header = [
+    'Name', 'Email', 'College', 'Batch', 'Account', 'Assigned', 'Approved', 'Waiting for review',
+    'Needs changes', 'Not started', 'Overdue', 'Progress %', 'Sessions marked', 'Sessions attended', 'Attendance %',
+  ];
+  const rows = interns.map((i) => {
+    const p = internProgress(i.id, assignments, index);
+    const a = attendanceOf(i.id, sessions);
+    return [
+      i.name, i.email, i.college, i.batch, i.active ? 'Active' : 'Deactivated', p.total, p.approved, p.submitted,
+      p.needs_changes, p.pending, p.overdue, p.percent, a.marked, a.present + a.late, a.percent ?? '',
+    ];
+  });
+  res.attachment(`dhara-intern-progress-${today()}.csv`);
+  res.type('text/csv; charset=utf-8').send(toCsv([header, ...rows]));
+});
+
 // People who signed up and are waiting for a decision, oldest first.
 internRoutes.get('/requests', async (req, res) => {
   const waiting = await User.find({ role: 'intern', pending: true }).sort({ createdAt: 1 });
@@ -84,8 +112,10 @@ internRoutes.get('/:id', async (req, res) => {
   const assignments = await Assignment.find({ assignedTo: intern._id }).sort({ createdAt: -1 }).lean();
   const submissions = await Submission.find({ intern: intern._id }).lean();
   const index = indexSubmissions(submissions);
+  const sessions = await Session.find({ 'records.intern': intern._id }).lean();
   res.json({
     intern: intern.toPublic(),
+    attendance: attendanceOf(intern.id, sessions),
     progress: internProgress(intern.id, assignments, index),
     work: assignments.map((a) => {
       const submission = index.get(pairKey(a._id, intern.id));

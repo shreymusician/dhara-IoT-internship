@@ -5,7 +5,10 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import helmet from 'helmet';
 import { config } from './config.js';
+import { announcementRoutes } from './routes/announcements.js';
 import { assignmentRoutes } from './routes/assignments.js';
+import { attendanceRoutes } from './routes/attendance.js';
+import { resourceRoutes } from './routes/resources.js';
 import { authRoutes } from './routes/auth.js';
 import { dashboardRoutes } from './routes/dashboard.js';
 import { internRoutes } from './routes/interns.js';
@@ -35,6 +38,9 @@ export function createApp() {
   app.use('/api/assignments', assignmentRoutes);
   app.use('/api/submissions', submissionRoutes);
   app.use('/api/dashboard', dashboardRoutes);
+  app.use('/api/announcements', announcementRoutes);
+  app.use('/api/resources', resourceRoutes);
+  app.use('/api/attendance', attendanceRoutes);
   app.use('/api', () => {
     throw new HttpError(404, 'Not found.');
   });

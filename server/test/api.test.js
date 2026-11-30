@@ -202,6 +202,75 @@ test('rejecting a request deletes it', async () => {
   assert.equal(await User.countDocuments({ email: details.email }), 0);
 });
 
+// An approved, logged-in demo intern for the tests below.
+async function demoIntern() {
+  const session = client();
+  const { body } = await session('POST', '/auth/login', {
+    email: DEMO.interns[1].email,
+    password: DEMO.internPassword,
+  });
+  return { session, id: body.user.id };
+}
+
+test('announcements and resources: mentors write, interns read', async () => {
+  const { session } = await demoIntern();
+  const note = { title: 'Kit day', message: 'Bring your ESP32.' };
+  const link = { title: 'Simulator', topic: 'Circuit Design', link: 'https://example.com/sim' };
+  for (const [url, body] of [['/announcements', note], ['/resources', link]]) {
+    assert.equal((await client()('GET', url)).status, 401);
+    assert.equal((await session('POST', url, body)).status, 403);
+    assert.equal((await admin('POST', url, body)).status, 201);
+  }
+  assert.equal((await admin('POST', '/resources', { ...link, link: 'javascript:alert(1)' })).status, 400);
+  assert.equal((await admin('POST', '/resources', { ...link, link: '' })).status, 400);
+  const { announcements } = (await session('GET', '/announcements')).body;
+  assert.equal(announcements[0].title, 'Kit day');
+  assert.equal((await session('DELETE', `/announcements/${announcements[0]._id}`)).status, 403);
+  assert.equal((await admin('DELETE', `/announcements/${announcements[0]._id}`)).status, 200);
+});
+
+test('attendance is recorded, edited and private', async () => {
+  const { session, id } = await demoIntern();
+  const other = await User.findOne({ email: DEMO.interns[2].email });
+  const day = { title: 'Session one', date: '2030-01-01', records: { [id]: 'present', [other.id]: 'absent' } };
+  assert.equal((await session('POST', '/attendance', day)).status, 403);
+  assert.equal((await admin('POST', '/attendance', { ...day, records: {} })).status, 400);
+  assert.equal((await admin('POST', '/attendance', { ...day, records: { [id]: 'maybe' } })).status, 400);
+  assert.equal((await admin('POST', '/attendance', { ...day, date: '' })).status, 400);
+  const created = await admin('POST', '/attendance', day);
+  assert.equal(created.status, 201);
+
+  let mine = (await session('GET', '/attendance')).body;
+  assert.equal(mine.summary.percent, 100);
+  // No one else's record is included.
+  assert.equal(JSON.stringify(mine).includes(other.id), false);
+
+  const url = `/attendance/${created.body.session._id}`;
+  assert.equal((await admin('PUT', url, { ...day, records: { [id]: 'absent' } })).status, 200);
+  mine = (await session('GET', '/attendance')).body;
+  assert.equal(mine.summary.percent, 0);
+  assert.equal((await admin('GET', `/interns/${id}`)).body.attendance.absent, 1);
+});
+
+test('spreadsheet export is admin only and blocks formulas', async () => {
+  const { session } = await demoIntern();
+  assert.equal((await session('GET', '/interns/export.csv')).status, 403);
+  await admin('POST', '/interns', { name: '=HYPERLINK("x")', email: 'formula@dhara.test' });
+  const login = await fetch(`${base}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(DEMO.admin),
+  });
+  const res = await fetch(`${base}/interns/export.csv`, {
+    headers: { Cookie: login.headers.get('set-cookie').split(';')[0] },
+  });
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-disposition'), /attachment; filename="?dhara-intern-progress-/);
+  const file = await res.text();
+  assert.ok(file.includes(`"'=HYPERLINK(""x"")"`));
+  assert.ok(file.includes(DEMO.interns[0].email));
+});
+
 test('deleting an assignment removes its submissions', async () => {
   assert.equal((await admin('DELETE', `/assignments/${assignmentId}`)).status, 200);
   assert.equal(await Submission.countDocuments({ assignment: assignmentId }), 0);
