@@ -26,8 +26,8 @@ A public **landing page** leads visitors to **Apply Now** (sign up) or **Log in*
 Topics: IoT Fundamentals, ESP32 Programming, Sensors and Actuators, Circuit Design,
 Embedded C and Firmware, Wireless Communication, Dashboards.
 
-**Built with:** React, Vite, React Router and [Motion](https://motion.dev) (menu highlight) on the
-frontend; Node.js, Express and Mongoose on the backend; MongoDB for data.
+**Built with:** React, Vite and React Router on the frontend (small CSS animations on decorations
+only); Node.js, Express and Mongoose on the backend; MongoDB for data.
 
 ### How interns join
 

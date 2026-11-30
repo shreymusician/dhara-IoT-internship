@@ -1,5 +1,4 @@
 // The top bar that stays on every page after login.
-import { motion } from 'motion/react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import Avatar from './Avatar.jsx';
@@ -31,13 +30,7 @@ export default function Layout() {
         <nav>
           {links.map(([to, label]) => (
             <NavLink key={to} to={to} end={to === '/'}>
-              {({ isActive }) => (
-                <>
-                  {/* The dark pill slides to whichever tab is active */}
-                  {isActive && <motion.span layoutId="nav-pill" className="pill" />}
-                  <span>{label}</span>
-                </>
-              )}
+              {label}
             </NavLink>
           ))}
         </nav>
