@@ -32,11 +32,23 @@ only); Node.js, Express and Mongoose on the backend; MongoDB for data.
 ### How interns join
 
 1. **Sign up (the normal way):** landing page → **Apply Now** → fill the form. The account is
-   *waiting*. The mentor opens **Interns → Join requests** and approves it (or rejects it, which
-   deletes it). Then the intern logs in.
+   *waiting*. The mentor opens **Interns → Join requests** and approves or rejects it. The
+   applicant can log in meanwhile to follow the status.
 2. **Added by the mentor:** **Interns → Add intern** gives a temporary password to share privately.
 
 Email addresses are **not verified** yet, so approve only people you recognise.
+
+### Account status
+
+Applicants can log in at any time. Until they are approved they see only a status page, which
+updates by itself.
+
+| Status | What they see | Access |
+|---|---|---|
+| Waiting for approval | "Your application is under review" | Status page only |
+| Not approved | "Your application was not approved" (their details and photo are deleted) | Status page only; may apply again |
+| Deactivated | "Your account is deactivated" | Status page only |
+| Approved | Their dashboard | Full intern access |
 
 ### What the sign-up form collects
 
@@ -182,7 +194,7 @@ dhara_iot_project/
 | `GET /api/photos/:id` | admin, or the person | profile picture |
 | `POST /api/auth/login`, `/logout`, `/password` | everyone | session and password |
 | `GET /api/interns/requests` | admin | waiting sign-ups |
-| `POST /api/interns/requests/:id/approve`, `DELETE /api/interns/requests/:id` | admin | approve, reject |
+| `POST /api/interns/requests/:id/approve`, `/reject` | admin | approve, reject |
 | `GET /api/auth/me` | logged in | who am I |
 | `GET, POST /api/interns` | admin | list, add |
 | `GET, PATCH /api/interns/:id` | admin | view, edit, deactivate |
@@ -204,7 +216,7 @@ dhara_iot_project/
 - The login lives in an `httpOnly`, `SameSite=Strict` cookie and lasts 8 hours.
 - The **backend** checks roles on every request; hiding a button is never the only protection.
 - 10 wrong logins from one address pause logins for 15 minutes.
-- Nobody gets in without mentor approval. Sign-ups cannot choose a role, are limited to 40 per hour
+- Nobody gets into the internship pages without mentor approval; the server checks this on every request. Sign-ups cannot choose a role, are limited to 40 per hour
   per address and 200 waiting at once, and the form does not reveal which emails are registered.
 - Inputs are checked, and only `http`/`https` links are accepted.
 - `.env` (your secrets) is listed in `.gitignore`.

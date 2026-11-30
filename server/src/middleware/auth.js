@@ -30,16 +30,16 @@ export async function requireLogin(req, res, next) {
     throw new HttpError(401, 'Please log in.');
   }
   const user = await User.findById(payload.sub);
-  if (!user || !user.active || user.pending || user.tokenVersion !== payload.v) {
-    throw new HttpError(401, 'Please log in.');
-  }
+  if (!user || user.tokenVersion !== payload.v) throw new HttpError(401, 'Please log in.');
   req.user = user;
   next();
 }
 
 // Use after requireLogin, e.g. requireRole('admin').
-// It also blocks accounts that still have a temporary password.
+// Applicants may log in to check their status, but this keeps them (and anyone
+// deactivated or with a temporary password) away from the internship itself.
 export const requireRole = (...roles) => (req, res, next) => {
+  if (req.user.status() !== 'approved') throw new HttpError(403, 'Your account does not have access yet.');
   if (req.user.mustChangePassword) throw new HttpError(403, 'Please change your temporary password first.');
   if (!roles.includes(req.user.role)) throw new HttpError(403, 'You do not have permission to do that.');
   next();

@@ -27,9 +27,8 @@ authRoutes.post('/login', loginLimiter, async (req, res) => {
   const plain = check.text(req.body?.password, 'Password', { max: 200 }) && req.body.password;
   const user = await User.findOne({ email }).select('+passwordHash');
   const ok = await checkPassword(plain, user?.passwordHash ?? dummyHash);
-  if (!user || !ok || !user.active) throw new check.HttpError(401, 'Wrong email or password.');
-  // Only someone who knows the password learns that the account is still waiting.
-  if (user.pending) throw new check.HttpError(403, 'Your account is waiting for mentor approval.');
+  // Applicants can log in too: the app then shows them the status of their account.
+  if (!user || !ok) throw new check.HttpError(401, 'Wrong email or password.');
   startSession(res, user);
   res.json({ user: user.toPublic() });
 });
@@ -49,11 +48,13 @@ const MAX_WAITING = 200;
 authRoutes.post('/signup', signupLimiter, async (req, res) => {
   const details = readSignup(req.body);
   const passwordHash = await hashPassword(check.password(req.body?.password));
-  if ((await User.countDocuments({ pending: true })) >= MAX_WAITING) {
+  if ((await User.countDocuments({ pending: true, rejected: { $ne: true } })) >= MAX_WAITING) {
     throw new check.HttpError(503, 'Sign-ups are paused for now. Please contact your mentor.');
   }
   // The answer is the same whether or not the email is already registered,
   // so strangers cannot use this form to find out who is in the internship.
+  // Someone whose earlier application was declined may apply again.
+  await User.deleteOne({ email: details.email, role: 'intern', rejected: true });
   if (!(await User.exists({ email: details.email }))) {
     try {
       await User.create({ ...details, role: 'intern', pending: true, passwordHash });

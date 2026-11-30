@@ -99,7 +99,7 @@ export default function Signup() {
   if (sent) {
     return (
       <AuthCard title="Request sent">
-        <p>Your mentor will review it. Once approved, log in with your email and password.</p>
+        <p>Your mentor will review it. Log in any time with your email and password to check your status.</p>
         <p className="muted small">If you already have an account with this email, simply log in.</p>
         <Link to="/login" className="button">
           Go to log in

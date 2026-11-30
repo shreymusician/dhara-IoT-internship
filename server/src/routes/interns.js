@@ -41,6 +41,7 @@ internRoutes.post('/', async (req, res) => {
     college: check.text(req.body?.college, 'College', optional),
     batch: check.text(req.body?.batch, 'Batch', optional),
   };
+  await User.deleteOne({ email: details.email, role: 'intern', rejected: true });
   if (await User.exists({ email: details.email })) {
     throw new check.HttpError(409, 'Someone with this email already exists.');
   }
@@ -83,13 +84,13 @@ internRoutes.get('/export.csv', async (req, res) => {
 
 // People who signed up and are waiting for a decision, oldest first.
 internRoutes.get('/requests', async (req, res) => {
-  const waiting = await User.find({ role: 'intern', pending: true }).sort({ createdAt: 1 });
+  const waiting = await User.find({ role: 'intern', pending: true, rejected: { $ne: true } }).sort({ createdAt: 1 });
   res.json({ requests: waiting.map((u) => u.toDetailed()) });
 });
 
 internRoutes.post('/requests/:id/approve', async (req, res) => {
   const intern = await User.findOneAndUpdate(
-    { _id: check.objectId(req.params.id, 'Request'), role: 'intern', pending: true },
+    { _id: check.objectId(req.params.id, 'Request'), role: 'intern', pending: true, rejected: { $ne: true } },
     { pending: false },
     { returnDocument: 'after' },
   );
@@ -97,14 +98,14 @@ internRoutes.post('/requests/:id/approve', async (req, res) => {
   res.json({ intern: intern.toPublic() });
 });
 
-// Rejecting deletes the request, so we do not keep details we do not need.
-internRoutes.delete('/requests/:id', async (req, res) => {
-  const removed = await User.findOneAndDelete({
-    _id: check.objectId(req.params.id, 'Request'),
-    role: 'intern',
-    pending: true,
-  });
-  if (!removed) throw new check.HttpError(404, 'Request not found.');
+// A rejected applicant keeps a login, so they can see the decision. Their personal
+// details and photo are deleted, because we no longer need them.
+internRoutes.post('/requests/:id/reject', async (req, res) => {
+  const rejected = await User.findOneAndUpdate(
+    { _id: check.objectId(req.params.id, 'Request'), role: 'intern', pending: true, rejected: { $ne: true } },
+    { rejected: true, hasPhoto: false, college: '', batch: '', $unset: { profile: 1, photo: 1 } },
+  );
+  if (!rejected) throw new check.HttpError(404, 'Request not found.');
   res.json({ ok: true });
 });
 

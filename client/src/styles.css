@@ -199,6 +199,18 @@ button.text-button, button.text-button:not(:disabled):hover { background: none; 
 .password-box button:hover { background: var(--mint); }
 .password-box svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
+/* account status screen for applicants */
+main.auth { min-height: 0; text-align: center; }
+.status-logo { width: min(300px, 100%); align-self: center; }
+.status-person { display: flex; flex-direction: column; align-items: center; overflow-wrap: anywhere; }
+.status-badge { align-self: center; font-size: 0.95rem; }
+.journey { list-style: none; margin: 0 auto; padding: 0; text-align: left; counter-reset: step; }
+.journey li { counter-increment: step; display: flex; align-items: center; gap: 0.7rem; padding: 0.3rem 0; color: var(--muted); }
+.journey li::before { content: counter(step); display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--mint); font-weight: 800; color: var(--forest); }
+.journey li.done::before { content: '✓'; background: var(--emerald); color: var(--white); }
+.journey li.current { color: var(--forest); font-weight: 600; }
+.journey li.current::before { background: var(--sun); }
+
 /* dashboard tiles that open a page; highlighted when something is waiting */
 .tile.link { text-decoration: none; color: inherit; }
 .tile.link:hover { border-color: var(--leaf); }

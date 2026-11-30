@@ -156,8 +156,11 @@ test('past due date shows as overdue', async () => {
 test('deactivating an intern logs them out', async () => {
   assert.equal((await admin('PATCH', `/interns/${internId}`, { active: false })).status, 200);
   assert.equal((await intern('GET', '/assignments')).status, 401);
-  const login = await client()('POST', '/auth/login', { email: 'test@dhara.test', password: newPassword });
-  assert.equal(login.status, 401);
+  // They can still log in, but only to see that the account is deactivated.
+  const again = client();
+  const login = await again('POST', '/auth/login', { email: 'test@dhara.test', password: newPassword });
+  assert.equal(login.body.user.status, 'deactivated');
+  assert.equal((await again('GET', '/assignments')).status, 403);
 });
 
 // A complete, made-up sign-up form.
@@ -261,7 +264,14 @@ test('sign up, wait for approval, then log in', async () => {
   assert.equal((await User.findOne({ email: details.email })).role, 'intern');
 
   const login = () => visitor('POST', '/auth/login', { email: details.email, password: newPassword });
-  assert.equal((await login()).status, 403);
+  // An applicant can log in and see the status, but nothing else.
+  const waiting = await login();
+  assert.equal(waiting.status, 200);
+  assert.equal(waiting.body.user.status, 'pending');
+  assert.equal((await visitor('GET', '/auth/me')).body.user.status, 'pending');
+  for (const url of ['/dashboard', '/assignments', '/announcements', '/resources', '/attendance', '/interns']) {
+    assert.equal((await visitor('GET', url)).status, 403, url);
+  }
 
   const { body } = await admin('GET', '/interns/requests');
   assert.equal(body.requests.length, 1);
@@ -276,10 +286,13 @@ test('sign up, wait for approval, then log in', async () => {
   assert.equal((await admin('GET', `/interns/${id}`)).status, 404);
   const early = { title: 't', topic: 'Dashboards', description: 'd', assignedTo: [id] };
   assert.equal((await admin('POST', '/assignments', early)).status, 400);
-  assert.equal((await visitor('POST', `/interns/requests/${id}/approve`)).status, 401);
+  // Applicants cannot approve themselves.
+  assert.equal((await visitor('POST', `/interns/requests/${id}/approve`)).status, 403);
+  assert.equal((await client()('POST', `/interns/requests/${id}/approve`)).status, 401);
 
   assert.equal((await admin('POST', `/interns/requests/${id}/approve`)).status, 200);
-  assert.equal((await login()).status, 200);
+  // The same login now has access, without logging in again.
+  assert.equal((await visitor('GET', '/auth/me')).body.user.status, 'approved');
   assert.equal((await visitor('GET', '/dashboard')).status, 200);
   // Photos: the person and mentors only. Personal details stay out of /me.
   assert.equal((await visitor('GET', '/auth/me')).body.user.profile, undefined);
@@ -296,16 +309,35 @@ test('sign up, wait for approval, then log in', async () => {
   });
   assert.equal(picture.headers.get('content-type'), 'image/jpeg');
   assert.equal((await picture.arrayBuffer()).byteLength, 4);
-  // An approved account cannot be removed through the "reject" button.
-  assert.equal((await admin('DELETE', `/interns/requests/${id}`)).status, 404);
+  // An approved account cannot be declined through the "reject" button.
+  assert.equal((await admin('POST', `/interns/requests/${id}/reject`)).status, 404);
 });
 
-test('rejecting a request deletes it', async () => {
-  const details = signupForm({ name: 'Nope', email: 'nope@dhara.test', education: { status: 'Not applicable' } });
+test('a rejected applicant sees the decision and may apply again', async () => {
+  const details = signupForm({ name: 'Nope', email: 'nope@dhara.test', photo: tinyPhoto });
   await client()('POST', '/auth/signup', details);
   const { body } = await admin('GET', '/interns/requests');
-  assert.equal((await admin('DELETE', `/interns/requests/${body.requests[0].id}`)).status, 200);
-  assert.equal(await User.countDocuments({ email: details.email }), 0);
+  const { id } = body.requests[0];
+  assert.equal((await admin('POST', `/interns/requests/${id}/reject`)).status, 200);
+
+  const saved = await User.findById(id).select('+photo');
+  assert.equal(saved.profile, undefined);
+  assert.equal(saved.photo, undefined);
+  assert.equal((await admin('GET', '/interns/requests')).body.requests.length, 0);
+  assert.equal((await admin('GET', '/dashboard')).body.requestCount, 0);
+  assert.equal((await admin('GET', `/interns/${id}`)).status, 404);
+  assert.equal((await admin('POST', `/interns/requests/${id}/approve`)).status, 404);
+
+  const applicant = client();
+  const login = await applicant('POST', '/auth/login', { email: details.email, password: newPassword });
+  assert.equal(login.body.user.status, 'rejected');
+  assert.equal((await applicant('GET', '/dashboard')).status, 403);
+
+  assert.equal((await client()('POST', '/auth/signup', details)).status, 202);
+  assert.equal((await admin('GET', '/interns/requests')).body.requests.length, 1);
+  assert.equal(await User.countDocuments({ email: details.email }), 1);
+  // Tidy up for the tests that follow.
+  await User.deleteOne({ email: details.email });
 });
 
 // An approved, logged-in demo intern for the tests below.

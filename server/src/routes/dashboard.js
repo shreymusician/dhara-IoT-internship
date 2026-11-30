@@ -41,7 +41,7 @@ dashboardRoutes.get('/', async (req, res) => {
   };
 
   if (!isIntern) {
-    body.requestCount = await User.countDocuments({ role: 'intern', pending: true });
+    body.requestCount = await User.countDocuments({ role: 'intern', pending: true, rejected: { $ne: true } });
     body.internCount = interns.length;
     body.assignmentCount = assignments.length;
     body.interns = interns.map((i) => ({

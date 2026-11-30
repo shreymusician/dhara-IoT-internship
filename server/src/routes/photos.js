@@ -1,11 +1,11 @@
 // Profile pictures: visible to mentors and to the person themselves.
 import { Router } from 'express';
-import { requireLogin, requireRole } from '../middleware/auth.js';
+import { requireLogin } from '../middleware/auth.js';
 import { User } from '../models/User.js';
 import * as check from '../utils/http.js';
 
 export const photoRoutes = Router();
-photoRoutes.use(requireLogin, requireRole('admin', 'intern'));
+photoRoutes.use(requireLogin);
 
 photoRoutes.get('/:id', async (req, res) => {
   const id = check.objectId(req.params.id, 'Photo');

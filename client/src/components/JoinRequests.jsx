@@ -17,9 +17,9 @@ export default function JoinRequests({ onApproved }) {
   }
 
   function reject(person) {
-    if (!window.confirm(`Reject ${person.name} (${person.email})? The request will be deleted.`)) return;
+    if (!window.confirm(`Reject ${person.name} (${person.email})? They will see that the application was not approved, and their details will be deleted.`)) return;
     action.run(async () => {
-      await api(`/interns/requests/${person.id}`, { method: 'DELETE' });
+      await api(`/interns/requests/${person.id}/reject`, { method: 'POST' });
       reload();
     });
   }

@@ -2,6 +2,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth.jsx';
 import Layout from './components/Layout.jsx';
+import AccountStatus from './pages/AccountStatus.jsx';
 import AdminAttendance from './pages/admin/Attendance.jsx';
 import AdminDashboard from './pages/admin/Dashboard.jsx';
 import Announcements from './pages/Announcements.jsx';
@@ -35,6 +36,8 @@ export default function App() {
       </Routes>
     );
   }
+  // Applicants and deactivated accounts only see their status.
+  if (user.status !== 'approved') return <AccountStatus />;
   if (user.mustChangePassword) return <ChangePassword forced />;
 
   // These checks only choose what to show. The backend enforces the real permissions.

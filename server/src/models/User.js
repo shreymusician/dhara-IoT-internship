@@ -48,6 +48,9 @@ const userSchema = new mongoose.Schema(
     active: { type: Boolean, default: true },
     // True for someone who signed up and is waiting for a mentor to approve them.
     pending: { type: Boolean, default: false },
+    // True when a mentor declined the application. Such accounts also stay "pending",
+    // so they never count as interns.
+    rejected: { type: Boolean, default: false },
     mustChangePassword: { type: Boolean, default: false },
     // Increasing this number logs the user out everywhere.
     tokenVersion: { type: Number, default: 0 },
@@ -55,10 +58,18 @@ const userSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+// One word that says what this account is allowed to do.
+userSchema.methods.status = function status() {
+  if (!this.active) return 'deactivated';
+  if (this.rejected) return 'rejected';
+  return this.pending ? 'pending' : 'approved';
+};
+
 // What we are happy to send to the browser.
 userSchema.methods.toPublic = function toPublic() {
   const { name, email, role, college, batch, active, mustChangePassword, hasPhoto, createdAt } = this;
-  return { id: this.id, name, email, role, college, batch, active, mustChangePassword, hasPhoto, createdAt };
+  const status = this.status();
+  return { id: this.id, name, email, role, college, batch, active, status, mustChangePassword, hasPhoto, createdAt };
 };
 
 // Personal details are added only where a mentor needs to see them.
