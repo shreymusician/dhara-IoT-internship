@@ -1,5 +1,7 @@
 // Mentor's list of people waiting to join.
 import { api, useApi } from '../api.js';
+import Avatar from './Avatar.jsx';
+import ProfileDetails from './ProfileDetails.jsx';
 import { ErrorText, useAction } from './ui.jsx';
 
 export default function JoinRequests({ onApproved }) {
@@ -33,11 +35,12 @@ export default function JoinRequests({ onApproved }) {
       <ul>
           {data.requests.map((person) => (
             <li key={person.id}>
-              <div>
-                <strong>{person.name}</strong>
-                <span className="muted">
-                  {[person.email, person.college, person.batch].filter(Boolean).join(' · ')}
-                </span>
+              <div className="name-cell">
+                <Avatar person={person} />
+                <div className="who-text">
+                  <strong>{person.name}</strong>
+                  <span className="muted">{[person.email, person.college].filter(Boolean).join(' · ')}</span>
+                </div>
               </div>
               <div className="actions">
                 <button onClick={() => approve(person)} disabled={action.busy}>
@@ -47,6 +50,10 @@ export default function JoinRequests({ onApproved }) {
                   Reject
                 </button>
               </div>
+              <details>
+                <summary>See sign-up details</summary>
+                <ProfileDetails profile={person.profile} />
+              </details>
             </li>
           ))}
       </ul>

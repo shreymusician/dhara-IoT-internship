@@ -38,6 +38,20 @@ frontend; Node.js, Express and Mongoose on the backend; MongoDB for data.
 
 Email addresses are **not verified** yet, so approve only people you recognise.
 
+### What the sign-up form collects
+
+| Required | Optional |
+|---|---|
+| Full name, email, phone number, date of birth | Profile image, gender |
+| City, state | Topics of interest |
+| Current education status and its main follow-ups | How you heard about the internship |
+| Password, consent | |
+
+Follow-ups: **School** (name, class, board), **Pre-University** (college, year, stream),
+**College** (institution, branch, semester), **Employed** (organisation, role, experience).
+To change a dropdown or question, edit [`server/src/signupOptions.js`](server/src/signupOptions.js).
+A brand-new field also needs adding in `models/User.js`, `utils/signup.js` and the form.
+
 ## 2. Run it on your computer
 
 You need [Node.js](https://nodejs.org) 22.9 or newer. All commands run inside `E:\dhara_iot_project`.
@@ -79,7 +93,7 @@ They exist only in the local practice database.
 | Command | What it does |
 |---|---|
 | `npm run dev:lan` | Like `npm run dev`, but other devices on the same network can open `http://<your-IP>:5173`. Traffic is not encrypted, so use trusted networks only |
-| `npm test` | Runs 15 automatic checks of the backend (uses a throw-away database) |
+| `npm test` | Runs 16 automatic checks of the backend (uses a throw-away database) |
 | `npm run reset-demo` | Clears the local practice data. Stop the app first |
 | `npm run build` | Builds the website for hosting |
 | `npm start` | Runs the backend, which also serves the built website on port 4000 |
@@ -147,7 +161,7 @@ dhara_iot_project/
 
 | Collection | Holds | Linked to |
 |---|---|---|
-| `users` | admins and interns | - |
+| `users` | admins and interns, with sign-up details and a small photo | - |
 | `assignments` | title, topic, instructions, optional due date | many interns |
 | `submissions` | answer, link, status, feedback, earlier attempts | one intern + one assignment |
 | `sessions` | name, date, who was present, late or absent | many interns |
@@ -162,7 +176,9 @@ dhara_iot_project/
 
 | Method and address | Who | Does |
 |---|---|---|
+| `GET /api/signup-options` | everyone | dropdown choices |
 | `POST /api/auth/signup` | everyone | ask to join |
+| `GET /api/photos/:id` | admin, or the person | profile picture |
 | `POST /api/auth/login`, `/logout`, `/password` | everyone | session and password |
 | `GET /api/interns/requests` | admin | waiting sign-ups |
 | `POST /api/interns/requests/:id/approve`, `DELETE /api/interns/requests/:id` | admin | approve, reject |
@@ -191,6 +207,12 @@ dhara_iot_project/
   per address and 200 waiting at once, and the form does not reveal which emails are registered.
 - Inputs are checked, and only `http`/`https` links are accepted.
 - `.env` (your secrets) is listed in `.gitignore`.
+- Phone number, date of birth and other personal details are shown only to mentors. Photos are
+  shrunk in the browser, which also removes hidden data such as location.
+
+**Privacy duties:** get DHARA's approval for the consent wording in `pages/Signup.jsx`, decide how
+parents' consent is checked for applicants under 18, and agree how long details are kept. The CSV
+export contains phone numbers, so store and share it carefully.
 
 ## 5. Use MongoDB Atlas (online database)
 

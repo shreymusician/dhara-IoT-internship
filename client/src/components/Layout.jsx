@@ -2,6 +2,7 @@
 import { motion } from 'motion/react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
+import Avatar from './Avatar.jsx';
 
 export default function Layout() {
   const { user, logout } = useAuth();
@@ -41,6 +42,7 @@ export default function Layout() {
           ))}
         </nav>
         <div className="who">
+          <Avatar person={user} />
           <span>
             {user.name} <small>({user.role === 'admin' ? 'Mentor' : 'Intern'})</small>
           </span>

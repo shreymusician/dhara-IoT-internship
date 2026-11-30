@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, useApi } from '../../api.js';
+import Avatar from '../../components/Avatar.jsx';
+import ProfileDetails from '../../components/ProfileDetails.jsx';
 import {
   ErrorText,
   Loading,
@@ -54,9 +56,14 @@ export default function InternDetail() {
   return (
     <>
       <Link to="/interns">← All interns</Link>
-      <h1>
+      <h1 className="name-cell">
+        <Avatar person={intern} large />
         {intern.name} {!intern.active && <span className="badge overdue">Deactivated</span>}
       </h1>
+      <section className="card">
+        <h2>Sign-up details</h2>
+        <ProfileDetails profile={intern.profile} />
+      </section>
       <section className="card">
         <h2>Progress</h2>
         <ProgressBar counts={progress} />
@@ -112,7 +119,7 @@ export default function InternDetail() {
         </div>
         <div className="row">
           <label>
-            College
+            Institution
             <input name="college" defaultValue={intern.college} maxLength={120} />
           </label>
           <label>

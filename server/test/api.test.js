@@ -158,16 +158,63 @@ test('deactivating an intern logs them out', async () => {
   assert.equal(login.status, 401);
 });
 
+// A complete, made-up sign-up form.
+const signupForm = (changes = {}) => ({
+  name: 'New Joiner',
+  email: 'joiner@dhara.test',
+  phone: '+91 00000 00000',
+  dateOfBirth: '2005-06-15',
+  city: 'Sample City',
+  state: 'Sample State',
+  education: { status: 'College', institution: 'Sample College A', branch: 'ECE', semester: '5' },
+  consent: true,
+  password: newPassword,
+  ...changes,
+});
+// The smallest thing that looks like a JPEG file.
+const tinyPhoto = `data:image/jpeg;base64,${Buffer.from([0xff, 0xd8, 0xff, 0xd9]).toString('base64')}`;
+
+test('sign-up form rejects missing or wrong answers', async () => {
+  const bad = [
+    { consent: false },
+    { consent: 'true' },
+    { phone: '123' },
+    { phone: 'call me maybe' },
+    { dateOfBirth: '' },
+    { dateOfBirth: '2099-01-01' },
+    { city: '' },
+    { state: '' },
+    { gender: 'Robot' },
+    { heardFrom: 'Radio' },
+    { interests: ['Cooking'] },
+    { education: { status: 'Wizard' } },
+    { education: { status: 'College', institution: 'X', branch: 'ECE' } },
+    { education: { status: 'School' } },
+    { photo: 'data:image/svg+xml;base64,PHN2Zz4=' },
+    { photo: `data:image/jpeg;base64,${Buffer.from('not a picture').toString('base64')}` },
+    { photo: `data:image/jpeg;base64,${Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(160 * 1024)]).toString('base64')}` },
+  ];
+  const visitor = client();
+  for (const change of bad) {
+    const res = await visitor('POST', '/auth/signup', signupForm(change));
+    assert.equal(res.status, 400, JSON.stringify(change).slice(0, 80));
+  }
+  assert.equal(await User.countDocuments({ email: 'joiner@dhara.test' }), 0);
+  assert.equal((await visitor('GET', '/signup-options')).status, 200);
+});
+
 test('sign up, wait for approval, then log in', async () => {
-  const details = {
-    name: 'New Joiner',
-    email: 'joiner@dhara.test',
-    college: 'Sample College A',
-    password: newPassword,
+  const details = signupForm({
+    photo: tinyPhoto,
+    interests: ['Dashboards'],
+    heardFrom: 'Other',
+    heardOther: 'A poster',
+    // Answers that do not belong to "College" are thrown away.
+    education: { status: 'College', institution: 'Sample College A', branch: 'ECE', semester: '5', role: 'x' },
     // A visitor must not be able to choose these.
     role: 'admin',
     pending: false,
-  };
+  });
   const visitor = client();
   assert.equal((await visitor('POST', '/auth/signup', { ...details, password: 'short' })).status, 400);
   assert.equal((await visitor('POST', '/auth/signup', details)).status, 202);
@@ -181,7 +228,14 @@ test('sign up, wait for approval, then log in', async () => {
 
   const { body } = await admin('GET', '/interns/requests');
   assert.equal(body.requests.length, 1);
-  const { id } = body.requests[0];
+  const { id, profile, hasPhoto, college } = body.requests[0];
+  assert.equal(profile.education.semester, '5');
+  assert.equal(profile.education.role, undefined);
+  assert.equal(profile.heardOther, 'A poster');
+  assert.ok(profile.consentAt);
+  assert.equal(hasPhoto, true);
+  assert.equal(college, 'Sample College A');
+  assert.equal(body.requests[0].photo, undefined);
   assert.equal((await admin('GET', `/interns/${id}`)).status, 404);
   const early = { title: 't', topic: 'Dashboards', description: 'd', assignedTo: [id] };
   assert.equal((await admin('POST', '/assignments', early)).status, 400);
@@ -190,12 +244,27 @@ test('sign up, wait for approval, then log in', async () => {
   assert.equal((await admin('POST', `/interns/requests/${id}/approve`)).status, 200);
   assert.equal((await login()).status, 200);
   assert.equal((await visitor('GET', '/dashboard')).status, 200);
+  // Photos: the person and mentors only. Personal details stay out of /me.
+  assert.equal((await visitor('GET', '/auth/me')).body.user.profile, undefined);
+  const stranger = await demoIntern();
+  assert.equal((await stranger.session('GET', `/photos/${id}`)).status, 404);
+  assert.equal((await client()('GET', `/photos/${id}`)).status, 401);
+  const cookie = await fetch(`${base}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: details.email, password: newPassword }),
+  });
+  const picture = await fetch(`${base}/photos/${id}`, {
+    headers: { Cookie: cookie.headers.get('set-cookie').split(';')[0] },
+  });
+  assert.equal(picture.headers.get('content-type'), 'image/jpeg');
+  assert.equal((await picture.arrayBuffer()).byteLength, 4);
   // An approved account cannot be removed through the "reject" button.
   assert.equal((await admin('DELETE', `/interns/requests/${id}`)).status, 404);
 });
 
 test('rejecting a request deletes it', async () => {
-  const details = { name: 'Nope', email: 'nope@dhara.test', college: 'X', password: newPassword };
+  const details = signupForm({ name: 'Nope', email: 'nope@dhara.test', education: { status: 'Not applicable' } });
   await client()('POST', '/auth/signup', details);
   const { body } = await admin('GET', '/interns/requests');
   assert.equal((await admin('DELETE', `/interns/requests/${body.requests[0].id}`)).status, 200);

@@ -8,7 +8,9 @@ import { config } from './config.js';
 import { announcementRoutes } from './routes/announcements.js';
 import { assignmentRoutes } from './routes/assignments.js';
 import { attendanceRoutes } from './routes/attendance.js';
+import { photoRoutes } from './routes/photos.js';
 import { resourceRoutes } from './routes/resources.js';
+import { signupOptions } from './signupOptions.js';
 import { authRoutes } from './routes/auth.js';
 import { dashboardRoutes } from './routes/dashboard.js';
 import { internRoutes } from './routes/interns.js';
@@ -28,12 +30,16 @@ export function createApp() {
       },
     }),
   );
+  // Sign-up may include a small photo, so only that address accepts more data.
+  app.use('/api/auth/signup', express.json({ limit: '300kb' }));
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
 
   app.get('/api/health', (req, res) => res.json({ ok: true }));
   app.get('/api/topics', (req, res) => res.json({ topics: TOPICS }));
+  app.get('/api/signup-options', (req, res) => res.json(signupOptions));
   app.use('/api/auth', authRoutes);
+  app.use('/api/photos', photoRoutes);
   app.use('/api/interns', internRoutes);
   app.use('/api/assignments', assignmentRoutes);
   app.use('/api/submissions', submissionRoutes);

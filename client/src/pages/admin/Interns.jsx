@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, useApi } from '../../api.js';
+import Avatar from '../../components/Avatar.jsx';
 import JoinRequests from '../../components/JoinRequests.jsx';
 import { ErrorText, Loading, ProgressBar, TempPassword, formValues, useAction } from '../../components/ui.jsx';
 
@@ -61,7 +62,7 @@ export default function Interns() {
           </div>
           <div className="row">
             <label>
-              College (optional)
+              Institution (optional)
               <input name="college" maxLength={120} />
             </label>
             <label>
@@ -80,7 +81,7 @@ export default function Interns() {
       )}
       <div className="filters">
         <label>
-          Search by name, email or college
+          Search by name, email or institution
           <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
         </label>
         <label>
@@ -99,7 +100,7 @@ export default function Interns() {
             <tr>
               <th>Name</th>
               <th>Email</th>
-              <th>College</th>
+              <th>Institution</th>
               <th>Batch</th>
               <th>Progress</th>
               <th>Account</th>
@@ -109,7 +110,10 @@ export default function Interns() {
             {shown.map((i) => (
               <tr key={i.id}>
                 <td>
-                  <Link to={`/interns/${i.id}`}>{i.name}</Link>
+                  <div className="name-cell">
+                    <Avatar person={i} />
+                    <Link to={`/interns/${i.id}`}>{i.name}</Link>
+                  </div>
                 </td>
                 <td>{i.email}</td>
                 <td>{i.college || '-'}</td>

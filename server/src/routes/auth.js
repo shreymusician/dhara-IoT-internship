@@ -5,6 +5,7 @@ import { endSession, requireLogin, startSession } from '../middleware/auth.js';
 import { User } from '../models/User.js';
 import * as check from '../utils/http.js';
 import { checkPassword, hashPassword } from '../utils/passwords.js';
+import { readSignup } from '../utils/signup.js';
 
 export const authRoutes = Router();
 
@@ -46,12 +47,7 @@ const MAX_WAITING = 200;
 
 // An intern asks to join. The account cannot be used until a mentor approves it.
 authRoutes.post('/signup', signupLimiter, async (req, res) => {
-  const details = {
-    name: check.text(req.body?.name, 'Name', { max: 100 }),
-    email: check.email(req.body?.email),
-    college: check.text(req.body?.college, 'College', { max: 120 }),
-    batch: check.text(req.body?.batch, 'Batch', { required: false, max: 120 }),
-  };
+  const details = readSignup(req.body);
   const passwordHash = await hashPassword(check.password(req.body?.password));
   if ((await User.countDocuments({ pending: true })) >= MAX_WAITING) {
     throw new check.HttpError(503, 'Sign-ups are paused for now. Please contact your mentor.');

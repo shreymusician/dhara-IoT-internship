@@ -65,14 +65,15 @@ internRoutes.get('/export.csv', async (req, res) => {
   ]);
   const index = indexSubmissions(submissions);
   const header = [
-    'Name', 'Email', 'College', 'Batch', 'Account', 'Assigned', 'Approved', 'Waiting for review',
+    'Name', 'Email', 'Phone', 'City', 'State', 'Education', 'Institution', 'Batch', 'Account', 'Assigned', 'Approved', 'Waiting for review',
     'Needs changes', 'Not started', 'Overdue', 'Progress %', 'Sessions marked', 'Sessions attended', 'Attendance %',
   ];
   const rows = interns.map((i) => {
     const p = internProgress(i.id, assignments, index);
     const a = attendanceOf(i.id, sessions);
     return [
-      i.name, i.email, i.college, i.batch, i.active ? 'Active' : 'Deactivated', p.total, p.approved, p.submitted,
+      i.name, i.email, i.profile?.phone, i.profile?.city, i.profile?.state, i.profile?.education?.status,
+      i.college, i.batch, i.active ? 'Active' : 'Deactivated', p.total, p.approved, p.submitted,
       p.needs_changes, p.pending, p.overdue, p.percent, a.marked, a.present + a.late, a.percent ?? '',
     ];
   });
@@ -83,7 +84,7 @@ internRoutes.get('/export.csv', async (req, res) => {
 // People who signed up and are waiting for a decision, oldest first.
 internRoutes.get('/requests', async (req, res) => {
   const waiting = await User.find({ role: 'intern', pending: true }).sort({ createdAt: 1 });
-  res.json({ requests: waiting.map((u) => u.toPublic()) });
+  res.json({ requests: waiting.map((u) => u.toDetailed()) });
 });
 
 internRoutes.post('/requests/:id/approve', async (req, res) => {
@@ -114,7 +115,7 @@ internRoutes.get('/:id', async (req, res) => {
   const index = indexSubmissions(submissions);
   const sessions = await Session.find({ 'records.intern': intern._id }).lean();
   res.json({
-    intern: intern.toPublic(),
+    intern: intern.toDetailed(),
     attendance: attendanceOf(intern.id, sessions),
     progress: internProgress(intern.id, assignments, index),
     work: assignments.map((a) => {
