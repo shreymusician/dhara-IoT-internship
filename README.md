@@ -42,7 +42,7 @@ Email addresses are **not verified** yet, so approve only people you recognise.
 
 | Required | Optional |
 |---|---|
-| Full name, email, phone number, date of birth | Profile image, gender |
+| Full name, email, phone number, gender (Male or Female), date of birth | Profile image |
 | City, state | Topics of interest |
 | Current education status and its main follow-ups | How you heard about the internship |
 | Password, consent | |

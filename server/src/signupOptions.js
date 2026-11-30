@@ -2,7 +2,7 @@
 // the server checks the answers against it, so you only edit questions here.
 import { TOPICS } from './topics.js';
 
-export const GENDERS = ['Female', 'Male', 'Other', 'Prefer not to say'];
+export const GENDERS = ['Male', 'Female'];
 
 export const HEARD_FROM = [
   'College or school',

@@ -143,7 +143,7 @@ export default function Signup() {
       <Input label="Email address" type="email" name="email" autoComplete="email" />
       <Input label="Phone number" type="tel" name="phone" autoComplete="tel" maxLength={20} />
       <div className="row">
-        <Select label="Gender" name="gender" options={genders} />
+        <Select label="Gender" name="gender" options={genders} required />
         <Input label="Date of birth" type="date" name="dateOfBirth" autoComplete="bday" max={today} />
       </div>
       <div className="row">

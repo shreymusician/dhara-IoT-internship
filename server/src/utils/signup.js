@@ -80,7 +80,7 @@ export function readSignup(body = {}) {
     photo: picture ?? undefined,
     profile: {
       phone: phone(body.phone),
-      gender: choice(body.gender, 'Gender', GENDERS, false),
+      gender: choice(body.gender, 'Gender', GENDERS, true),
       dateOfBirth: dateOfBirth(body.dateOfBirth),
       city: check.text(body.city, 'City', { max: 80 }),
       state: check.text(body.state, 'State', { max: 80 }),
