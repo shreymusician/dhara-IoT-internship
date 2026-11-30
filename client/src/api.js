@@ -1,5 +1,5 @@
 // Every conversation with the backend goes through this file.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { onChange } from './live.js';
 
 export async function api(url, { method = 'GET', body, keepalive } = {}) {
@@ -32,19 +32,31 @@ export function useApi(url, { live = true } = {}) {
   const [state, setState] = useState({ url, data: null, error: '' });
   const [version, setVersion] = useState(0);
 
+  // Requests are numbered. An answer is used unless a newer one is already shown, so
+  // a quick run of changes never keeps the screen waiting for the very last one.
+  const asked = useRef(0);
+  const shown = useRef(0);
+  const wanted = useRef(url);
+
   useEffect(() => {
-    let current = true; // ignore answers that arrive after we moved on
+    wanted.current = url;
+    const number = ++asked.current;
+    // Ignore answers for a page we have left, or older than what is on screen.
+    const useful = () => wanted.current === url && number > shown.current;
     api(url)
-      .then((data) => current && setState({ url, data, error: '' }))
+      .then((data) => {
+        if (!useful()) return;
+        shown.current = number;
+        setState({ url, data, error: '' });
+      })
       .catch((e) => {
+        if (!useful()) return;
+        shown.current = number;
         // If a refresh fails, keep showing what we already have, unless the
         // item was deleted or we are no longer allowed to see it.
         const gone = e.status === 403 || e.status === 404;
-        if (current) setState((old) => (!gone && old.url === url && old.data ? old : { url, data: null, error: e.message }));
+        setState((old) => (!gone && old.url === url && old.data ? old : { url, data: null, error: e.message }));
       });
-    return () => {
-      current = false;
-    };
   }, [url, version]);
 
   const reload = useCallback(() => setVersion((v) => v + 1), []);

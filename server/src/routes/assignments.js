@@ -66,8 +66,10 @@ async function findManageable(id, user) {
 
 assignmentRoutes.get('/', anyRole, async (req, res) => {
   const isIntern = req.user.role === 'intern';
-  const assignments = await Assignment.find(filterFor(req.user)).sort({ createdAt: -1 }).lean();
-  const submissions = await Submission.find(isIntern ? { intern: req.user._id } : {}).lean();
+  const [assignments, submissions] = await Promise.all([
+    Assignment.find(filterFor(req.user)).sort({ createdAt: -1 }).lean(),
+    Submission.find(isIntern ? { intern: req.user._id } : {}).select('assignment intern status').lean(),
+  ]);
   const index = indexSubmissions(submissions);
   res.json({
     assignments: assignments.map((a) => {
@@ -96,8 +98,11 @@ assignmentRoutes.get('/:id', anyRole, async (req, res) => {
     });
   }
 
-  const interns = await User.find({ _id: { $in: assignment.assignedTo } }).sort({ name: 1 });
-  const index = indexSubmissions(await Submission.find({ assignment: assignment._id }).lean());
+  const [interns, submissions] = await Promise.all([
+    User.find({ _id: { $in: assignment.assignedTo } }).sort({ name: 1 }),
+    Submission.find({ assignment: assignment._id }).select('assignment intern status').lean(),
+  ]);
+  const index = indexSubmissions(submissions);
   res.json({
     assignment: { ...summary(assignment), assignedTo: assignment.assignedTo.map(String) },
     canEdit: canManage(req.user, assignment),

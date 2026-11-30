@@ -110,14 +110,26 @@ export async function finish(attempt, endedBy, at = new Date()) {
   await QuizAttempt.updateOne({ _id: attempt._id, submittedAt: null }, { submittedAt: at, endedBy });
 }
 
-// A person's attempts in order. Any whose time has run out is submitted first.
-export async function attemptsOf(userId) {
-  const find = () => QuizAttempt.find({ user: userId }).sort({ number: 1 });
+// Attempts in order. Any whose time has run out is submitted first.
+async function current(filter) {
+  const find = () => QuizAttempt.find(filter).sort({ number: 1 });
   const attempts = await find();
   const expired = attempts.filter((a) => !a.submittedAt && Date.now() > a.deadline.getTime() + GRACE_MS);
   if (expired.length === 0) return attempts;
   await Promise.all(expired.map((a) => finish(a, 'time', a.deadline)));
   return find();
+}
+
+export const attemptsOf = (userId) => current({ user: userId });
+
+// The same for several people at once: a Map from user id to their attempts.
+export async function attemptsOfAll(userIds) {
+  const byUser = new Map();
+  for (const attempt of await current({ user: { $in: userIds } })) {
+    const id = String(attempt.user);
+    byUser.set(id, [...(byUser.get(id) ?? []), attempt]);
+  }
+  return byUser;
 }
 
 // The short version shown beside a join request.

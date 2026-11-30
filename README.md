@@ -210,6 +210,8 @@ personal data travels over the WebSocket.
 - If the connection drops, the page reconnects by itself and checks every 10 seconds meanwhile.
 - **My account** is not refreshed while you edit it.
 - If a work is resubmitted while being reviewed, the reviewer must confirm they have read it.
+- Speed mostly depends on the distance to the database. The server keeps connections open
+  in advance; for the fastest updates, host it in the same region as the Atlas cluster.
 - Changes typed straight into the database (for example in the Atlas website) are not announced.
   Pages pick those up within a minute.
 

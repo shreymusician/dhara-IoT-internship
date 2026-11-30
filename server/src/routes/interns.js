@@ -12,7 +12,7 @@ import { hashPassword, temporaryPassword } from '../utils/passwords.js';
 import { indexSubmissions, internProgress, pairKey, statusOf, today } from '../utils/progress.js';
 import { approvedInterns } from '../utils/scope.js';
 import { QuizAttempt } from '../models/QuizAttempt.js';
-import { attemptsOf, summaryOf } from '../utils/quiz.js';
+import { attemptsOfAll, summaryOf } from '../utils/quiz.js';
 
 export const internRoutes = Router();
 internRoutes.use(requireLogin, requireRole('admin', 'mentor'));
@@ -32,7 +32,7 @@ internRoutes.get('/', async (req, res) => {
   const [interns, assignments, submissions] = await Promise.all([
     User.find(approvedInterns).sort({ name: 1 }),
     Assignment.find().lean(),
-    Submission.find().lean(),
+    Submission.find().select('assignment intern status').lean(),
   ]);
   const index = indexSubmissions(submissions);
   res.json({
@@ -97,12 +97,12 @@ internRoutes.get('/export.csv', async (req, res) => {
 // All staff (Cohort Admin and mentors) can see, approve and reject them.
 internRoutes.get('/requests', async (req, res) => {
   const waiting = await User.find({ role: 'intern', pending: true, rejected: { $ne: true } }).sort({ createdAt: 1 });
-  const requests = await Promise.all(
-    waiting.map(async (u) => ({
-      ...u.toDetailed(),
-      quiz: { sentAt: u.quizSentAt ?? null, ...summaryOf(await attemptsOf(u._id)) },
-    })),
-  );
+  // One question to the database for everybody's attempts, not one per person.
+  const attempts = await attemptsOfAll(waiting.map((u) => u._id));
+  const requests = waiting.map((u) => ({
+    ...u.toDetailed(),
+    quiz: { sentAt: u.quizSentAt ?? null, ...summaryOf(attempts.get(u.id) ?? []) },
+  }));
   res.json({ requests });
 });
 
@@ -130,12 +130,15 @@ internRoutes.post('/requests/:id/reject', async (req, res) => {
 
 internRoutes.get('/:id', async (req, res) => {
   const intern = await findIntern(req.params.id);
-  const assignments = await Assignment.find({ assignedTo: intern._id }).sort({ createdAt: -1 }).lean();
-  const submissions = await Submission.find({ intern: intern._id }).lean();
+  const [assignments, submissions, sessions, quizAttempts] = await Promise.all([
+    Assignment.find({ assignedTo: intern._id }).sort({ createdAt: -1 }).lean(),
+    Submission.find({ intern: intern._id }).select('assignment intern status').lean(),
+    Session.find({ 'records.intern': intern._id }).lean(),
+    QuizAttempt.countDocuments({ user: intern._id }),
+  ]);
   const index = indexSubmissions(submissions);
-  const sessions = await Session.find({ 'records.intern': intern._id }).lean();
   res.json({
-    quizAttempts: await QuizAttempt.countDocuments({ user: intern._id }),
+    quizAttempts,
     intern: intern.toDetailed(),
     attendance: attendanceOf(intern.id, sessions),
     progress: internProgress(intern.id, assignments, index),

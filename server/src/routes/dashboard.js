@@ -22,12 +22,15 @@ function byTopic(pairs) {
 dashboardRoutes.get('/', async (req, res) => {
   const { role } = req.user;
   const isIntern = role === 'intern';
-  const interns = isIntern
-    ? [req.user]
-    : await User.find({ ...approvedInterns, active: true }).sort({ name: 1 });
+  // Asked at the same time: each trip to the database takes a moment.
+  const [interns, assignments, submissions, requestCount, mentorCount] = await Promise.all([
+    isIntern ? [req.user] : User.find({ ...approvedInterns, active: true }).sort({ name: 1 }),
+    Assignment.find(isIntern ? { assignedTo: req.user._id } : {}).lean(),
+    Submission.find(isIntern ? { intern: req.user._id } : {}).select('assignment intern status').lean(),
+    isIntern ? 0 : User.countDocuments({ role: 'intern', pending: true, rejected: { $ne: true } }),
+    role === 'admin' ? User.countDocuments({ role: 'mentor', active: true }) : 0,
+  ]);
   const activeIds = new Set(interns.map((i) => i.id));
-  const assignments = await Assignment.find(isIntern ? { assignedTo: req.user._id } : {}).lean();
-  const submissions = await Submission.find(isIntern ? { intern: req.user._id } : {}).lean();
   const index = indexSubmissions(submissions);
 
   const pairs = assignments.flatMap((a) =>
@@ -44,8 +47,8 @@ dashboardRoutes.get('/', async (req, res) => {
 
   if (isIntern) return res.json(body);
 
-  body.requestCount = await User.countDocuments({ role: 'intern', pending: true, rejected: { $ne: true } });
-  if (role === 'admin') body.mentorCount = await User.countDocuments({ role: 'mentor', active: true });
+  body.requestCount = requestCount;
+  if (role === 'admin') body.mentorCount = mentorCount;
   body.internCount = interns.length;
   body.assignmentCount = assignments.length;
   body.interns = interns.map((i) => ({

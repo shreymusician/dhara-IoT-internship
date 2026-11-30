@@ -33,8 +33,10 @@ function applicant(req, res, next) {
 
 // Everything the applicant's screen needs. Right answers and scores are never included.
 async function stateFor(user) {
-  const attempts = await attemptsOf(user._id);
-  const quiz = user.quizSentAt ? await Quiz.findOne({ key: 'main' }) : null;
+  const [attempts, quiz] = await Promise.all([
+    attemptsOf(user._id),
+    user.quizSentAt ? Quiz.findOne({ key: 'main' }) : null,
+  ]);
   const running = attempts.find((a) => !a.submittedAt);
   return {
     sent: Boolean(quiz),

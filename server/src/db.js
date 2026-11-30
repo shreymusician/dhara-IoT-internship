@@ -29,7 +29,13 @@ export async function connectDb() {
     localServer = await startLocalMongo(config.localDbDir);
     uri = localServer.getUri('dhara_iot');
   }
-  await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000 });
+  await mongoose.connect(uri, {
+    serverSelectionTimeoutMS: 10000,
+    // Opening a connection to a distant database takes about half a second, so a
+    // few are opened in advance and kept ready for bursts of live updates.
+    minPoolSize: 10,
+    maxConnecting: 5,
+  });
   return { isLocal };
 }
 

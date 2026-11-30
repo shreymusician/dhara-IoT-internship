@@ -8,7 +8,7 @@ import { sessionOf } from './middleware/auth.js';
 
 const PATH = '/api/live';
 const HEARTBEAT_MS = 30000; // finds connections that silently died (phone asleep)
-const GATHER_MS = 50; // several changes at once become one message
+const GATHER_MS = 10; // several changes at once become one message
 const readCookies = cookieParser();
 const sockets = new Set();
 let waiting = null;
