@@ -126,7 +126,11 @@ export default function Interns() {
                 <td data-label="Progress">
                   <ProgressBar counts={i.progress} />
                 </td>
-                <td data-label="Account">{i.active ? 'Active' : 'Deactivated'}</td>
+                <td data-label="Account">
+                  <span className={`badge ${i.active ? 'approved' : 'overdue'}`}>
+                    {i.active ? 'Active' : 'Deactivated'}
+                  </span>
+                </td>
               </tr>
             ))}
           </tbody>

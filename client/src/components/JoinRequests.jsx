@@ -66,7 +66,7 @@ export default function JoinRequests({ onApproved }) {
                   <span className="muted">{[person.email, person.college].filter(Boolean).join(' · ')}</span>
                 </div>
               </div>
-              <div className="actions">
+              <div className={`actions request-actions${!person.quiz.sentAt ? ' has-send' : ''}`}>
                 {!person.quiz.sentAt && (
                   <button onClick={() => sendQuiz(person)} disabled={action.busy}>
                     Send Dhara Quiz
