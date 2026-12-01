@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useApi } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import { isCohortAdmin } from '../../roles.js';
+import Avatar from '../../components/Avatar.jsx';
 import { Loading, PageHead, ProgressBar, StatTile, TopicProgress } from '../../components/ui.jsx';
 
 export default function AdminDashboard() {
@@ -76,7 +77,10 @@ export default function AdminDashboard() {
                 {data.interns.map((i) => (
                   <tr key={i.id}>
                     <td>
-                      <Link to={`/interns/${i.id}`}>{i.name}</Link>
+                      <div className="name-cell">
+                        <Avatar person={i} />
+                        <Link to={`/interns/${i.id}`}>{i.name}</Link>
+                      </div>
                     </td>
                     <td data-label="Progress">
                       <ProgressBar counts={i.progress} />

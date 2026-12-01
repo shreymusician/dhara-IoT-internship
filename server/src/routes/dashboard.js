@@ -55,6 +55,9 @@ dashboardRoutes.get('/', async (req, res) => {
     id: i.id,
     name: i.name,
     batch: i.batch,
+    // Needed to show their picture.
+    hasPhoto: i.hasPhoto,
+    updatedAt: i.updatedAt,
     progress: internProgress(i.id, assignments, index),
   }));
   res.json(body);
