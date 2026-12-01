@@ -1,52 +1,81 @@
 // The top bar that stays on every page after login.
-// Wide screens show the menu as tabs; phones show a ☰ button that opens a left panel.
-import { useEffect, useRef } from 'react';
+// Wide screens show the menu as one row of tabs; smaller screens show a ☰ button
+// that opens a left panel with the same pages in groups.
+import { Fragment, useEffect, useRef } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useApi } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { ROLE_LABELS, isCohortAdmin, isStaff } from '../roles.js';
 import Avatar from './Avatar.jsx';
 import SideMenu from './SideMenu.jsx';
 import './menu.css';
 
+// Pages in the order they are normally used: people first, then work, then updates.
+// The third value names the number of things waiting on that page.
+function menuFor(user) {
+  if (!isStaff(user)) {
+    return [
+      ['', [['/', 'My work']]],
+      ['Updates', [['/attendance', 'Attendance'], ['/announcements', 'Announcements'], ['/resources', 'Resources']]],
+    ];
+  }
+  return [
+    ['', [['/', 'Dashboard']]],
+    [
+      'People',
+      [
+        // Only the Cohort Admin manages mentors.
+        ...(isCohortAdmin(user) ? [['/mentors', 'Mentors']] : []),
+        ['/interns', 'Interns', 'requests'],
+        ['/quiz', 'Dhara Quiz'],
+      ],
+    ],
+    [
+      'Work',
+      [
+        ['/assignments', 'Assignments'],
+        ['/submissions', 'Reviews', 'toReview'],
+        ['/attendance', 'Attendance'],
+      ],
+    ],
+    ['Updates', [['/announcements', 'Announcements'], ['/resources', 'Resources']]],
+  ];
+}
+
 export default function Layout() {
   const { user, logout } = useAuth();
   const { pathname } = useLocation();
   const menu = useRef(null);
+  // How much is waiting, shown beside the menu items (staff only).
+  const dashboard = useApi(isStaff(user) ? '/dashboard' : null);
+  const counts = {
+    requests: dashboard.data?.requestCount,
+    toReview: dashboard.data?.overall.submitted,
+  };
 
-  const links = isStaff(user)
-    ? [
-        ['/', 'Dashboard'],
-        // Only the Cohort Admin manages mentors.
-        ...(isCohortAdmin(user) ? [['/mentors', 'Mentors']] : []),
-        ['/interns', 'Interns'],
-        ['/quiz', 'Dhara Quiz'],
-        ['/assignments', 'Assignments'],
-        ['/submissions', 'Reviews'],
-        ['/attendance', 'Attendance'],
-        ['/resources', 'Resources'],
-        ['/announcements', 'Announcements'],
-      ]
-    : [
-        ['/', 'My work'],
-        ['/attendance', 'Attendance'],
-        ['/resources', 'Resources'],
-        ['/announcements', 'Announcements'],
-      ];
+  const groups = menuFor(user);
   // Everyone edits their own details and password here.
   const accountLink = ['/account', 'My account'];
 
   // Close the panel after moving to another page.
   useEffect(() => menu.current?.close(), [pathname]);
 
-  const navLinks = (list) =>
-    list.map(([to, label]) => (
-      <NavLink key={to} to={to} end={to === '/'} onClick={() => menu.current?.close()}>
-        {label}
-      </NavLink>
-    ));
+  const navLink = ([to, label, count]) => (
+    <NavLink key={to} to={to} end={to === '/'} onClick={() => menu.current?.close()}>
+      {label}
+      {counts[count] > 0 && (
+        <span className="count" title={`${counts[count]} waiting`}>
+          {counts[count]}
+        </span>
+      )}
+    </NavLink>
+  );
 
   return (
     <>
+      <a className="skip-link" href="#content">
+        Skip to content
+      </a>
       <header className="topbar app">
         <button
           type="button"
@@ -60,7 +89,7 @@ export default function Layout() {
           </svg>
         </button>
         <img src="/logo.png" alt="DHARA" className="brand" />
-        <nav>{navLinks(links)}</nav>
+        <nav aria-label="Main">{groups.flatMap(([, links]) => links).map(navLink)}</nav>
         <div className="who">
           <Link to="/account" className="avatar-link" aria-label="My account" title="My account">
             <Avatar person={user} />
@@ -68,16 +97,23 @@ export default function Layout() {
           <span className="who-name">
             {user.name} <small>({ROLE_LABELS[user.role]})</small>
           </span>
-          {navLinks([accountLink])}
+          {navLink(accountLink)}
           <button className="ghost" onClick={logout}>
             Log out
           </button>
         </div>
       </header>
       <SideMenu ref={menu} user={user} onLogout={logout}>
-        {navLinks([...links, accountLink])}
+        {groups.map(([title, links]) => (
+          <Fragment key={title}>
+            {title && <p className="side-group">{title}</p>}
+            {links.map(navLink)}
+          </Fragment>
+        ))}
+        <p className="side-group">You</p>
+        {navLink(accountLink)}
       </SideMenu>
-      <main>
+      <main id="content" tabIndex={-1}>
         <Outlet />
       </main>
       <footer>

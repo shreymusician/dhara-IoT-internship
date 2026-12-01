@@ -4,7 +4,7 @@ import { api, useApi } from '../../api.js';
 import Avatar from '../../components/Avatar.jsx';
 import InviteLinks from '../../components/InviteLinks.jsx';
 import ProfileDetails from '../../components/ProfileDetails.jsx';
-import { ErrorText, Loading, TempPassword, formValues, useAction } from '../../components/ui.jsx';
+import { ErrorText, Loading, TempPassword, formValues, useAction, PageHead } from '../../components/ui.jsx';
 
 export default function Mentors() {
   const { data, error, reload } = useApi('/mentors');
@@ -43,8 +43,7 @@ export default function Mentors() {
 
   return (
     <>
-      <h1>Mentors</h1>
-      <InviteLinks />
+      <PageHead title="Mentors" text="Your mentors are listed first. Invite a new one below the list." />
       {temp && <TempPassword info={temp} onClose={() => setTemp(null)} />}
       {editing && (
         <form className="card form" onSubmit={save} key={editing.id}>
@@ -70,7 +69,7 @@ export default function Mentors() {
       <ErrorText>{action.error}</ErrorText>
       <section className="card">
         {data.mentors.length === 0 ? (
-          <p className="muted">No mentors yet. Generate an invite link and send it to the person.</p>
+          <p className="muted">No mentors yet. Generate an invite link below and send it to the person.</p>
         ) : (
           <ul className="list">
             {data.mentors.map((m) => (
@@ -106,6 +105,7 @@ export default function Mentors() {
           </ul>
         )}
       </section>
+      <InviteLinks />
     </>
   );
 }

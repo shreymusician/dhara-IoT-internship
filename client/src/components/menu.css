@@ -1,7 +1,7 @@
 /* The ☰ button and left panel. Loaded by Layout.jsx so they always arrive together. */
 .menu-button, .side-menu { display: none; }
 
-@media (max-width: 900px) {
+@media (max-width: 1099px) {
   /* phone top bar: ☰, logo, and your photo on the right */
   .topbar.app { flex-wrap: nowrap; position: sticky; top: 0; z-index: 20; }
   .topbar.app > nav, .topbar.app .who > a:not(.avatar-link), .topbar.app .who > button { display: none; }
@@ -19,7 +19,8 @@
   .side-head span:not(.avatar) { font-size: 0.85rem; color: var(--muted); }
   .side-close { margin-left: auto; }
   .side-menu nav { display: flex; flex-direction: column; gap: 0.25rem; flex: 1; }
-  .side-menu nav a { padding: 0.7rem 0.9rem; border-radius: 12px; text-decoration: none; font-weight: 600; color: var(--forest); }
+  .side-group { margin: 0.6rem 0 0; padding: 0 0.9rem; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+  .side-menu nav a { display: flex; justify-content: space-between; align-items: center; padding: 0.7rem 0.9rem; border-radius: 12px; text-decoration: none; font-weight: 600; color: var(--forest); }
   .side-menu nav a.active { background: var(--brand-gradient); color: var(--white); }
 
   /* stop the page behind from scrolling while the panel is open */

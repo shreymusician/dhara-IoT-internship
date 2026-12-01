@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import { useApi } from '../../api.js';
-import { Loading, StatusBadge } from '../../components/ui.jsx';
+import { Loading, StatusBadge, PageHead } from '../../components/ui.jsx';
 
 const TABS = [
   ['submitted', 'To review'],
@@ -15,7 +15,7 @@ export default function Submissions() {
 
   return (
     <>
-      <h1>Reviews</h1>
+      <PageHead title="Reviews" text="Work waiting the longest is listed first." />
       <div className="tabs">
         {TABS.map(([value, label]) => (
           <button key={value} className={value === status ? '' : 'ghost'} onClick={() => setParams({ status: value })}>
@@ -30,7 +30,7 @@ export default function Submissions() {
           {data.submissions.length === 0 ? (
             <p className="muted">Nothing here right now.</p>
           ) : (
-            <table>
+            <table className="stack">
               <thead>
                 <tr>
                   <th>Intern</th>
@@ -44,13 +44,15 @@ export default function Submissions() {
                 {data.submissions.map((s) => (
                   <tr key={s._id}>
                     <td>{s.intern?.name}</td>
-                    <td>{s.assignment?.title}</td>
-                    <td>{new Date(s.submittedAt).toLocaleString('en-IN')}</td>
-                    <td>
+                    <td data-label="Assignment">{s.assignment?.title}</td>
+                    <td data-label="Submitted">{new Date(s.submittedAt).toLocaleString('en-IN')}</td>
+                    <td data-label="Status">
                       <StatusBadge status={s.status} />
                     </td>
-                    <td>
-                      <Link to={`/submissions/${s._id}`}>Open</Link>
+                    <td data-label="">
+                      <Link to={`/submissions/${s._id}`} className="button ghost">
+                        {status === 'submitted' ? 'Review' : 'Open'}
+                      </Link>
                     </td>
                   </tr>
                 ))}

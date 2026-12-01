@@ -4,7 +4,7 @@ import { api, useApi } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import Avatar from '../../components/Avatar.jsx';
 import JoinRequests from '../../components/JoinRequests.jsx';
-import { ErrorText, Loading, ProgressBar, TempPassword, formValues, useAction } from '../../components/ui.jsx';
+import { ErrorText, Loading, ProgressBar, TempPassword, formValues, useAction, PageHead } from '../../components/ui.jsx';
 import { isCohortAdmin } from '../../roles.js';
 
 export default function Interns() {
@@ -39,17 +39,13 @@ export default function Interns() {
 
   return (
     <>
-      <div className="page-head">
-        <h1>Interns</h1>
-        <div className="actions">
-          {/* A normal link: the browser downloads the file using your login */}
-          <a className="button ghost" href="/api/interns/export.csv" download>
-            Download spreadsheet (CSV)
-          </a>
-          {cohortAdmin && !adding && <button onClick={() => setAdding(true)}>+ Add intern</button>}
-        </div>
-      </div>
-      <JoinRequests onApproved={reload} />
+      <PageHead title="Interns" text="People asking to join come first, then everyone in the internship.">
+        {cohortAdmin && !adding && <button onClick={() => setAdding(true)}>+ Add intern</button>}
+        {/* A normal link: the browser downloads the file using your login */}
+        <a className="button ghost" href="/api/interns/export.csv" download>
+          Download spreadsheet (CSV)
+        </a>
+      </PageHead>
       {created && <TempPassword info={created} onClose={() => setCreated(null)} />}
       {adding && (
         <form className="card form" onSubmit={addIntern}>
@@ -82,6 +78,8 @@ export default function Interns() {
           </div>
         </form>
       )}
+      <JoinRequests onApproved={reload} />
+      <h2>Interns ({data.interns.length})</h2>
       <div className="filters">
         <label>
           Search by name, email or institution
@@ -98,7 +96,7 @@ export default function Interns() {
         </label>
       </div>
       <section className="card table-wrap">
-        <table>
+        <table className="stack">
           <thead>
             <tr>
               <th>Name</th>
@@ -118,13 +116,13 @@ export default function Interns() {
                     <Link to={`/interns/${i.id}`}>{i.name}</Link>
                   </div>
                 </td>
-                <td>{i.email}</td>
-                <td>{i.college || '-'}</td>
-                <td>{i.batch || '-'}</td>
-                <td>
+                <td data-label="Email">{i.email}</td>
+                <td data-label="Institution">{i.college || '-'}</td>
+                <td data-label="Batch">{i.batch || '-'}</td>
+                <td data-label="Progress">
                   <ProgressBar counts={i.progress} />
                 </td>
-                <td>{i.active ? 'Active' : 'Deactivated'}</td>
+                <td data-label="Account">{i.active ? 'Active' : 'Deactivated'}</td>
               </tr>
             ))}
           </tbody>

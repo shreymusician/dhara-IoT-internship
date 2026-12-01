@@ -1,5 +1,5 @@
 import { useApi } from '../../api.js';
-import { Loading, StatTile, dueText } from '../../components/ui.jsx';
+import { Loading, StatTile, dueText, PageHead } from '../../components/ui.jsx';
 
 const LABELS = { present: 'Present', late: 'Late', absent: 'Absent' };
 // Reuses the badge colours: green, yellow and red.
@@ -12,7 +12,7 @@ export default function Attendance() {
 
   return (
     <>
-      <h1>My attendance</h1>
+      <PageHead title="My attendance" text="Sessions your mentors have recorded." />
       {summary.marked === 0 ? (
         <p className="muted">No attendance has been recorded for you yet.</p>
       ) : (
@@ -24,7 +24,7 @@ export default function Attendance() {
             <StatTile label="Absent" value={summary.absent} />
           </div>
           <section className="card table-wrap">
-            <table>
+            <table className="stack">
               <thead>
                 <tr>
                   <th>Date</th>
@@ -36,8 +36,8 @@ export default function Attendance() {
                 {sessions.map((s) => (
                   <tr key={s._id}>
                     <td>{dueText(s.date)}</td>
-                    <td>{s.title}</td>
-                    <td>
+                    <td data-label="Session">{s.title}</td>
+                    <td data-label="Status">
                       <span className={`badge ${COLOURS[s.status]}`}>{LABELS[s.status]}</span>
                     </td>
                   </tr>

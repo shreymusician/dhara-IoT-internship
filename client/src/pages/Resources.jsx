@@ -1,7 +1,8 @@
 // Learning links, grouped by topic. Staff add them, everyone can open them.
+import { useState } from 'react';
 import { api, useApi } from '../api.js';
 import { useAuth } from '../auth.jsx';
-import { ErrorText, Loading, formValues, useAction } from '../components/ui.jsx';
+import { ErrorText, Loading, formValues, useAction, PageHead } from '../components/ui.jsx';
 import { isStaff } from '../roles.js';
 
 export default function Resources() {
@@ -9,6 +10,7 @@ export default function Resources() {
   const topics = useApi('/topics');
   const { data, error, reload } = useApi('/resources');
   const action = useAction();
+  const [adding, setAdding] = useState(false);
 
   function add(event) {
     event.preventDefault();
@@ -16,6 +18,7 @@ export default function Resources() {
     action.run(async () => {
       await api('/resources', { method: 'POST', body: formValues(form) });
       form.reset();
+      setAdding(false);
       reload();
     });
   }
@@ -36,8 +39,10 @@ export default function Resources() {
 
   return (
     <>
-      <h1>Learning resources</h1>
-      {canAdd && (
+      <PageHead title="Learning resources" text="Useful links, grouped by topic.">
+        {canAdd && !adding && <button onClick={() => setAdding(true)}>+ Add resource</button>}
+      </PageHead>
+      {adding && (
         <form className="card form" onSubmit={add}>
           <div className="row">
             <label>
@@ -66,6 +71,9 @@ export default function Resources() {
           </label>
           <div className="actions">
             <button disabled={action.busy}>Add resource</button>
+            <button type="button" className="ghost" onClick={() => setAdding(false)}>
+              Cancel
+            </button>
           </div>
         </form>
       )}

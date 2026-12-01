@@ -58,20 +58,11 @@ export default function InternDetail() {
 
   return (
     <>
-      <Link to="/interns">← All interns</Link>
+      <Link to="/interns" className="back">← All interns</Link>
       <h1 className="name-cell">
         <Avatar person={intern} large />
         {intern.name} {!intern.active && <span className="badge overdue">Deactivated</span>}
       </h1>
-      <section className="card">
-        <h2>Sign-up details</h2>
-        <ProfileDetails profile={intern.profile} />
-        {quizAttempts > 0 && (
-          <p>
-            <Link to={`/quiz/results/${intern.id}`}>See Dhara Quiz results</Link>
-          </p>
-        )}
-      </section>
       <section className="card">
         <h2>Progress</h2>
         <ProgressBar counts={progress} />
@@ -82,7 +73,7 @@ export default function InternDetail() {
             : `${attendance.percent}% (${attendance.present} present, ${attendance.late} late, ${attendance.absent} absent)`}
         </p>
         <div className="table-wrap">
-          <table>
+          <table className="stack">
             <thead>
               <tr>
                 <th>Assignment</th>
@@ -98,12 +89,12 @@ export default function InternDetail() {
                   <td>
                     <Link to={`/assignments/${w.assignmentId}`}>{w.title}</Link>
                   </td>
-                  <td>{w.topic}</td>
-                  <td>{dueText(w.dueDate)}</td>
-                  <td>
+                  <td data-label="Topic">{w.topic}</td>
+                  <td data-label="Due">{dueText(w.dueDate)}</td>
+                  <td data-label="Status">
                     <StatusBadge status={w.status} />
                   </td>
-                  <td>{w.submissionId && <Link to={`/submissions/${w.submissionId}`}>Open work</Link>}</td>
+                  <td data-label="">{w.submissionId && <Link to={`/submissions/${w.submissionId}`}>Open work</Link>}</td>
                 </tr>
               ))}
             </tbody>
@@ -112,6 +103,15 @@ export default function InternDetail() {
         {work.length === 0 && <p className="muted">Nothing assigned yet.</p>}
       </section>
 
+      <section className="card">
+        <h2>Sign-up details</h2>
+        <ProfileDetails profile={intern.profile} />
+        {quizAttempts > 0 && (
+          <p>
+            <Link to={`/quiz/results/${intern.id}`}>See Dhara Quiz results</Link>
+          </p>
+        )}
+      </section>
       {temp && <TempPassword info={temp} onClose={() => setTemp(null)} />}
       {/* Only the Cohort Admin changes an intern's details */}
       {cohortAdmin && (

@@ -17,8 +17,10 @@ export default function PersonalDetails({ role, profile, options }) {
         <Select label="Gender" name="gender" options={options.genders} defaultValue={saved.gender} required />
         <Input label="Date of birth" type="date" name="dateOfBirth" defaultValue={saved.dateOfBirth} max={today} />
       </div>
+      <h2 className="form-section">Where you live</h2>
       <PlaceFields initial={saved} />
 
+      <h2 className="form-section">{isIntern ? 'Education and interests' : 'Work and expertise'}</h2>
       {isIntern ? (
         <>
           <Select

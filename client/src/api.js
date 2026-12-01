@@ -40,6 +40,7 @@ export function useApi(url, { live = true } = {}) {
 
   useEffect(() => {
     wanted.current = url;
+    if (!url) return; // nothing to load for this person
     const number = ++asked.current;
     // Ignore answers for a page we have left, or older than what is on screen.
     const useful = () => wanted.current === url && number > shown.current;

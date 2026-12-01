@@ -75,6 +75,7 @@ export default function Signup() {
 
   return (
     <AuthCard title="Join the internship" onSubmit={submit} wide>
+      <h2 className="form-section">About you</h2>
       <PhotoPicker src={photo} onChange={setPhoto} onRemove={() => setPhoto('')} onBusy={setReadingPhoto} />
 
       <Input label="Full name" name="name" autoComplete="name" maxLength={100} />
@@ -84,7 +85,10 @@ export default function Signup() {
         <Select label="Gender" name="gender" options={genders} required />
         <Input label="Date of birth" type="date" name="dateOfBirth" autoComplete="bday" max={today} />
       </div>
+      <h2 className="form-section">Where you live</h2>
       <PlaceFields />
+
+      <h2 className="form-section">Education and interests</h2>
 
       <Select
         label="Current education status"
@@ -140,6 +144,7 @@ export default function Signup() {
       />
       {heardFrom === 'Other' && <Input label="Please tell us where" name="heardOther" optional maxLength={120} />}
 
+      <h2 className="form-section">Create your password</h2>
       <div className="row">
         <PasswordField label="Password (10+ characters)" name="password" autoComplete="new-password" minLength={10} />
         <PasswordField label="Repeat password" name="repeat" autoComplete="new-password" minLength={10} />

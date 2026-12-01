@@ -26,7 +26,7 @@ export default function InternAssignment() {
 
   return (
     <>
-      <Link to="/">← My work</Link>
+      <Link to="/" className="back">← My work</Link>
       <section className="card">
         <span className="topic">{assignment.topic}</span>
         <h1>{assignment.title}</h1>

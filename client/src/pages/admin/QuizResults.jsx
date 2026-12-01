@@ -126,7 +126,7 @@ export default function QuizResults() {
 
   return (
     <>
-      <Link to="/interns">← Interns</Link>
+      <Link to="/interns" className="back">← Interns</Link>
       <h1>Quiz results: {person.name}</h1>
       <p className="muted">
         {person.email}

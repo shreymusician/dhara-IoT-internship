@@ -35,7 +35,7 @@ export default function Review() {
 
   return (
     <>
-      <Link to="/submissions">← Reviews</Link>
+      <Link to="/submissions" className="back">← Reviews</Link>
       <section className="card">
         <span className="topic">{submission.assignment?.topic}</span>
         <h1>{submission.assignment?.title}</h1>

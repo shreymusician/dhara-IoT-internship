@@ -1,14 +1,16 @@
 // Everyone reads announcements. Staff can also post, and delete their own.
+import { useState } from 'react';
 import { api, useApi } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import AnnouncementList from '../components/AnnouncementList.jsx';
 import { isStaff } from '../roles.js';
-import { ErrorText, Loading, formValues, useAction } from '../components/ui.jsx';
+import { ErrorText, Loading, formValues, useAction, PageHead } from '../components/ui.jsx';
 
 export default function Announcements() {
   const { user } = useAuth();
   const { data, error, reload } = useApi('/announcements');
   const action = useAction();
+  const [adding, setAdding] = useState(false);
 
   function post(event) {
     event.preventDefault();
@@ -16,6 +18,7 @@ export default function Announcements() {
     action.run(async () => {
       await api('/announcements', { method: 'POST', body: formValues(form) });
       form.reset();
+      setAdding(false);
       reload();
     });
   }
@@ -32,8 +35,10 @@ export default function Announcements() {
 
   return (
     <>
-      <h1>Announcements</h1>
-      {isStaff(user) && (
+      <PageHead title="Announcements" text="News for everyone in the internship, newest first.">
+        {isStaff(user) && !adding && <button onClick={() => setAdding(true)}>+ New announcement</button>}
+      </PageHead>
+      {adding && (
         <form className="card form" onSubmit={post}>
           <label>
             Title
@@ -45,6 +50,9 @@ export default function Announcements() {
           </label>
           <div className="actions">
             <button disabled={action.busy}>Post to everyone</button>
+            <button type="button" className="ghost" onClick={() => setAdding(false)}>
+              Cancel
+            </button>
           </div>
         </form>
       )}

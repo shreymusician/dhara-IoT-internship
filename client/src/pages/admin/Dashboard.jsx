@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { useApi } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import { isCohortAdmin } from '../../roles.js';
-import { Loading, ProgressBar, StatTile, StatusTiles, TopicProgress } from '../../components/ui.jsx';
+import { Loading, PageHead, ProgressBar, StatTile, TopicProgress } from '../../components/ui.jsx';
 
 export default function AdminDashboard() {
   const cohortAdmin = isCohortAdmin(useAuth().user);
@@ -10,27 +10,44 @@ export default function AdminDashboard() {
   if (!data) return <Loading error={error} />;
   const waiting = data.overall.submitted;
 
+  const { overall } = data;
+  const nothingWaiting = data.requestCount + waiting + overall.overdue === 0;
+
   return (
     <>
-      <h1>{cohortAdmin ? 'Cohort dashboard' : 'Internship dashboard'}</h1>
-      <StatusTiles counts={data.overall}>
-        <StatTile label="Join requests" value={data.requestCount} to="/interns" alert />
-        {cohortAdmin && <StatTile label="Mentors" value={data.mentorCount} to="/mentors" />}
-        <StatTile label="Active interns" value={data.internCount} />
-        <StatTile label="Assignments" value={data.assignmentCount} />
-      </StatusTiles>
-      {data.requestCount > 0 && (
-        <p className="notice">
-          {data.requestCount} join request{data.requestCount > 1 ? 's are' : ' is'} waiting.{' '}
-          <Link to="/interns">Check requests</Link>
-        </p>
-      )}
-      {waiting > 0 && (
-        <p className="notice">
-          {waiting} submission{waiting > 1 ? 's are' : ' is'} waiting for you.{' '}
-          <Link to="/submissions">Review now</Link>
-        </p>
-      )}
+      <PageHead
+        title={cohortAdmin ? 'Cohort dashboard' : 'Internship dashboard'}
+        text={nothingWaiting ? 'Nothing is waiting for you right now.' : 'Start with the items that need your attention.'}
+      />
+      <div className="overview">
+        <section>
+          <h2 className="group-title">Needs your attention</h2>
+          <div className="tiles three">
+            <StatTile label="Join requests" value={data.requestCount} to="/interns" alert />
+            <StatTile label="Waiting for review" value={waiting} to="/submissions" alert />
+            <StatTile label="Overdue" value={overall.overdue} alert={overall.overdue > 0} />
+          </div>
+        </section>
+        <section>
+          <h2 className="group-title">Your cohort</h2>
+          <div className={cohortAdmin ? 'tiles three' : 'tiles two'}>
+            {cohortAdmin && <StatTile label="Mentors" value={data.mentorCount} to="/mentors" />}
+            <StatTile label="Active interns" value={data.internCount} to="/interns" />
+            <StatTile label="Assignments" value={data.assignmentCount} to="/assignments" />
+          </div>
+        </section>
+      </div>
+      <section className="card">
+        <h2>All assigned work</h2>
+        <ProgressBar counts={overall} />
+        <div className="tiles inside">
+          <StatTile label="Approved" value={overall.approved} />
+          <StatTile label="Waiting for review" value={overall.submitted} />
+          <StatTile label="Needs changes" value={overall.needs_changes} />
+          <StatTile label="Not started" value={overall.pending} />
+          <StatTile label="Overdue" value={overall.overdue} />
+        </div>
+      </section>
       <section className="card">
         <h2>Intern progress</h2>
         {data.interns.length === 0 ? (
@@ -45,7 +62,7 @@ export default function AdminDashboard() {
           </p>
         ) : (
           <div className="table-wrap">
-            <table>
+            <table className="stack">
               <thead>
                 <tr>
                   <th>Intern</th>
@@ -61,12 +78,12 @@ export default function AdminDashboard() {
                     <td>
                       <Link to={`/interns/${i.id}`}>{i.name}</Link>
                     </td>
-                    <td>
+                    <td data-label="Progress">
                       <ProgressBar counts={i.progress} />
                     </td>
-                    <td>{i.progress.submitted}</td>
-                    <td>{i.progress.needs_changes}</td>
-                    <td>{i.progress.overdue}</td>
+                    <td data-label="To review">{i.progress.submitted}</td>
+                    <td data-label="Needs changes">{i.progress.needs_changes}</td>
+                    <td data-label="Overdue">{i.progress.overdue}</td>
                   </tr>
                 ))}
               </tbody>

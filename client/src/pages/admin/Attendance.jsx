@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api, useApi } from '../../api.js';
-import { ErrorText, Loading, dueText, formValues, useAction } from '../../components/ui.jsx';
+import { ErrorText, Loading, dueText, formValues, useAction, PageHead } from '../../components/ui.jsx';
 
 const CHOICES = [
   ['present', 'Present'],
@@ -99,10 +99,9 @@ export default function Attendance() {
 
   return (
     <>
-      <div className="page-head">
-        <h1>Attendance</h1>
+      <PageHead title="Attendance" text="Record who came to each session. The newest is listed first.">
         {!editing && <button onClick={() => setEditing('new')}>+ New session</button>}
-      </div>
+      </PageHead>
       {editing && (
         <SessionForm
           key={editing === 'new' ? 'new' : editing._id}
@@ -117,7 +116,7 @@ export default function Attendance() {
         {sessions.data.sessions.length === 0 ? (
           <p className="muted">No sessions recorded yet.</p>
         ) : (
-          <table>
+          <table className="stack">
             <thead>
               <tr>
                 <th>Date</th>
@@ -132,11 +131,11 @@ export default function Attendance() {
               {sessions.data.sessions.map((s) => (
                 <tr key={s._id}>
                   <td>{dueText(s.date)}</td>
-                  <td>{s.title}</td>
-                  <td>{count(s, 'present')}</td>
-                  <td>{count(s, 'late')}</td>
-                  <td>{count(s, 'absent')}</td>
-                  <td>
+                  <td data-label="Session">{s.title}</td>
+                  <td data-label="Present">{count(s, 'present')}</td>
+                  <td data-label="Late">{count(s, 'late')}</td>
+                  <td data-label="Absent">{count(s, 'absent')}</td>
+                  <td data-label="">
                     <div className="actions">
                       <button className="ghost" onClick={() => setEditing(s)}>
                         Edit

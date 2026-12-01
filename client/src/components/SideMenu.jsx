@@ -8,7 +8,7 @@ import Avatar from './Avatar.jsx';
 export default function SideMenu({ ref, user, onLogout, children }) {
   // If the screen becomes wide (phone turned sideways), the tabs take over.
   useEffect(() => {
-    const wide = window.matchMedia('(min-width: 901px)');
+    const wide = window.matchMedia('(min-width: 1100px)');
     const close = () => wide.matches && ref.current?.close();
     wide.addEventListener('change', close);
     return () => wide.removeEventListener('change', close);

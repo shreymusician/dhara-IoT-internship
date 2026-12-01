@@ -107,6 +107,7 @@ export default function Invite() {
       <p className={left <= 60 ? 'timer ending' : 'timer'}>
         This link closes in <strong>{clock(left)}</strong>
       </p>
+      <h2 className="form-section">About you</h2>
       <PhotoPicker src={photo} onChange={setPhoto} onRemove={() => setPhoto('')} onBusy={setReadingPhoto} />
       <Input label="Full name" name="name" autoComplete="name" maxLength={100} />
       <Input label="Email address" type="email" name="email" autoComplete="email" />
@@ -115,7 +116,9 @@ export default function Invite() {
         <Select label="Gender" name="gender" options={genders} required />
         <Input label="Date of birth" type="date" name="dateOfBirth" autoComplete="bday" max={today} />
       </div>
+      <h2 className="form-section">Where you live</h2>
       <PlaceFields />
+      <h2 className="form-section">Work and expertise</h2>
       <div className="row">
         <Input label="Company or institution" name="organisation" optional maxLength={120} />
         <Input label="Job role" name="jobRole" optional maxLength={120} />
@@ -131,6 +134,7 @@ export default function Invite() {
           </label>
         ))}
       </fieldset>
+      <h2 className="form-section">Create your password</h2>
       <div className="row">
         <PasswordField label="Password (10+ characters)" name="password" autoComplete="new-password" minLength={10} />
         <PasswordField label="Repeat password" name="repeat" autoComplete="new-password" minLength={10} />

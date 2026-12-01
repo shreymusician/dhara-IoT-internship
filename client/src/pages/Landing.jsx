@@ -25,9 +25,10 @@ const TOPICS = [
 ];
 
 const STEPS = [
-  ['Create your account', 'Sign up with your name, email and college.'],
-  ['Get approved', 'A mentor checks your request and approves it.'],
-  ['Start building', 'Log in, open your assignments and share your work.'],
+  ['Apply', 'Create your account with your details.'],
+  ['Take the Dhara Quiz', 'Your mentor sends it. Take it when you are ready.'],
+  ['Mentor review', 'A mentor checks your application and decides.'],
+  ['Start building', 'Open your assignments and share your work.'],
 ];
 
 // The curved "signal" lines on both sides of the program pill.

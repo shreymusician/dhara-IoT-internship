@@ -33,7 +33,7 @@ export default function AssignmentDetail() {
 
   return (
     <>
-      <Link to="/assignments">← All assignments</Link>
+      <Link to="/assignments" className="back">← All assignments</Link>
       {editing ? (
         <AssignmentForm initial={assignment} submitLabel="Save changes" onSave={save} onCancel={() => setEditing(false)} />
       ) : (
@@ -57,7 +57,7 @@ export default function AssignmentDetail() {
       )}
       <section className="card table-wrap">
         <h2>Assigned interns</h2>
-        <table>
+        <table className="stack">
           <thead>
             <tr>
               <th>Intern</th>
@@ -71,10 +71,10 @@ export default function AssignmentDetail() {
                 <td>
                   <Link to={`/interns/${i.id}`}>{i.name}</Link>
                 </td>
-                <td>
+                <td data-label="Status">
                   <StatusBadge status={i.status} />
                 </td>
-                <td>{i.submissionId && <Link to={`/submissions/${i.submissionId}`}>Open work</Link>}</td>
+                <td data-label="">{i.submissionId && <Link to={`/submissions/${i.submissionId}`}>Open work</Link>}</td>
               </tr>
             ))}
           </tbody>

@@ -82,8 +82,12 @@ a { color: var(--emerald); text-underline-offset: 3px; }
   background: #fff6dc;
   color: #854900;
 }
-/* mentors have many tabs: give them their own row on narrower screens */
-@media (max-width: 1250px) { .topbar nav:not(:empty) { order: 3; flex-basis: 100%; } .topbar .who { margin-left: auto; } }
+/* after login the menu always has its own row, in one line */
+.topbar.app { position: sticky; top: 0; z-index: 20; row-gap: 0.4rem; }
+.topbar.app nav { order: 3; flex-basis: 100%; flex-wrap: nowrap; justify-content: center; gap: 0.2rem; padding-top: 0.4rem; border-top: 1px solid var(--line); }
+.topbar.app .who { margin-left: auto; }
+.topbar nav a { white-space: nowrap; }
+.count { display: inline-block; min-width: 1.4em; margin-left: 0.35rem; padding: 0 0.35em; font-size: 0.75rem; font-weight: 600; line-height: 1.5; text-align: center; color: var(--forest); background: var(--sun); border-radius: 999px; }
 .topbar nav a.active { background: var(--brand-gradient); color: var(--white); }
 .who { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .who a.active { background: var(--mint); font-weight: 600; }
@@ -578,5 +582,66 @@ button:not(:disabled):hover, a.button:hover { box-shadow: 0 4px 12px rgb(15 61 4
   .who a, .who button, .who a.button { padding-inline: 0.5rem; }
 }
 
+/* ------------------------------------------------------------------
+   Organisation: page headers, dashboard groups, join requests, stacking
+   tables and form sections. Colours and shapes come from the rules above.
+   ------------------------------------------------------------------ */
+.skip-link { position: absolute; top: -80px; left: 12px; z-index: 100; padding: 0.6rem 1rem; font-weight: 600; background: var(--white); border: 2px solid var(--emerald); border-radius: 999px; }
+.skip-link:focus { top: 12px; }
+main:focus { outline: none; }
+
+.page-head { align-items: flex-end; gap: 0.75rem; margin-bottom: 1.25rem; }
+.page-head h1 { margin: 0; }
+.page-head p { margin: 0.25rem 0 0; max-width: 62ch; }
+.back { display: inline-block; margin: 0 0 0.9rem; }
+
+.group-title { font-size: 1rem; margin: 0 0 0.5rem; color: var(--muted); }
+.overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.5rem; }
+.tiles.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tiles.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.overview .tile { display: flex; flex-direction: column; }
+.tiles.inside, .inside .tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 1rem 0 0; }
+.tiles.inside .tile, .inside .tile { box-shadow: none; background: var(--paper); }
+.section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+
+/* join request: person and buttons on top, quiz progress, then details */
+.requests li { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'who buttons' 'state state' 'more more'; }
+.requests li > .name-cell { grid-area: who; }
+.requests li > .actions { grid-area: buttons; justify-content: flex-end; }
+.requests li > details { grid-area: more; }
+
+.form-section { font-size: 1.05rem; align-self: stretch; text-align: left; margin: 0.6rem 0 0; padding-top: 0.9rem; border-top: 1px solid var(--line); }
+.form-section:first-of-type { border-top: 0; padding-top: 0; }
+
+td .button.ghost { padding: 0.3rem 1rem; }
+
 /* quiz progress under a join request */
-.requests .quiz-state { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; margin: 0; font-size: 0.9rem; font-weight: 600; color: var(--emerald); flex-basis: 100%; }
+.requests .quiz-state { grid-area: state; display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; margin: 0; font-size: 0.9rem; font-weight: 600; color: var(--emerald); flex-basis: 100%; }
+
+/* tablets and phones */
+@media (max-width: 900px) {
+  .overview { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 600px) {
+  .page-head { flex-direction: column; align-items: stretch; }
+  .tiles.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* five numbers: three on the first row, two wider ones below */
+  .tiles.inside, .inside .tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .tiles.inside .tile, .inside .tile { grid-column: span 2; }
+  .tiles.inside .tile:nth-child(n + 4), .inside .tile:nth-child(n + 4) { grid-column: span 3; }
+  .requests li { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'who' 'state' 'buttons' 'more'; }
+
+  /* tables become a stack of small blocks, so nothing scrolls sideways */
+  table.stack, table.stack tbody, table.stack tr { display: block; }
+  table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  table.stack tr { padding: 0.6rem 0; border-top: 1px solid var(--line); }
+  table.stack tr:first-child { border-top: 0; padding-top: 0; }
+  table.stack td { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.2rem 0; border: 0; text-align: right; overflow-wrap: anywhere; }
+  table.stack td::before { content: attr(data-label); flex: none; font-size: 0.85rem; color: var(--muted); text-align: left; }
+  table.stack td:first-child { justify-content: flex-start; font-weight: 600; text-align: left; }
+  table.stack td:first-child::before, table.stack td[data-label='']::before { content: none; }
+  table.stack td:empty { display: none; }
+  table.stack td .progress { flex: 1; min-width: 0; justify-content: flex-end; }
+  table.stack td .actions { justify-content: flex-end; }
+}

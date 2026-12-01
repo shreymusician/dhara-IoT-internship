@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, useApi } from '../../api.js';
 import AssignmentForm from '../../components/AssignmentForm.jsx';
-import { Loading, ProgressBar, dueText } from '../../components/ui.jsx';
+import { Loading, ProgressBar, dueText, PageHead } from '../../components/ui.jsx';
 
 export default function Assignments() {
   const { data, error, reload } = useApi('/assignments');
@@ -18,10 +18,9 @@ export default function Assignments() {
 
   return (
     <>
-      <div className="page-head">
-        <h1>Assignments</h1>
+      <PageHead title="Assignments" text="Open an assignment to see who has handed it in.">
         {!adding && <button onClick={() => setAdding(true)}>+ New assignment</button>}
-      </div>
+      </PageHead>
       {adding && <AssignmentForm submitLabel="Create and assign" onSave={create} onCancel={() => setAdding(false)} />}
       {data.assignments.length === 0 && <p className="muted">No assignments yet.</p>}
       <div className="grid">

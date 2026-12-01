@@ -39,6 +39,17 @@ export function StatTile({ label, value, to, alert = false }) {
   );
 }
 
+// The title at the top of a page, with a short explanation and the main buttons.
+export const PageHead = ({ title, text, children }) => (
+  <div className="page-head">
+    <div>
+      <h1>{title}</h1>
+      {text && <p className="muted">{text}</p>}
+    </div>
+    {children && <div className="actions">{children}</div>}
+  </div>
+);
+
 export const StatusTiles = ({ counts, children }) => (
   <div className="tiles">
     {children}

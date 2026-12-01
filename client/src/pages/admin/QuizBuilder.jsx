@@ -1,7 +1,7 @@
 // Cohort Admin and mentors design the Dhara Quiz here.
 import { useState } from 'react';
 import { api, useApi } from '../../api.js';
-import { ErrorText, Loading, useAction } from '../../components/ui.jsx';
+import { ErrorText, Loading, useAction, PageHead } from '../../components/ui.jsx';
 import '../quiz/quiz.css';
 
 const TYPE_LABELS = { single: 'One right answer', multiple: 'Several right answers', text: 'Written answer' };
@@ -193,6 +193,7 @@ function Editor({ quiz, categories }) {
         />
       ))}
 
+      <h2 className="group-title">Add a question</h2>
       <div className="actions">
         {categories.map((category) => (
           <button
@@ -233,10 +234,10 @@ export default function QuizBuilder() {
 
   return (
     <>
-      <h1>Dhara Quiz</h1>
-      <p className="muted">
-        Changes apply to tests started after you save. A test already started keeps its own copy of the questions.
-      </p>
+      <PageHead
+        title="Dhara Quiz"
+        text="Changes apply to tests started after you save. A test already started keeps its own copy of the questions."
+      />
       <Editor quiz={data.quiz} categories={data.categories} />
     </>
   );
