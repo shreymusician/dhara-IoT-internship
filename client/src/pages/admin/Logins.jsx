@@ -9,9 +9,9 @@ const people = (records) => new Set(records.map((r) => r.intern.id)).size;
 
 export default function Logins() {
   const [intern, setIntern] = useState('');
-  const { data, error } = useApi(intern ? `/activity?intern=${intern}` : '/activity');
+  const { data, error } = useApi(intern ? `/activity?intern=${intern}` : '/activity', { presence: true });
   // The list of names comes from the unfiltered answer, so it stays complete.
-  const all = useApi('/activity');
+  const all = useApi('/activity', { presence: true });
   if (!all.data) return <Loading error={all.error} />;
 
   return (

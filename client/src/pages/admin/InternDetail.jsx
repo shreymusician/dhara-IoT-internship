@@ -4,6 +4,7 @@ import { api, useApi } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import { isCohortAdmin } from '../../roles.js';
 import Avatar from '../../components/Avatar.jsx';
+import { ActiveStatus } from '../../presence.jsx';
 import LoginTable from '../../components/LoginTable.jsx';
 import ProfileDetails from '../../components/ProfileDetails.jsx';
 import {
@@ -18,7 +19,7 @@ import {
 } from '../../components/ui.jsx';
 
 function RecentLogins({ id }) {
-  const { data, error } = useApi(`/activity?intern=${id}`);
+  const { data, error } = useApi(`/activity?intern=${id}`, { presence: true });
   return (
     <section className="card">
       <h2>Recent logins</h2>
@@ -74,6 +75,9 @@ export default function InternDetail() {
         <Avatar person={intern} large />
         {intern.name} {!intern.active && <span className="badge overdue">Deactivated</span>}
       </h1>
+      <p className="under-title">
+        <ActiveStatus id={intern.id} />
+      </p>
       <section className="card">
         <h2>Progress</h2>
         <ProgressBar counts={progress} />

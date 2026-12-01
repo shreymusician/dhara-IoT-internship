@@ -4,6 +4,7 @@ import { config } from '../config.js';
 import { User } from '../models/User.js';
 import { HttpError } from '../utils/http.js';
 import { touch } from '../utils/activity.js';
+import { seen } from '../utils/presence.js';
 
 const COOKIE = 'dhara_session';
 const HOURS = 8;
@@ -53,6 +54,7 @@ export async function requireLogin(req, res, next) {
   req.remembered = payload.exp - payload.iat > HOURS * 60 * 60;
   req.sid = payload.sid;
   touch(payload.sid);
+  seen(user.id);
   next();
 }
 

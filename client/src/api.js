@@ -1,6 +1,6 @@
 // Every conversation with the backend goes through this file.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { onChange } from './live.js';
+import { onChange, onPresence } from './live.js';
 
 export async function api(url, { method = 'GET', body, keepalive } = {}) {
   let res;
@@ -28,7 +28,8 @@ export async function api(url, { method = 'GET', body, keepalive } = {}) {
 // Loads data when a page opens, and again whenever anything changes on the server
 // (see live.js). Call reload() to fetch again yourself.
 // Use { live: false } where fresh data would disturb someone who is typing.
-export function useApi(url, { live = true } = {}) {
+// { presence: true } also refreshes when someone comes online or goes offline.
+export function useApi(url, { live = true, presence = false } = {}) {
   const [state, setState] = useState({ url, data: null, error: '' });
   const [version, setVersion] = useState(0);
 
@@ -63,6 +64,7 @@ export function useApi(url, { live = true } = {}) {
   const reload = useCallback(() => setVersion((v) => v + 1), []);
 
   useEffect(() => (live ? onChange(reload) : undefined), [live, reload]);
+  useEffect(() => (presence ? onPresence(reload) : undefined), [presence, reload]);
 
   // Never show the previous page's data under a new address.
   const fresh = state.url === url;

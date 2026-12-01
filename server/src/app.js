@@ -14,6 +14,7 @@ import { inviteRoutes } from './routes/invites.js';
 import { mentorRoutes } from './routes/mentors.js';
 import { photoRoutes } from './routes/photos.js';
 import { pincodeRoutes } from './routes/pincode.js';
+import { presenceRoutes } from './routes/presence.js';
 import { quizRoutes } from './routes/quiz.js';
 import { resourceRoutes } from './routes/resources.js';
 import { signupOptions } from './signupOptions.js';
@@ -53,6 +54,7 @@ export function createApp() {
   app.use('/api/interns', internRoutes);
   app.use('/api/quiz', quizRoutes);
   app.use('/api/activity', activityRoutes);
+  app.use('/api/presence', presenceRoutes);
   app.use('/api/mentors', mentorRoutes);
   app.use('/api/invites', inviteRoutes);
   app.use('/api/assignments', assignmentRoutes);

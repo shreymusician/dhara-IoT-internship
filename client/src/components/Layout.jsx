@@ -5,6 +5,7 @@ import { Fragment, useEffect, useRef } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useApi } from '../api.js';
 import { useAuth } from '../auth.jsx';
+import { PresenceProvider } from '../presence.jsx';
 import { ROLE_LABELS, isCohortAdmin, isStaff } from '../roles.js';
 import Avatar from './Avatar.jsx';
 import SideMenu from './SideMenu.jsx';
@@ -73,7 +74,7 @@ export default function Layout() {
   );
 
   return (
-    <>
+    <PresenceProvider enabled={isStaff(user)}>
       <a className="skip-link" href="#content">
         Skip to content
       </a>
@@ -93,7 +94,7 @@ export default function Layout() {
         <nav aria-label="Main">{groups.flatMap(([, links]) => links).map(navLink)}</nav>
         <div className="who">
           <Link to="/account" className="avatar-link" aria-label="My account" title="My account">
-            <Avatar person={user} />
+            <Avatar person={user} own />
           </Link>
           <span className="who-name">
             {user.name} <small>({ROLE_LABELS[user.role]})</small>
@@ -122,6 +123,6 @@ export default function Layout() {
         <br />
         Restoring Nature. Measuring Impact. Empowering People.
       </footer>
-    </>
+    </PresenceProvider>
   );
 }

@@ -3,6 +3,7 @@ import { useApi } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import { isCohortAdmin } from '../../roles.js';
 import Avatar from '../../components/Avatar.jsx';
+import { ActiveStatus } from '../../presence.jsx';
 import { Loading, PageHead, ProgressBar, StatTile, TopicProgress } from '../../components/ui.jsx';
 
 export default function AdminDashboard() {
@@ -79,7 +80,10 @@ export default function AdminDashboard() {
                     <td>
                       <div className="name-cell">
                         <Avatar person={i} />
-                        <Link to={`/interns/${i.id}`}>{i.name}</Link>
+                        <span className="name-lines">
+                          <Link to={`/interns/${i.id}`}>{i.name}</Link>
+                          <ActiveStatus id={i.id} />
+                        </span>
                       </div>
                     </td>
                     <td data-label="Progress">

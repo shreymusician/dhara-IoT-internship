@@ -53,7 +53,12 @@ function DetailsForm({ saved: account, options }) {
     <form className="card form auth wide" onSubmit={save} onChange={() => setDone(false)}>
       <h1>My account</h1>
       {user.role === 'intern' && (
-        <p className="muted small">Your mentors can see when you log in and out of this app.</p>
+        <p className="muted small">
+          Your mentors can see when you log in and out of this app, and whether you are online.
+        </p>
+      )}
+      {user.role === 'mentor' && (
+        <p className="muted small">The Cohort Admin and other mentors can see whether you are online.</p>
       )}
       <PhotoPicker src={shownPhoto} onChange={setPhoto} onRemove={() => setPhoto(null)} onBusy={setReadingPhoto} />
       <label>

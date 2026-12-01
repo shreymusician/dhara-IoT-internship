@@ -6,33 +6,50 @@ import cookieParser from 'cookie-parser';
 import { WebSocket, WebSocketServer } from 'ws';
 import { sessionOf } from './middleware/auth.js';
 import { touch } from './utils/activity.js';
+import { seen } from './utils/presence.js';
 
 const PATH = '/api/live';
 const HEARTBEAT_MS = 30000; // finds connections that silently died (phone asleep)
 const GATHER_MS = 10; // several changes at once become one message
+const PRESENCE_MS = 500; // people switching apps quickly become one message
 const readCookies = cookieParser();
 const sockets = new Set();
-// Messages waiting to go out: one for everybody, one for staff only.
+// Messages waiting to go out: for everybody, for staff, or about who is online.
 const waiting = new Map();
 
-function send(who, wanted) {
-  if (waiting.has(who)) return;
+function send(kind, wanted, message = 'changed', delay = GATHER_MS) {
+  if (waiting.has(kind)) return;
   waiting.set(
-    who,
+    kind,
     setTimeout(() => {
-      waiting.delete(who);
+      waiting.delete(kind);
       for (const socket of sockets) {
-        if (wanted(socket) && socket.readyState === WebSocket.OPEN) socket.send('changed');
+        if (wanted(socket) && socket.readyState === WebSocket.OPEN) socket.send(message);
       }
-    }, GATHER_MS),
+    }, delay),
   );
 }
 
 export const broadcastChange = () => send('everyone', () => true);
 export const tellStaff = () => send('staff', (socket) => socket.staff);
+// Staff pages then ask only for who is online (and the login list).
+const tellPresence = () => send('presence', (socket) => socket.staff, 'presence', PRESENCE_MS);
 
-// Is the app open right now for this login?
-export const isOnline = (sid) => [...sockets].some((socket) => socket.sid === sid);
+// "Online" means the app is on the screen, not just open in a hidden tab.
+const anyVisible = (matches) => [...sockets].some((socket) => socket.visible && matches(socket));
+export const isOnline = (sid) => anyVisible((socket) => socket.sid === sid);
+export const isUserOnline = (id) => anyVisible((socket) => socket.userId === id);
+
+// Applies a change to one connection and tells staff if it matters to them.
+function update(socket, change) {
+  const { userId, sid } = socket;
+  const before = [isUserOnline(userId), sid && isOnline(sid)].join();
+  change();
+  touch(sid);
+  const online = isUserOnline(userId);
+  seen(userId, !online);
+  if ([online, sid && isOnline(sid)].join() !== before) tellPresence();
+}
 
 // Express middleware: every successful request that changes something is announced.
 export function announceChanges(req, res, next) {
@@ -74,22 +91,23 @@ export function attachLive(server) {
       const session = await loggedIn(req);
       if (!session) return refuse('401 Unauthorized');
       live.handleUpgrade(req, connection, head, (socket) => {
-        sockets.add(socket);
         socket.alive = true;
         socket.staff = session.user.role !== 'intern';
+        socket.userId = session.user.id;
         socket.sid = session.payload.sid;
-        if (socket.sid) {
-          touch(socket.sid);
-          tellStaff(); // an intern has opened the app
-        }
+        update(socket, () => {
+          socket.visible = true;
+          sockets.add(socket);
+        });
         socket.on('pong', () => (socket.alive = true));
+        // The page says when it is hidden (another app or tab) and when it is back.
+        socket.on('message', (data) => {
+          const word = String(data);
+          if (word === 'hidden' || word === 'visible') update(socket, () => (socket.visible = word === 'visible'));
+        });
         socket.on('error', () => socket.terminate());
         socket.on('close', () => {
-          sockets.delete(socket);
-          if (socket.sid) {
-            touch(socket.sid);
-            tellStaff();
-          }
+          if (sockets.has(socket)) update(socket, () => sockets.delete(socket));
         });
       });
     } catch (error) {

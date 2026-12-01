@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api, useApi } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import Avatar from '../../components/Avatar.jsx';
+import { ActiveStatus } from '../../presence.jsx';
 import JoinRequests from '../../components/JoinRequests.jsx';
 import { ErrorText, Loading, ProgressBar, TempPassword, formValues, useAction, PageHead } from '../../components/ui.jsx';
 import { isCohortAdmin } from '../../roles.js';
@@ -113,7 +114,10 @@ export default function Interns() {
                 <td>
                   <div className="name-cell">
                     <Avatar person={i} />
-                    <Link to={`/interns/${i.id}`}>{i.name}</Link>
+                    <span className="name-lines">
+                      <Link to={`/interns/${i.id}`}>{i.name}</Link>
+                      <ActiveStatus id={i.id} />
+                    </span>
                   </div>
                 </td>
                 <td data-label="Email">{i.email}</td>

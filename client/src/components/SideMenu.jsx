@@ -25,7 +25,7 @@ export default function SideMenu({ ref, user, onLogout, children }) {
       <div className="side-panel">
         <div className="side-head">
           <Link to="/account" className="avatar-link" aria-label="My account" onClick={() => ref.current.close()}>
-            <Avatar person={user} />
+            <Avatar person={user} own />
           </Link>
           <div>
             <strong>{user.name}</strong>

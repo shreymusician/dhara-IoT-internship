@@ -55,6 +55,8 @@ const userSchema = new mongoose.Schema(
     // so they never count as interns.
     rejected: { type: Boolean, default: false },
     mustChangePassword: { type: Boolean, default: false },
+    // When this person last had the app open.
+    lastSeenAt: Date,
     // When staff sent the Dhara Quiz to an applicant.
     quizSentAt: Date,
     // Increasing this number logs the user out everywhere.

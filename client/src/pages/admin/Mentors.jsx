@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { api, useApi } from '../../api.js';
 import Avatar from '../../components/Avatar.jsx';
+import { ActiveStatus } from '../../presence.jsx';
 import InviteLinks from '../../components/InviteLinks.jsx';
 import ProfileDetails from '../../components/ProfileDetails.jsx';
 import { ErrorText, Loading, TempPassword, formValues, useAction, PageHead } from '../../components/ui.jsx';
@@ -81,6 +82,7 @@ export default function Mentors() {
                       {m.name} {!m.active && <span className="badge overdue">Deactivated</span>}
                     </strong>
                     <span className="muted">{m.email}</span>
+                    <ActiveStatus id={m.id} />
                   </div>
                 </div>
                 <span className="actions">

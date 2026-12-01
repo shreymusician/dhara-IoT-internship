@@ -30,6 +30,7 @@ Everyone belongs to **one internship**, so interns are not split between mentors
 | Announcements and resources | add, delete any | add, delete own | reads |
 | CSV export | ✅ | ✅ | - |
 | Intern login and logout times | ✅ | ✅ | told on My account |
+| See who is online | ✅ | ✅ | told on My account |
 
 The server enforces this table on every request. The database stores the Cohort Admin with the
 role `admin`, so an existing admin account is the Cohort Admin automatically. There is no screen
@@ -76,6 +77,13 @@ when the app was last used, and whether it is open now. An intern's page shows t
 - **Time in app** is from login to logout or last activity. It does not measure working time.
 - Only interns are tracked, and only from when this feature was added. Records are deleted after
   180 days. Tell interns about this tracking before they use the app, and get DHARA's approval.
+
+### Online status 🟢
+
+Staff see a **green dot** and **Active now** beside people who have the app on their screen,
+or **Active 5 min ago** otherwise: on the dashboard, Interns, Mentors and intern pages.
+Switching to another app or tab counts as offline. A phone that loses its connection may
+look online for up to a minute. Interns do not see anyone's status.
 
 ### The Dhara Quiz 📝
 
@@ -168,7 +176,7 @@ They exist only in the local practice database.
 | Command | What it does |
 |---|---|
 | `npm run dev:lan` | Like `npm run dev`, but other devices on the same network can open `http://<your-IP>:5173`. Traffic is not encrypted, so use trusted networks only |
-| `npm test` | Runs 30 automatic checks of the backend (uses a throw-away database) |
+| `npm test` | Runs 31 automatic checks of the backend (uses a throw-away database) |
 | `npm run reset-demo` | Clears the local practice data. Stop the app first |
 | `npm run build` | Builds the website for hosting |
 | `npm start` | Runs the backend, which also serves the built website on port 4000 |
@@ -309,6 +317,7 @@ dhara_iot_project/
 | `PATCH /api/submissions/:id/review` | admin | approve or ask for changes |
 | `GET /api/dashboard` | both | progress numbers |
 | `GET /api/activity` | staff | intern logins and logouts |
+| `GET /api/presence` | staff | who is online and last active |
 | `GET, PUT /api/quiz` | staff | read and design the quiz |
 | `POST /api/quiz/send/:id`, `GET /results/:id`, `PATCH /attempts/:id/marks` | staff | send, results, marking |
 | `GET /api/quiz/mine`, `POST /mine/start`, `/violation`, `/submit`, `PUT /mine/answers` | waiting applicant | take the quiz |

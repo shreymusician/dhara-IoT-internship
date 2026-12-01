@@ -711,7 +711,8 @@ test('live updates: only our own logged-in pages are told about changes', async 
     new Promise((resolve) => {
       const socket = new WebSocket(base.replace('http', 'ws') + '/live', { headers });
       socket.messages = [];
-      socket.on('message', (data) => socket.messages.push(String(data)));
+      // "presence" (someone came online) is a separate message, tested below.
+      socket.on('message', (data) => String(data) !== 'presence' && socket.messages.push(String(data)));
       socket.on('open', () => resolve({ socket }));
       socket.on('unexpected-response', (request, response) => {
         resolve({ status: response.statusCode });
@@ -953,4 +954,39 @@ test('intern logins and logouts are recorded for staff only', async () => {
   // Staff logins are not recorded.
   const staffIds = (await User.find({ role: { $ne: 'intern' } })).map((u) => u._id);
   assert.equal(await LoginRecord.countDocuments({ user: { $in: staffIds } }), 0);
+});
+
+test('online status: staff see who has the app on screen', async () => {
+  const mentor = await quizMentor();
+  const email = 'presence@dhara.test';
+  const password = 'presence-pass-123';
+  const user = await User.create({ name: 'Presence Intern', email, role: 'intern', passwordHash: await hashPassword(password) });
+  const login = await fetch(base + '/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  const cookie = login.headers.getSetCookie()[0].split(';')[0];
+  assert.equal((await fetch(base + '/presence', { headers: { Cookie: cookie } })).status, 403, 'not for interns');
+
+  const pause = () => new Promise((resolve) => setTimeout(resolve, 300));
+  const now = async () => (await mentor('GET', '/presence')).body.people[user.id];
+  const socket = new WebSocket(base.replace('http', 'ws') + '/live', {
+    headers: { Origin: base.replace('/api', ''), Cookie: cookie },
+  });
+  await new Promise((resolve) => socket.once('open', resolve));
+  await pause();
+  assert.equal((await now()).online, true);
+  socket.send('hidden'); // switched to another app
+  await pause();
+  assert.equal((await now()).online, false);
+  assert.ok((await now()).lastSeenAt);
+  socket.send('visible');
+  await pause();
+  assert.equal((await now()).online, true);
+  const closed = new Promise((resolve) => socket.once('close', resolve));
+  socket.close();
+  await closed;
+  await pause();
+  assert.equal((await now()).online, false);
 });
