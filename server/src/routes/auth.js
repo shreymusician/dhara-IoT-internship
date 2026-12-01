@@ -1,8 +1,11 @@
 // Sign up, log in, log out, "who am I?", change password and edit your own details.
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
-import { endSession, requireLogin, requireRole, startSession } from '../middleware/auth.js';
+import { tellStaff } from '../live.js';
+import { endSession, requireLogin, requireRole, sessionLength, sessionOf, startSession } from '../middleware/auth.js';
+import { LoginRecord } from '../models/LoginRecord.js';
 import { User } from '../models/User.js';
+import { endRecords, openRecord } from '../utils/activity.js';
 import * as check from '../utils/http.js';
 import { checkPassword, hashPassword } from '../utils/passwords.js';
 import { photo as readPhoto, readDetails, readSignup } from '../utils/signup.js';
@@ -29,7 +32,12 @@ authRoutes.post('/login', loginLimiter, async (req, res) => {
   const ok = await checkPassword(plain, user?.passwordHash ?? dummyHash);
   // Applicants can log in too: the app then shows them the status of their account.
   if (!user || !ok) throw new check.HttpError(401, 'Wrong email or password.');
-  startSession(res, user, req.body?.rememberMe === true);
+  const rememberMe = req.body?.rememberMe === true;
+  // Interns' logins are recorded so that staff can see them.
+  const record =
+    user.role === 'intern' ? await openRecord(user, new Date(Date.now() + sessionLength(rememberMe))) : null;
+  startSession(res, user, rememberMe, record?.id);
+  if (record) tellStaff();
   res.json({ user: user.toPublic() });
 });
 
@@ -65,7 +73,12 @@ authRoutes.post('/signup', signupLimiter, async (req, res) => {
   res.status(202).json({ ok: true });
 });
 
-authRoutes.post('/logout',(req, res) => {
+authRoutes.post('/logout', async (req, res) => {
+  const session = await sessionOf(req);
+  if (session?.payload.sid) {
+    await endRecords({ _id: session.payload.sid }, 'logout');
+    tellStaff();
+  }
   endSession(res);
   res.json({ ok: true });
 });
@@ -144,6 +157,13 @@ authRoutes.post('/password', requireLogin, async (req, res) => {
   user.mustChangePassword = false;
   user.tokenVersion += 1;
   await user.save();
-  startSession(res, user, req.remembered); // keeps a "Remember me" login long
+  // Every other device is logged out; this one carries on with the same record.
+  if (user.role === 'intern') {
+    await endRecords({ user: user._id, ...(req.sid && { _id: { $ne: req.sid } }) }, 'password');
+    if (req.sid) {
+      await LoginRecord.updateOne({ _id: req.sid }, { expiresAt: new Date(Date.now() + sessionLength(req.remembered)) });
+    }
+  }
+  startSession(res, user, req.remembered, req.sid); // keeps a "Remember me" login long
   res.json({ user: user.toPublic() });
 });

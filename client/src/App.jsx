@@ -7,6 +7,7 @@ import AccountStatus from './pages/AccountStatus.jsx';
 import Account from './pages/Account.jsx';
 import AdminAttendance from './pages/admin/Attendance.jsx';
 import AdminDashboard from './pages/admin/Dashboard.jsx';
+import Logins from './pages/admin/Logins.jsx';
 import Announcements from './pages/Announcements.jsx';
 import InternAttendance from './pages/intern/Attendance.jsx';
 import Resources from './pages/Resources.jsx';
@@ -62,6 +63,7 @@ export default function App() {
             <Route path="assignments/:id" element={<AssignmentDetail />} />
             <Route path="submissions" element={<Submissions />} />
             <Route path="quiz" element={<QuizBuilder />} />
+            <Route path="logins" element={<Logins />} />
             <Route path="quiz/results/:id" element={<QuizResults />} />
             <Route path="submissions/:id" element={<Review />} />
             {isCohortAdmin(user) && <Route path="mentors" element={<Mentors />} />}

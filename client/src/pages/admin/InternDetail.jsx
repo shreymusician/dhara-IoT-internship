@@ -4,6 +4,7 @@ import { api, useApi } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import { isCohortAdmin } from '../../roles.js';
 import Avatar from '../../components/Avatar.jsx';
+import LoginTable from '../../components/LoginTable.jsx';
 import ProfileDetails from '../../components/ProfileDetails.jsx';
 import {
   ErrorText,
@@ -15,6 +16,16 @@ import {
   formValues,
   useAction,
 } from '../../components/ui.jsx';
+
+function RecentLogins({ id }) {
+  const { data, error } = useApi(`/activity?intern=${id}`);
+  return (
+    <section className="card">
+      <h2>Recent logins</h2>
+      {data ? <LoginTable records={data.records.slice(0, 10)} /> : <Loading error={error} />}
+    </section>
+  );
+}
 
 export default function InternDetail() {
   const { id } = useParams();
@@ -112,6 +123,8 @@ export default function InternDetail() {
           </p>
         )}
       </section>
+      <RecentLogins id={id} />
+
       {temp && <TempPassword info={temp} onClose={() => setTemp(null)} />}
       {/* Only the Cohort Admin changes an intern's details */}
       {cohortAdmin && (

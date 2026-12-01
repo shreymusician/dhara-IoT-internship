@@ -29,6 +29,7 @@ Everyone belongs to **one internship**, so interns are not split between mentors
 | Attendance | ✅ | ✅ | sees own |
 | Announcements and resources | add, delete any | add, delete own | reads |
 | CSV export | ✅ | ✅ | - |
+| Intern login and logout times | ✅ | ✅ | told on My account |
 
 The server enforces this table on every request. The database stores the Cohort Admin with the
 role `admin`, so an existing admin account is the Cohort Admin automatically. There is no screen
@@ -64,6 +65,17 @@ only); Node.js, Express and Mongoose on the backend; MongoDB for data.
 2. **Added by the mentor:** **Interns → Add intern** gives a temporary password to share privately.
 
 Email addresses are **not verified** yet, so approve only people you recognise.
+
+### Login tracking 🕒
+
+**Logins** in the menu lists each intern login: when it began, when they pressed **Log out**,
+when the app was last used, and whether it is open now. An intern's page shows their latest ten.
+
+- Many people close the app without logging out. Then there is no logout time, only the last
+  activity, and the entry says **Not logged out** (or **Login expired**).
+- **Time in app** is from login to logout or last activity. It does not measure working time.
+- Only interns are tracked, and only from when this feature was added. Records are deleted after
+  180 days. Tell interns about this tracking before they use the app, and get DHARA's approval.
 
 ### The Dhara Quiz 📝
 
@@ -156,7 +168,7 @@ They exist only in the local practice database.
 | Command | What it does |
 |---|---|
 | `npm run dev:lan` | Like `npm run dev`, but other devices on the same network can open `http://<your-IP>:5173`. Traffic is not encrypted, so use trusted networks only |
-| `npm test` | Runs 29 automatic checks of the backend (uses a throw-away database) |
+| `npm test` | Runs 30 automatic checks of the backend (uses a throw-away database) |
 | `npm run reset-demo` | Clears the local practice data. Stop the app first |
 | `npm run build` | Builds the website for hosting |
 | `npm start` | Runs the backend, which also serves the built website on port 4000 |
@@ -264,6 +276,7 @@ dhara_iot_project/
 | `sessions` | name, date, who was present, late or absent | many interns |
 | `invites` | mentor invitation links (deleted automatically a day after expiry) | the admin who made it |
 | `announcements` | title and message | - |
+| `loginrecords` | intern login, logout and last active times (kept 180 days) | one intern |
 | `resources` | title, topic, link, note | - |
 
 **Status of work:** Not started → Waiting for review → Approved, or Needs changes → resubmit.
@@ -295,6 +308,7 @@ dhara_iot_project/
 | `GET /api/submissions`, `/:id` | admin | review queue |
 | `PATCH /api/submissions/:id/review` | admin | approve or ask for changes |
 | `GET /api/dashboard` | both | progress numbers |
+| `GET /api/activity` | staff | intern logins and logouts |
 | `GET, PUT /api/quiz` | staff | read and design the quiz |
 | `POST /api/quiz/send/:id`, `GET /results/:id`, `PATCH /attempts/:id/marks` | staff | send, results, marking |
 | `GET /api/quiz/mine`, `POST /mine/start`, `/violation`, `/submit`, `PUT /mine/answers` | waiting applicant | take the quiz |

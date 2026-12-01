@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import { config } from '../config.js';
 import { User } from '../models/User.js';
 import { HttpError } from '../utils/http.js';
+import { touch } from '../utils/activity.js';
 
 const COOKIE = 'dhara_session';
 const HOURS = 8;
@@ -16,10 +17,14 @@ const cookieOptions = () => ({
   secure: config.isProduction, // HTTPS only when hosted
 });
 
-export function startSession(res, user, rememberMe = false) {
-  const maxAge = rememberMe ? REMEMBER_MAX_AGE : SESSION_MAX_AGE;
+// How long a login lasts, in milliseconds.
+export const sessionLength = (rememberMe) => (rememberMe ? REMEMBER_MAX_AGE : SESSION_MAX_AGE);
+
+// "sid" is the id of an intern's login record.
+export function startSession(res, user, rememberMe = false, sid) {
+  const maxAge = sessionLength(rememberMe);
   const expiresIn = rememberMe ? `${REMEMBER_DAYS}d` : `${HOURS}h`;
-  const token = jwt.sign({ sub: user.id, v: user.tokenVersion }, config.jwtSecret, { expiresIn });
+  const token = jwt.sign({ sub: user.id, v: user.tokenVersion, sid }, config.jwtSecret, { expiresIn });
   res.cookie(COOKIE, token, { ...cookieOptions(), maxAge });
 }
 
@@ -46,6 +51,8 @@ export async function requireLogin(req, res, next) {
   const { user, payload } = session;
   req.user = user;
   req.remembered = payload.exp - payload.iat > HOURS * 60 * 60;
+  req.sid = payload.sid;
+  touch(payload.sid);
   next();
 }
 

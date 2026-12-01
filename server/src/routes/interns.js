@@ -13,6 +13,8 @@ import { indexSubmissions, internProgress, pairKey, statusOf, today } from '../u
 import { approvedInterns } from '../utils/scope.js';
 import { QuizAttempt } from '../models/QuizAttempt.js';
 import { attemptsOfAll, summaryOf } from '../utils/quiz.js';
+import { LoginRecord } from '../models/LoginRecord.js';
+import { endRecords } from '../utils/activity.js';
 
 export const internRoutes = Router();
 internRoutes.use(requireLogin, requireRole('admin', 'mentor'));
@@ -125,6 +127,7 @@ internRoutes.post('/requests/:id/reject', async (req, res) => {
   );
   if (!rejected) throw new check.HttpError(404, 'Request not found.');
   await QuizAttempt.deleteMany({ user: rejected._id });
+  await LoginRecord.deleteMany({ user: rejected._id });
   res.json({ ok: true });
 });
 
@@ -182,6 +185,7 @@ internRoutes.patch('/:id/active', async (req, res) => {
   // Logs them out everywhere at once.
   if (!active) intern.tokenVersion += 1;
   await intern.save();
+  if (!active) await endRecords({ user: intern._id }, 'deactivated');
   res.json({ intern: intern.toPublic() });
 });
 
@@ -192,5 +196,6 @@ internRoutes.post('/:id/reset-password', cohortAdmin, async (req, res) => {
   intern.mustChangePassword = true;
   intern.tokenVersion += 1;
   await intern.save();
+  await endRecords({ user: intern._id }, 'password_reset');
   res.json({ tempPassword });
 });

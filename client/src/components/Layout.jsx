@@ -36,6 +36,7 @@ function menuFor(user) {
         ['/assignments', 'Assignments'],
         ['/submissions', 'Reviews', 'toReview'],
         ['/attendance', 'Attendance'],
+        ['/logins', 'Logins'],
       ],
     ],
     ['Updates', [['/announcements', 'Announcements'], ['/resources', 'Resources']]],

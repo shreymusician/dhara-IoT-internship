@@ -14,6 +14,7 @@ import { WebSocket } from 'ws';
 import { attachLive } from '../src/live.js';
 import { hashPassword } from '../src/utils/passwords.js';
 import { QuizAttempt } from '../src/models/QuizAttempt.js';
+import { LoginRecord } from '../src/models/LoginRecord.js';
 import { DEMO, seedDemoData } from '../src/seed.js';
 
 let mongo;
@@ -913,4 +914,43 @@ test('Dhara Quiz: violations reported late are counted once each', async () => {
   // Two reports arriving together, but from different moments, both count.
   const state = (await report('b', 20000)).body;
   assert.equal(state.history[0].endedBy, 'violations');
+});
+
+test('intern logins and logouts are recorded for staff only', async () => {
+  const mentor = await quizMentor();
+  const email = 'activity@dhara.test';
+  const password = 'activity-pass-123';
+  const user = await User.create({ name: 'Activity Intern', email, role: 'intern', passwordHash: await hashPassword(password) });
+  const records = async (who = mentor) => (await who('GET', `/activity?intern=${user.id}`)).body.records;
+  assert.deepEqual(await records(), []);
+
+  const phone = client();
+  await phone('POST', '/auth/login', { email, password });
+  assert.equal((await phone('GET', '/activity')).status, 403, 'interns cannot see it');
+  let [first] = await records();
+  assert.equal(first.state, 'away', 'logged in, app not open');
+  assert.equal(first.logoutAt, null);
+  await phone('POST', '/auth/logout');
+  [first] = await records();
+  assert.equal(first.state, 'logged_out');
+  assert.equal(first.endedBy, 'logout');
+  assert.ok(new Date(first.logoutAt) >= new Date(first.loginAt));
+
+  // Changing the password keeps this login and ends the other device's.
+  const laptop = client();
+  await laptop('POST', '/auth/login', { email, password });
+  await phone('POST', '/auth/login', { email, password });
+  await phone('POST', '/auth/password', { currentPassword: password, newPassword: 'activity-pass-456' });
+  const after = await records();
+  assert.deepEqual(after.map((r) => r.endedBy), ['', 'password', 'logout']);
+  await phone('POST', '/auth/logout');
+  assert.equal((await records())[0].endedBy, 'logout', 'the same record is closed after a password change');
+
+  await phone('POST', '/auth/login', { email, password: 'activity-pass-456' });
+  await mentor('PATCH', `/interns/${user.id}/active`, { active: false });
+  assert.equal((await records())[0].endedBy, 'deactivated');
+
+  // Staff logins are not recorded.
+  const staffIds = (await User.find({ role: { $ne: 'intern' } })).map((u) => u._id);
+  assert.equal(await LoginRecord.countDocuments({ user: { $in: staffIds } }), 0);
 });

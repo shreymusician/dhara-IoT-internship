@@ -6,6 +6,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { config } from './config.js';
 import { announceChanges } from './live.js';
+import { activityRoutes } from './routes/activity.js';
 import { announcementRoutes } from './routes/announcements.js';
 import { assignmentRoutes } from './routes/assignments.js';
 import { attendanceRoutes } from './routes/attendance.js';
@@ -51,6 +52,7 @@ export function createApp() {
   app.use('/api/pincode', pincodeRoutes);
   app.use('/api/interns', internRoutes);
   app.use('/api/quiz', quizRoutes);
+  app.use('/api/activity', activityRoutes);
   app.use('/api/mentors', mentorRoutes);
   app.use('/api/invites', inviteRoutes);
   app.use('/api/assignments', assignmentRoutes);

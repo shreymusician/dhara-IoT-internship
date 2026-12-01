@@ -52,6 +52,9 @@ function DetailsForm({ saved: account, options }) {
     // "onChange" hides the "Saved" message as soon as something is edited again.
     <form className="card form auth wide" onSubmit={save} onChange={() => setDone(false)}>
       <h1>My account</h1>
+      {user.role === 'intern' && (
+        <p className="muted small">Your mentors can see when you log in and out of this app.</p>
+      )}
       <PhotoPicker src={shownPhoto} onChange={setPhoto} onRemove={() => setPhoto(null)} onBusy={setReadingPhoto} />
       <label>
         Full name
