@@ -27,6 +27,7 @@ import Invite from './pages/Invite.jsx';
 import Landing from './pages/Landing.jsx';
 import Login from './pages/Login.jsx';
 import Signup from './pages/Signup.jsx';
+import AI from './pages/AI.jsx';
 
 export default function App() {
   const { user } = useAuth();
@@ -76,6 +77,7 @@ export default function App() {
         )}
         <Route path="attendance" element={isStaff(user) ? <AdminAttendance /> : <InternAttendance />} />
         <Route path="resources" element={<Resources />} />
+        <Route path="ai" element={<AI />} />
         <Route path="announcements" element={<Announcements />} />
         <Route path="account" element={<Account />} />
         <Route path="*" element={<Navigate to="/" replace />} />

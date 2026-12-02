@@ -9,6 +9,88 @@ import PhotoPicker from '../components/PhotoPicker.jsx';
 import { ErrorText, Loading, formValues, useAction } from '../components/ui.jsx';
 import ChangePassword from './ChangePassword.jsx';
 
+function AIProviders() {
+  const ai = useApi('/ai/config', { live: false });
+  const [secret, setSecret] = useState('');
+  const [accountId, setAccountId] = useState('');
+  const [done, setDone] = useState('');
+  const action = useAction();
+
+  async function saveProvider(event) {
+    event.preventDefault();
+    setDone('');
+    await action.run(async () => {
+      await api('/ai/credentials/cloudflare', {
+        method: 'PUT',
+        body: { secret, accountId: accountId.trim() || undefined },
+      });
+      setSecret('');
+      setDone('Saved. Test the connection before using DHARA AI.');
+      ai.reload();
+    });
+  }
+
+  async function testProvider() {
+    setDone('');
+    await action.run(async () => {
+      const data = await api('/ai/credentials/cloudflare/test', { method: 'POST' });
+      setDone(`Connection test passed (${data.status}).`);
+      ai.reload();
+    });
+  }
+
+  async function revokeProvider() {
+    setDone('');
+    await action.run(async () => {
+      await api('/ai/credentials/cloudflare', { method: 'DELETE' });
+      setSecret('');
+      setDone('Credential revoked.');
+      ai.reload();
+    });
+  }
+
+  if (!ai.data) return <Loading error={ai.error} />;
+  return (
+    <section className="card form">
+      <h2>DHARA AI providers</h2>
+      <p className="muted">
+        AI is currently {ai.data.enabled ? 'enabled' : 'disabled while provider eligibility and privacy terms are reviewed'}.
+        Keys are encrypted on the server and never returned here.
+      </p>
+      <form className="form" onSubmit={saveProvider} onChange={() => setDone('')}>
+        <label>
+          Cloudflare API token
+          <input type="password" value={secret} onChange={(event) => setSecret(event.target.value)} maxLength="512" autoComplete="off" />
+        </label>
+        <label>
+          Cloudflare account ID
+          <input value={accountId} onChange={(event) => setAccountId(event.target.value)} maxLength="100" />
+        </label>
+        <ErrorText>{action.error}</ErrorText>
+        {done && <p className="success" role="status">{done}</p>}
+        <div className="actions">
+          <button disabled={!secret.trim() || action.busy}>Save credential</button>
+          {ai.data.credential && (
+            <>
+              <button type="button" className="ghost" onClick={testProvider} disabled={action.busy}>
+                Test connection
+              </button>
+              <button type="button" className="ghost" onClick={revokeProvider} disabled={action.busy}>
+                Revoke
+              </button>
+            </>
+          )}
+        </div>
+      </form>
+      {ai.data.credential && (
+        <p className="small">
+          Saved credential: <strong>{ai.data.credential.fingerprint}</strong>, status <strong>{ai.data.credential.status}</strong>.
+        </p>
+      )}
+    </section>
+  );
+}
+
 function DetailsForm({ saved: account, options }) {
   const { user, setUser } = useAuth();
   const [email, setEmail] = useState(user.email);
@@ -105,6 +187,7 @@ export default function Account() {
   return (
     <>
       <DetailsForm saved={account.data.user} options={options.data} />
+      <AIProviders />
       <ChangePassword />
     </>
   );

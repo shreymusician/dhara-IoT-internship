@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node --watch-path=src src/index.js",
     "start": "node src/index.js",
-    "test": "node --test --test-concurrency=1 test/api.test.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js",
+    "re-encrypt-ai-credentials": "node src/re-encrypt-ai-credentials.js",
     "reset-demo": "node src/reset-demo.js"
   },
   "dependencies": {

@@ -548,6 +548,19 @@ Never send documents to an embedding service without the same provider/privacy r
 7. **Add evidence-backed Admin reporting and human-reviewed credit recommendations in Phase 6.**
 8. **Complete production hardening, legal/privacy review, and staged rollout in Phase 7.**
 
+## Phase 1 correction architecture (1 December 2026)
+
+The corrective Phase 1 implementation retains the roadmap's provider-independent gateway direction and adds:
+
+- a `providerContract.js` normalized-provider error contract;
+- a Cloudflare Workers AI adapter that implements text, streaming, credential validation, provider usage metadata, and normalized errors;
+- a bounded provider retry router with `Retry-After` support;
+- active credential/conversation AbortController tracking;
+- explicit AES-GCM key versions and a controlled credential re-encryption script;
+- owner-scoped, consent-gated conversation lifecycle and atomic request reservations.
+
+Gemini, Groq, and OpenRouter remain unimplemented. The adapter boundary is established; each future provider still needs an adapter, credential shape, capability registry, provider-specific tests, and privacy/eligibility approval.
+
 ## Decisions requiring approval before implementation
 
 1. Confirm **single-internship v1** (recommended), or authorize a separate multi-cohort/mentor-assignment project.

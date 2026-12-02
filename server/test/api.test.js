@@ -474,6 +474,66 @@ async function loginAs({ email, password }) {
   return session;
 }
 
+test('DHARA AI config and credential lifecycle stay owner-scoped', async () => {
+  assert.equal((await client()('GET', '/ai/config')).status, 401);
+  const { session } = await demoIntern();
+  const config = await session('GET', '/ai/config');
+  assert.equal(config.status, 200);
+  assert.equal(config.body.enabled, false);
+  assert.equal(config.body.credential, null);
+
+  const saved = await session('PUT', '/ai/credentials/cloudflare', {
+    secret: 'test-cloudflare-token',
+    accountId: 'test-account',
+  });
+  assert.equal(saved.status, 200);
+  assert.equal(saved.body.credential.provider, 'cloudflare');
+  assert.equal(saved.body.credential.status, 'untested');
+  assert.equal(saved.body.credential.ciphertext, undefined);
+
+  assert.equal((await session('PUT', '/ai/preferences', {
+    provider: 'cloudflare',
+    model: config.body.providers[0].models[0].id,
+    noticeVersion: 'ai-notice-v1',
+    accepted: true,
+  })).status, 200);
+
+  assert.equal((await session('DELETE', '/ai/credentials/cloudflare')).status, 200);
+  assert.equal((await session('GET', '/ai/config')).body.credential, null);
+});
+
+test('DHARA AI consent and conversations are owned and delete safely', async () => {
+  const { session } = await demoIntern();
+  assert.equal((await session('PUT', '/ai/preferences', {
+    provider: 'cloudflare',
+    noticeVersion: 'ai-notice-v1',
+    accepted: false,
+  })).status, 400);
+  assert.equal((await session('PUT', '/ai/preferences', {
+    provider: 'cloudflare',
+    model: '@cf/meta/llama-3.1-8b-instruct-fast',
+    noticeVersion: 'ai-notice-v1',
+    accepted: true,
+  })).status, 200);
+
+  const created = await session('POST', '/ai/conversations', { title: 'Private test' });
+  assert.equal(created.status, 201);
+  const conversationId = created.body.conversation.id;
+  assert.equal((await session('GET', `/ai/conversations/${conversationId}/messages`)).status, 200);
+
+  const stranger = client();
+  await stranger('POST', '/auth/login', {
+    email: DEMO.interns[0].email,
+    password: DEMO.internPassword,
+  });
+  assert.equal((await stranger('GET', `/ai/conversations/${conversationId}/messages`)).status, 404);
+  assert.equal((await stranger('DELETE', `/ai/conversations/${conversationId}`)).status, 404);
+  assert.equal((await stranger('POST', `/ai/conversations/${conversationId}/messages`, { message: 'hello' })).status, 404);
+
+  assert.equal((await session('DELETE', `/ai/conversations/${conversationId}`)).status, 200);
+  assert.equal((await session('GET', `/ai/conversations/${conversationId}/messages`)).status, 404);
+});
+
 test('hierarchy: the Cohort Admin manages accounts, mentors run the internship', async () => {
   const boss = await loginAs({ email: 'new.mentor@dhara.test', password: DEMO.admin.password });
   const idOf = async (email) => String((await User.findOne({ email }))._id);

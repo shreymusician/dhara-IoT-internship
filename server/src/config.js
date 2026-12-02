@@ -29,6 +29,15 @@ export const config = {
   port: Number(process.env.PORT) || 4000,
   mongoUri: process.env.MONGODB_URI || '',
   jwtSecret: loadJwtSecret(),
+  ai: {
+    enabled: process.env.AI_ENABLED === 'true',
+    encryptionKey: process.env.AI_ENCRYPTION_KEY || '',
+    encryptionKeyVersion: process.env.AI_ENCRYPTION_KEY_VERSION || 'v1',
+    oldEncryptionKeys: process.env.AI_ENCRYPTION_OLD_KEYS || '',
+    cloudflareAccountId: process.env.CLOUDFLARE_ACCOUNT_ID || '',
+    cloudflareModel: process.env.CLOUDFLARE_MODEL || '@cf/meta/llama-3.1-8b-instruct-fast',
+    dailyLimit: Number(process.env.AI_DAILY_LIMIT) || 20,
+  },
   timezone: process.env.APP_TIMEZONE || 'Asia/Kolkata',
   admin: {
     name: process.env.ADMIN_NAME || 'DHARA Admin',

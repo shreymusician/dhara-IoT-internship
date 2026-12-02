@@ -17,7 +17,7 @@ function menuFor(user) {
   if (!isStaff(user)) {
     return [
       ['', [['/', 'My work']]],
-      ['Updates', [['/attendance', 'Attendance'], ['/announcements', 'Announcements'], ['/resources', 'Resources']]],
+      ['Updates', [['/ai', 'DHARA AI'], ['/attendance', 'Attendance'], ['/announcements', 'Announcements'], ['/resources', 'Resources']]],
     ];
   }
   return [
@@ -40,7 +40,7 @@ function menuFor(user) {
         ['/logins', 'Logins'],
       ],
     ],
-    ['Updates', [['/announcements', 'Announcements'], ['/resources', 'Resources']]],
+    ['Updates', [['/ai', 'DHARA AI'], ['/announcements', 'Announcements'], ['/resources', 'Resources']]],
   ];
 }
 

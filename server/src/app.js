@@ -22,6 +22,7 @@ import { authRoutes } from './routes/auth.js';
 import { dashboardRoutes } from './routes/dashboard.js';
 import { internRoutes } from './routes/interns.js';
 import { submissionRoutes } from './routes/submissions.js';
+import { aiRoutes } from './routes/ai.js';
 import { TOPICS } from './topics.js';
 import { HttpError } from './utils/http.js';
 
@@ -59,6 +60,7 @@ export function createApp() {
   app.use('/api/invites', inviteRoutes);
   app.use('/api/assignments', assignmentRoutes);
   app.use('/api/submissions', submissionRoutes);
+  app.use('/api/ai', aiRoutes);
   app.use('/api/dashboard', dashboardRoutes);
   app.use('/api/announcements', announcementRoutes);
   app.use('/api/resources', resourceRoutes);

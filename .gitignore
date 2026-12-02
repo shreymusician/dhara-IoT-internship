@@ -3,6 +3,11 @@ client/dist/
 server/.env
 server/.local-db/
 server/.local-secret
+server/.ai-local-key
+server/.env*.local
+server/.env
+*.pem
+*.key
 *.log
 
 .early.coverage
