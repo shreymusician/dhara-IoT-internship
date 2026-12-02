@@ -42,7 +42,7 @@ export default function DeleteIntern({ intern }) {
       {step === 0 ? (
         <div className="actions">
           <button type="button" className="danger" onClick={() => setStep(1)}>
-            Delete permanently…
+            Delete
           </button>
         </div>
       ) : (
