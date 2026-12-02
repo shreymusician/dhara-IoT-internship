@@ -225,6 +225,7 @@ They exist only in the local practice database.
 | `npm run reset-demo` | Clears the local practice data. Stop the app first |
 | `npm run build` | Builds the website for hosting |
 | `npm start` | Runs the backend, which also serves the built website on port 4000 |
+| `npm run backup` | Saves an encrypted copy of the database ([Backup and restore](#backup-and-restore)) |
 
 ### Save it as an app 📱
 
@@ -416,6 +417,65 @@ password (such as `@` or `#`) must be URL-encoded in the connection string.
 
 **Changing your mentor details later:** log in and open **My account** to edit your name, email, photo
 or password. Editing the `ADMIN_` lines in `.env` does not change an existing account.
+
+## Backup and restore
+
+The free Atlas cluster has no standard backups, so DHARA makes its own: one encrypted file
+(AES-256) holding the whole database. By default files go to a `dhara_backups` folder next to the
+project folder (`E:\dhara_backups`). Never put them in the project: this repository is public.
+
+**Set up once:** add `BACKUP_PASSPHRASE` (12+ characters, your own) to `server\.env`; see
+`server/.env.example` for `BACKUP_DIR` and `BACKUP_KEEP` (default 14). Keep a copy of the
+passphrase away from this computer. **Without it no backup can be opened.**
+
+**Back up now** (the database named by `MONGODB_URI`, or the practice database if that is empty):
+
+```powershell
+npm run backup
+```
+
+**Every day at 1 pm**, using Windows Task Scheduler (add `-At 21:00` for another time, `-Remove`
+to stop). It runs while you are signed in to Windows; a missed run happens later. Check
+`backup.log` in the backup folder now and then for `FAILED`.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File server\scripts\schedule-backup.ps1
+```
+
+**Restore:** stop the app first. Replace `FILE` with the full path of a backup. Look inside it:
+
+```powershell
+node server\src\restore.js FILE --info
+```
+
+Restore into an empty database:
+
+```powershell
+node server\src\restore.js FILE
+```
+
+If the database holds data, nothing happens unless you name it (usually `dhara_iot`). **This
+deletes the current data** and replaces it with the backup, after first saving the current data to a
+`before-restore-...` file:
+
+```powershell
+node server\src\restore.js FILE --replace dhara_iot
+```
+
+Add `--local` after `restore.js FILE` (or `node server\src\backup.js --local`) to use the
+practice database even when `.env` points to Atlas. It is a safe place to rehearse a restore.
+
+Good to know:
+
+- The practice database can only be backed up or restored while the app is stopped.
+- Changes made while a backup is running may be only partly included.
+- If a restore stops halfway, run it again with `--replace`, using the same backup file.
+- Saved DHARA AI keys also need the same `AI_ENCRYPTION_KEY` (or `server/.ai-local-key`), which is
+  not in the backup. `server/.env` is not in it either.
+- The files stay on one computer. Copy one to another drive from time to time.
+- `before-restore-...` files are never deleted automatically.
+- Backups contain interns' personal data. Deleting someone in the app does not remove them from
+  older backups.
 
 ## 6. Put it online (hosting)
 

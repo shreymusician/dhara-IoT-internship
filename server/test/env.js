@@ -11,5 +11,6 @@ Object.assign(process.env, {
   AI_ENCRYPTION_OLD_KEYS: '',
   CLOUDFLARE_ACCOUNT_ID: '',
   CLOUDFLARE_MODEL: '@cf/meta/llama-3.1-8b-instruct-fast',
+  BACKUP_PASSPHRASE: '',
   APP_TIMEZONE: 'Asia/Kolkata',
 });

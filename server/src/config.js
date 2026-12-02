@@ -44,6 +44,12 @@ export const config = {
     email: process.env.ADMIN_EMAIL || '',
     password: process.env.ADMIN_PASSWORD || '',
   },
+  backup: {
+    passphrase: process.env.BACKUP_PASSPHRASE || '',
+    // By default a "dhara_backups" folder next to the project folder.
+    dir: process.env.BACKUP_DIR || path.resolve(SERVER_DIR, '../../dhara_backups'),
+    keep: Number(process.env.BACKUP_KEEP || 14),
+  },
   pincodeApi: 'https://api.postalpincode.in/pincode/',
   localDbDir: path.join(SERVER_DIR, '.local-db'),
   clientDist: path.resolve(SERVER_DIR, '../client/dist'),

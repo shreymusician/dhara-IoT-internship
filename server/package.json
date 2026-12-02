@@ -8,7 +8,8 @@
     "start": "node src/index.js",
     "test": "node --test --test-concurrency=1 test/*.test.js",
     "re-encrypt-ai-credentials": "node src/re-encrypt-ai-credentials.js",
-    "reset-demo": "node src/reset-demo.js"
+    "reset-demo": "node src/reset-demo.js",
+    "backup": "node src/backup.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",

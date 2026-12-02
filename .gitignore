@@ -1,6 +1,9 @@
 node_modules/
 client/dist/
 server/.env
+dhara_backups/
+*.dhbak
+*.dhbak.partial
 server/.local-db/
 server/.local-secret
 server/.ai-local-key
