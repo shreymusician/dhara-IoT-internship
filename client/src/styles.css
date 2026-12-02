@@ -127,6 +127,9 @@ footer { text-align: center; padding: 1.4rem 1.25rem; background: var(--forest);
 .ai-message p { white-space: pre-wrap; margin: 0.25rem 0 0; }
 .ai-composer { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 0.7rem; margin-top: 0.8rem; }
 .ai-composer textarea { width: 100%; }
+.ai-layout > * { min-width: 0; }
+.ai-message { overflow-wrap: anywhere; }
+.auth.ai-providers { margin: 1.1rem auto; }
 
 /* cards and layout */
 .card {
@@ -548,10 +551,11 @@ button:not(:disabled):hover, a.button:hover { box-shadow: 0 4px 12px rgb(15 61 4
 
 @media (max-width: 600px) {
   .topic-row { grid-template-columns: 1fr; }
-  .ai-layout { grid-template-columns: 1fr; }
-  .ai-conversations { display: flex; align-items: center; justify-content: space-between; gap: 0.7rem; }
-  .ai-conversations h2 { margin: 0; }
-  .ai-transcript { max-height: 50vh; }
+  .ai-layout { grid-template-columns: minmax(0, 1fr); }
+  .ai-conversations > .ghost { width: 100%; }
+  .ai-conversations { max-height: 15rem; overflow-y: auto; }
+  .ai-composer { grid-template-columns: minmax(0, 1fr); }
+  .ai-transcript { max-height: 50vh; min-height: 200px; }
   .ai-message { max-width: 92%; }
 
   /* top bar: logo on the left, actions on the right, on one line */

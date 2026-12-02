@@ -1,3 +1,4 @@
+import './env.js'; // must stay first
 // Automatic checks of the main flows. Run with: npm test
 // Uses a throw-away database, so your real and practice data are not touched.
 import assert from 'node:assert/strict';
@@ -39,7 +40,9 @@ function client() {
       if (value) jar.set(name, value);
       else jar.delete(name);
     }
-    return { status: res.status, body: await res.json() };
+    // AI replies arrive as a stream of text instead of JSON.
+    const streamed = res.headers.get('content-type')?.startsWith('text/event-stream');
+    return { status: res.status, body: streamed ? await res.text() : await res.json() };
   };
 }
 
@@ -1049,4 +1052,57 @@ test('online status: staff see who has the app on screen', async () => {
   await closed;
   await pause();
   assert.equal((await now()).online, false);
+});
+
+test('DHARA AI chat: errors reach the browser, the newest question is sent, limits hold', async () => {
+  // A fresh intern, because earlier tests change the demo accounts.
+  const account = { email: 'ai.chat@dhara.test', password: 'ai-chat-pass-123' };
+  await User.create({ name: 'AI Intern', email: account.email, role: 'intern', passwordHash: await hashPassword(account.password) });
+  const session = client();
+  assert.equal((await session('POST', '/auth/login', account)).status, 200);
+  const realFetch = globalThis.fetch;
+  const before = { ...config.ai };
+  let mode = 'ok';
+  let sent;
+  globalThis.fetch = async (url, options) => {
+    if (!String(url).startsWith('https://api.cloudflare.com/')) return realFetch(url, options);
+    sent = { url: String(url), body: JSON.parse(options.body) };
+    if (mode === 'rejected') return new Response('{}', { status: 401 });
+    if (!sent.body.stream) return Response.json({ success: true, result: { response: 'OK' } });
+    return new Response('data: {"response":"fake answer"}\n\n', { status: 200 });
+  };
+  try {
+    Object.assign(config.ai, { enabled: true, dailyLimit: 100 });
+    await session('PUT', '/ai/credentials/cloudflare', { secret: 'fake', accountId: 'fake-account' });
+    await session('PUT', '/ai/preferences', { provider: 'cloudflare', noticeVersion: 'ai-notice-v1', accepted: true });
+    const testIt = () => session('POST', '/ai/credentials/cloudflare/test');
+    assert.equal((await testIt()).status, 200);
+    assert.ok(sent.url.endsWith('/ai/run/@cf/meta/llama-3.1-8b-instruct-fast'), 'model name is written literally');
+
+    const { conversation } = (await session('POST', '/ai/conversations', {})).body;
+    // The reply stream, or the error message if the request was refused.
+    const ask = async (message) => {
+      const { body } = await session('POST', `/ai/conversations/${conversation.id}/messages`, { message });
+      return typeof body === 'string' ? body : body.error;
+    };
+    for (let i = 1; i <= 25; i += 1) await ask(`question ${i}`);
+    assert.equal(sent.body.messages.at(-1).content, 'question 25');
+
+    mode = 'rejected';
+    const failed = await ask('will fail');
+    assert.match(failed, /event: error/);
+    assert.match(failed, /invalid or revoked/);
+
+    mode = 'ok';
+    await testIt();
+    config.ai.dailyLimit = 1;
+    assert.equal((await testIt()).status, 429, 'testing counts towards the limit');
+    assert.match(await ask('one too many'), /daily DHARA AI request limit/);
+
+    assert.equal((await session('GET', '/ai/conversations/abc/messages')).status, 404);
+  } finally {
+    globalThis.fetch = realFetch;
+    Object.assign(config.ai, before);
+    await session('DELETE', '/ai/credentials/cloudflare');
+  }
 });

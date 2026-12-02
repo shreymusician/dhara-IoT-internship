@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { requireLogin, requireRole } from '../middleware/auth.js';
 import { config } from '../config.js';
 import { cloudflareProvider } from '../ai/cloudflareAdapter.js';
+import { selectHistory } from '../ai/history.js';
 import { generateWithRetry } from '../ai/providerRouter.js';
 import { AIProviderError } from '../ai/providerContract.js';
 import { AIProviderCredential } from '../models/AIProviderCredential.js';
@@ -11,13 +12,15 @@ import { AIConversation } from '../models/AIConversation.js';
 import { AIMessage } from '../models/AIMessage.js';
 import { AIUsageBucket } from '../models/AIUsageBucket.js';
 import { encryptSecret } from '../utils/aiVault.js';
-import { HttpError, text } from '../utils/http.js';
+import { HttpError, objectId, text } from '../utils/http.js';
 
 export const aiRoutes = Router();
 aiRoutes.use(requireLogin, requireRole('admin', 'mentor', 'intern'));
 
 const NOTICE_VERSION = 'ai-notice-v1';
 const MAX_MESSAGES = 50;
+// The most recent messages that are looked at when choosing the AI's memory.
+const HISTORY_WINDOW = 40;
 const activeGenerations = new Map();
 const activeConversationGenerations = new Map();
 
@@ -71,24 +74,19 @@ function abortForConversation(conversationId) {
 }
 
 async function reserveUsage(userId, providerId) {
+  const today_ = { user: userId, provider: providerId, day: today() };
+  try {
+    await AIUsageBucket.updateOne(today_, { $setOnInsert: { reserved: 0 } }, { upsert: true });
+  } catch (error) {
+    if (error.code !== 11000) throw error; // another request created it first
+  }
   const bucket = await AIUsageBucket.findOneAndUpdate(
-    {
-      user: userId,
-      provider: providerId,
-      day: today(),
-      reserved: { $lt: config.ai.dailyLimit },
-    },
+    { ...today_, reserved: { $lt: config.ai.dailyLimit } },
     { $inc: { reserved: 1 } },
-    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
+    { returnDocument: 'after' },
   );
   if (!bucket) throw new HttpError(429, 'Your daily DHARA AI request limit has been reached.');
   return bucket;
-}
-
-async function accountProviderUsage(userId, providerId) {
-  await reserveUsage(userId, providerId).catch((error) => {
-    if (error instanceof HttpError && error.status === 429) throw error;
-  });
 }
 
 function safeProviderError(error) {
@@ -174,7 +172,7 @@ aiRoutes.post('/credentials/cloudflare/test', async (req, res) => {
   }).select('+ciphertext +iv +authTag');
   if (!record) throw new HttpError(404, 'No Cloudflare credential is saved.');
   if (record.status === 'revoked') throw new HttpError(401, 'The saved provider credential is revoked.');
-  await accountProviderUsage(req.user._id, 'cloudflare');
+  await reserveUsage(req.user._id, 'cloudflare');
   const controller = new AbortController();
   const unregister = registerGeneration(record._id, controller);
   try {
@@ -278,7 +276,7 @@ aiRoutes.post('/conversations', async (req, res) => {
 
 aiRoutes.get('/conversations/:id/messages', async (req, res) => {
   const conversation = await AIConversation.findOne({
-    _id: req.params.id,
+    _id: objectId(req.params.id, 'Conversation'),
     owner: req.user._id,
     status: 'active',
   });
@@ -301,7 +299,7 @@ aiRoutes.get('/conversations/:id/messages', async (req, res) => {
 
 aiRoutes.delete('/conversations/:id', async (req, res) => {
   const conversation = await AIConversation.findOne({
-    _id: req.params.id,
+    _id: objectId(req.params.id, 'Conversation'),
     owner: req.user._id,
   });
   if (!conversation) throw new HttpError(404, 'Conversation not found.');
@@ -313,7 +311,7 @@ aiRoutes.delete('/conversations/:id', async (req, res) => {
 
 aiRoutes.post('/conversations/:id/messages', async (req, res) => {
   const conversation = await AIConversation.findOne({
-    _id: req.params.id,
+    _id: objectId(req.params.id, 'Conversation'),
     owner: req.user._id,
     status: 'active',
   });
@@ -393,10 +391,12 @@ aiRoutes.post('/conversations/:id/messages', async (req, res) => {
   });
 
   try {
-    const history = await AIMessage.find({ conversation: conversation._id })
-      .sort({ sequence: 1 })
-      .limit(20)
+    // Newest first from the database, then put back in order. Failed replies are left out.
+    const recent = await AIMessage.find({ conversation: conversation._id, state: 'complete' })
+      .sort({ sequence: -1 })
+      .limit(HISTORY_WINDOW)
       .lean();
+    const history = selectHistory(recent.reverse().map(({ role, content }) => ({ role, content })));
     const model = preference.model || config.ai.cloudflareModel;
     const result = await generateWithRetry({
       provider: cloudflareProvider,
@@ -404,7 +404,7 @@ aiRoutes.post('/conversations/:id/messages', async (req, res) => {
       model,
       messages: [
         { role: 'system', content: 'You are DHARA AI. Help with the internship clearly and honestly. Do not claim access to records that were not provided. Do not perform account, assignment, quiz, or publication actions.' },
-        ...history.map((item) => ({ role: item.role, content: item.content })),
+        ...history,
       ],
       stream: true,
       signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]),
@@ -440,29 +440,37 @@ aiRoutes.post('/conversations/:id/messages', async (req, res) => {
     });
   } catch (error) {
     interrupted = controller.signal.aborted || !res.writable || res.destroyed || interrupted;
-    const stillConversation = await AIConversation.exists({ _id: conversation._id, owner: req.user._id });
-    if (stillConversation) {
-      await AIMessage.create({
-        conversation: conversation._id,
-        sequence: assistantSequence,
-        role: 'assistant',
-        content: partial,
-        state: interrupted ? 'partial' : 'failed',
-        provider: 'cloudflare',
-        model: preference.model || config.ai.cloudflareModel,
-        requestId,
-      });
-    }
-    if (error instanceof AIProviderError) {
-      if (error.category === 'authentication_failure') {
-        await AIProviderCredential.updateOne({ _id: credential._id }, { status: 'invalid' });
+    const failure =
+      error instanceof AIProviderError && !interrupted
+        ? safeProviderError(error)
+        : interrupted
+          ? { code: 'generation_interrupted', message: 'Generation was stopped.' }
+          : { code: 'provider_unavailable', message: 'The provider request failed.' };
+    if (res.writable && !res.destroyed) sse(res, 'error', failure);
+    try {
+      if (await AIConversation.exists({ _id: conversation._id, owner: req.user._id })) {
+        await AIMessage.create({
+          conversation: conversation._id,
+          sequence: assistantSequence,
+          role: 'assistant',
+          // A reply cannot be empty, so the reason is kept when nothing arrived.
+          content: partial || failure.message,
+          state: interrupted ? 'partial' : 'failed',
+          provider: 'cloudflare',
+          model: preference.model || config.ai.cloudflareModel,
+          requestId,
+        });
       }
-      if (['quota_exhaustion', 'rate_limit'].includes(error.category)) {
-        await AIProviderCredential.updateOne({ _id: credential._id }, { status: 'unavailable' });
+      if (error instanceof AIProviderError && !interrupted) {
+        if (error.category === 'authentication_failure') {
+          await AIProviderCredential.updateOne({ _id: credential._id }, { status: 'invalid' });
+        }
+        if (['quota_exhaustion', 'rate_limit'].includes(error.category)) {
+          await AIProviderCredential.updateOne({ _id: credential._id }, { status: 'unavailable' });
+        }
       }
-      sse(res, 'error', { code: error.category, message: safeProviderError(error).message });
-    } else {
-      sse(res, 'error', { code: interrupted ? 'generation_interrupted' : 'provider_unavailable', message: interrupted ? 'Generation was interrupted.' : 'The provider request failed.' });
+    } catch (saveError) {
+      console.error('Could not save the failed AI reply:', saveError.message);
     }
   } finally {
     unregister();

@@ -20,6 +20,11 @@ function readSse(text) {
   return events;
 }
 
+// A random ID for one question. crypto.randomUUID() exists only on HTTPS or
+// localhost; getRandomValues() also works on a plain network address.
+const newRequestId = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+
 export default function AI() {
   const config = useApi('/ai/config', { live: false });
   const [conversationId, setConversationId] = useState('');
@@ -94,68 +99,74 @@ export default function AI() {
     event.preventDefault();
     if (!message.trim() || !conversationId) return;
     const text = message.trim();
+    const localId = `local-${Date.now()}`;
+    const replyId = `reply-${Date.now()}`;
     setMessage('');
-    setMessages((old) => [...old, { id: `local-${Date.now()}`, role: 'user', content: text, state: 'complete' }]);
+    setMessages((old) => [...old, { id: localId, role: 'user', content: text, state: 'complete' }]);
+    // Changes the reply that is being written, or replaces it.
+    const setReply = (change) =>
+      setMessages((old) => old.map((entry) => (entry.id === replyId ? { ...entry, ...change(entry) } : entry)));
+
     action.run(async () => {
       const controller = new AbortController();
       setGenerationController(controller);
-      let response;
+      let started = false;
       try {
-        response = await fetch(`/api/ai/conversations/${conversationId}/messages`, {
+        const response = await fetch(`/api/ai/conversations/${conversationId}/messages`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: text, requestId: crypto.randomUUID() }),
+          body: JSON.stringify({ message: text, requestId: newRequestId() }),
           signal: controller.signal,
+        }).catch((error) => {
+          throw controller.signal.aborted ? error : new Error('Cannot reach the server.');
         });
-      } catch {
-        setGenerationController(null);
-        throw new Error('Cannot reach the server.');
-      }
-      if (!response.ok) {
-        setGenerationController(null);
-        const body = await response.json().catch(() => ({}));
-        throw new Error(body.error || 'The AI request failed.');
-      }
-      const reader = response.body?.getReader();
-      if (!reader) {
-        setGenerationController(null);
-        throw new Error('Streaming is not supported by this browser.');
-      }
-      const decoder = new TextDecoder();
-      let buffered = '';
-      let assistantId = '';
-      let completed = false;
-      setMessages((old) => [...old, { id: 'streaming-assistant', role: 'assistant', content: '', state: 'partial' }]);
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffered += decoder.decode(value, { stream: true });
-        const blocks = buffered.split('\n\n');
-        buffered = blocks.pop() || '';
-        for (const block of blocks) {
-          const item = readSse(block + '\n\n')[0];
-          if (!item) continue;
-          if (item.event === 'message.completed') {
-            assistantId = item.data.messageId;
-            completed = true;
-          } else if (item.event === 'message.delta') {
-            setMessages((old) => old.map((entry) => entry.id === 'streaming-assistant'
-              ? { ...entry, content: `${entry.content}${item.data.text}` }
-              : entry));
-          } else if (item.event === 'error') {
-            setMessages((old) => [...old.filter((entry) => entry.id !== 'streaming-assistant'), {
-              id: `failed-${Date.now()}`,
-              role: 'assistant',
-              content: item.data.message,
-              state: 'failed',
-            }]);
+        if (!response.ok) {
+          const body = await response.json().catch(() => ({}));
+          throw new Error(body.error || 'The AI request failed.');
+        }
+        const reader = response.body?.getReader();
+        if (!reader) throw new Error('Streaming is not supported by this browser.');
+        started = true;
+        const decoder = new TextDecoder();
+        let buffered = '';
+        let state = 'partial';
+        setMessages((old) => [...old, { id: replyId, role: 'assistant', content: '', state }]);
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffered += decoder.decode(value, { stream: true });
+          const blocks = buffered.split('\n\n');
+          buffered = blocks.pop() || '';
+          for (const block of blocks) {
+            const item = readSse(`${block}\n\n`)[0];
+            if (item?.event === 'message.delta') {
+              setReply((entry) => ({ content: entry.content + item.data.text }));
+            } else if (item?.event === 'message.completed') {
+              state = 'complete';
+              setReply(() => ({ state }));
+            } else if (item?.event === 'error') {
+              state = 'failed';
+              setReply((entry) => ({ state, content: entry.content ? `${entry.content}\n\n${item.data.message}` : item.data.message }));
+            }
           }
         }
+        if (state === 'partial') setReply((entry) => ({ content: entry.content || 'The reply ended early. Please try again.' }));
+      } catch (error) {
+        // Pressing "Stop" is not a failure.
+        if (controller.signal.aborted) {
+          setReply((entry) => ({ content: `${entry.content}\n\n(Stopped)`.trim() }));
+          return;
+        }
+        // Nothing was sent: give the question back so it is not lost.
+        if (!started) {
+          setMessages((old) => old.filter((entry) => entry.id !== localId));
+          setMessage(text);
+        }
+        throw error;
+      } finally {
+        setGenerationController(null);
+        config.reload(); // today's usage count
       }
-      setGenerationController(null);
-      setMessages((old) => old.map((entry) => entry.id === 'streaming-assistant'
-        ? { ...entry, id: assistantId || entry.id, state: completed ? 'complete' : 'partial' }
-        : entry));
     });
   }
 
@@ -239,7 +250,7 @@ export default function AI() {
                   <p>{item.content}</p>
                 </article>
               ))}
-              {action.busy && <p className="muted">DHARA AI is answering…</p>}
+              {generationController && <p className="muted">DHARA AI is answering…</p>}
             </div>
             <ErrorText>{action.error}</ErrorText>
             <form className="ai-composer" onSubmit={send}>

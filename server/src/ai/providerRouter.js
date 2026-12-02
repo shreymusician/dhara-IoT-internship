@@ -6,14 +6,19 @@ export function wait(ms) {
 
 export async function generateWithRetry({ provider, credential, model, messages, stream, signal, onDelta, maxAttempts = 2 }) {
   let lastError;
+  let streamed = false; // once words are on screen, trying again would repeat them
+  const deliver = onDelta && ((chunk) => {
+    streamed = true;
+    onDelta(chunk);
+  });
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     try {
-      return await provider.generate({ credential, model, messages, stream, signal, onDelta });
+      return await provider.generate({ credential, model, messages, stream, signal, onDelta: deliver });
     } catch (error) {
       lastError = error instanceof AIProviderError
         ? error
         : new AIProviderError('provider_unavailable', 'The provider failed unexpectedly.');
-      if (!canRetry(lastError) || attempt === maxAttempts) break;
+      if (streamed || signal?.aborted || !canRetry(lastError) || attempt === maxAttempts) break;
       const delay = lastError.retryAfterMs ?? Math.min(1000 * (2 ** (attempt - 1)), 4000);
       await wait(delay);
     }

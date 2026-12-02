@@ -32,7 +32,7 @@ export const cloudflareProvider = {
     let response;
     try {
       response = await fetchImpl(
-        `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${encodeURIComponent(model)}`,
+        `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${encodeURI(model)}`,
         {
           method: 'POST',
           headers: {

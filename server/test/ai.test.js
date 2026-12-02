@@ -1,3 +1,4 @@
+import './env.js'; // must stay first
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { encryptSecret, decryptSecret, reEncryptEnvelope, activeEncryptionKeyVersion } from '../src/utils/aiVault.js';

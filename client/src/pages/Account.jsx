@@ -51,8 +51,8 @@ function AIProviders() {
 
   if (!ai.data) return <Loading error={ai.error} />;
   return (
-    <section className="card form">
-      <h2>DHARA AI providers</h2>
+    <section className="card form auth wide ai-providers">
+      <h1>DHARA AI providers</h1>
       <p className="muted">
         AI is currently {ai.data.enabled ? 'enabled' : 'disabled while provider eligibility and privacy terms are reviewed'}.
         Keys are encrypted on the server and never returned here.

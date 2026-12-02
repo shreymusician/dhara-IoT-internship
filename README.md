@@ -85,6 +85,16 @@ or **Active 5 min ago** otherwise: on the dashboard, Interns, Mentors and intern
 Switching to another app or tab counts as offline. A phone that loses its connection may
 look online for up to a minute. Interns do not see anyone's status.
 
+### DHARA AI (early, off by default) 🤖
+
+An AI chat for approved accounts. It stays off unless `AI_ENABLED=true` in `server/.env`. Each
+person saves their own Cloudflare API token and account ID on **My account**, tests it, and
+accepts the AI notice. Tokens are stored encrypted (`AI_ENCRYPTION_KEY`; while developing a key
+file `server/.ai-local-key` is used, and losing it makes saved tokens unreadable).
+
+Messages are sent to Cloudflare. It has been tested only with a fake provider, and the audit in
+`DHARA_AI_PHASE1_FINAL_VERIFICATION.md` lists what is still open. Get DHARA's approval first.
+
 ### The Dhara Quiz 📝
 
 **Design it** (Cohort Admin or mentor): **Dhara Quiz** in the menu. Set the title, instructions,
@@ -176,7 +186,7 @@ They exist only in the local practice database.
 | Command | What it does |
 |---|---|
 | `npm run dev:lan` | Like `npm run dev`, but other devices on the same network can open `http://<your-IP>:5173`. Traffic is not encrypted, so use trusted networks only |
-| `npm test` | Runs 31 automatic checks of the backend (uses a throw-away database) |
+| `npm test` | Runs 39 automatic checks of the backend (uses a throw-away database) |
 | `npm run reset-demo` | Clears the local practice data. Stop the app first |
 | `npm run build` | Builds the website for hosting |
 | `npm start` | Runs the backend, which also serves the built website on port 4000 |
