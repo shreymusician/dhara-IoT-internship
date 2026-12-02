@@ -316,8 +316,7 @@ dhara_iot_project/
 │  │  ├─ live.js            listens for changes
 │  │  ├─ components/        reusable pieces (bars, badges, forms)
 │  │  ├─ pages/             one file per screen (admin/, intern/, quiz/)
-│  │  ├─ styles.css         DHARA colours, layout and CSS animations
-│  │  └─ logbook.css        the "field logbook" look of the pages after logging in
+│  │  └─ styles.css         DHARA colours, layout and CSS animations
 │  └─ public/
 │     ├─ logo.png           official logo (unchanged copy), shown on the pages
 │     ├─ icons/             browser tab icons, and app-*.png for the installed phone app

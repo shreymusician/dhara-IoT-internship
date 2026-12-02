@@ -8,11 +8,6 @@ import '@fontsource/outfit/latin-400.css';
 import '@fontsource/outfit/latin-600.css';
 import '@fontsource/outfit/latin-800.css';
 import './styles.css';
-// The look of the pages after logging in. The browser downloads these two fonts only there.
-import '@fontsource/zilla-slab/latin-700.css';
-import '@fontsource/ibm-plex-mono/latin-400.css';
-import '@fontsource/ibm-plex-mono/latin-600.css';
-import './logbook.css';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
