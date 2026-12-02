@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { api, useApi } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import Avatar from '../../components/Avatar.jsx';
@@ -16,6 +16,7 @@ export default function Interns() {
   const action = useAction();
   const [search, setSearch] = useState('');
   const [batch, setBatch] = useState('');
+  const removed = useLocation().state?.removed; // set after a permanent delete
 
   function addIntern(event) {
     event.preventDefault();
@@ -47,6 +48,11 @@ export default function Interns() {
           Download spreadsheet (CSV)
         </a>
       </PageHead>
+      {removed && (
+        <p className="notice" role="status">
+          {removed} was permanently deleted.
+        </p>
+      )}
       {created && <TempPassword info={created} onClose={() => setCreated(null)} />}
       {adding && (
         <form className="card form" onSubmit={addIntern}>

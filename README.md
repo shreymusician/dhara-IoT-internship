@@ -23,6 +23,7 @@ Everyone belongs to **one internship**, so interns are not split between mentors
 | Design, send and mark the Dhara Quiz | ✅ | ✅ | applicants take it |
 | Add or edit interns | ✅ | - | - |
 | Deactivate or reactivate interns | ✅ | ✅ | - |
+| Delete an intern permanently (email and your password) | ✅ | ✅ | - |
 | See interns and their progress | ✅ | ✅ | self |
 | Create assignments and review work | ✅ | ✅ | submits own |
 | Change an assignment | any | ones they created | - |
@@ -221,7 +222,7 @@ They exist only in the local practice database.
 | Command | What it does |
 |---|---|
 | `npm run dev:lan` | Like `npm run dev`, but other devices on the same network can open `http://<your-IP>:5173`. Traffic is not encrypted, so use trusted networks only |
-| `npm test` | Runs 46 automatic checks of the backend (uses a throw-away database) |
+| `npm test` | Runs 51 automatic checks of the backend (uses a throw-away database) |
 | `npm run reset-demo` | Clears the local practice data. Stop the app first |
 | `npm run build` | Builds the website for hosting |
 | `npm start` | Runs the backend, which also serves the built website on port 4000 |
@@ -355,6 +356,7 @@ dhara_iot_project/
 | `POST /api/invites/open`, `/accept` | invited person | claim a link, create the mentor account |
 | `GET, POST /api/interns` | staff list, Cohort Admin adds | list, add |
 | `GET, PATCH /api/interns/:id` | admin | view, edit, deactivate |
+| `DELETE /api/interns/:id` | admin, mentor | permanent removal, needs `confirmEmail` and your `password` |
 | `POST /api/interns/:id/reset-password` | admin | new temporary password |
 | `GET /api/assignments`, `/:id` | both | admin: all, intern: own |
 | `POST /api/assignments`, `PATCH, DELETE /:id` | admin | manage |

@@ -1,5 +1,7 @@
-// Interns. All staff can view them; only the Cohort Admin changes accounts.
+// Interns. All staff can view them, deactivate them and delete them permanently;
+// only the Cohort Admin changes their details.
 import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
 import { requireLogin, requireRole } from '../middleware/auth.js';
 import { Assignment } from '../models/Assignment.js';
 import { Session } from '../models/Session.js';
@@ -8,7 +10,8 @@ import { User } from '../models/User.js';
 import { attendanceOf } from '../utils/attendance.js';
 import { toCsv } from '../utils/csv.js';
 import * as check from '../utils/http.js';
-import { hashPassword, temporaryPassword } from '../utils/passwords.js';
+import { checkPassword, hashPassword, temporaryPassword } from '../utils/passwords.js';
+import { removeIntern } from '../utils/removeIntern.js';
 import { indexSubmissions, internProgress, pairKey, statusOf, today } from '../utils/progress.js';
 import { approvedInterns } from '../utils/scope.js';
 import { QuizAttempt } from '../models/QuizAttempt.js';
@@ -187,6 +190,39 @@ internRoutes.patch('/:id/active', async (req, res) => {
   await intern.save();
   if (!active) await endRecords({ user: intern._id }, 'deactivated');
   res.json({ intern: intern.toPublic() });
+});
+
+// Stops someone at an unlocked computer from guessing the staff member's password.
+const deleteLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  keyGenerator: (req) => req.user.id,
+  skipSuccessfulRequests: true,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: { error: 'Too many failed attempts. Please wait 15 minutes.' },
+});
+
+// Permanent removal, for the Cohort Admin and mentors. It is checked twice: the
+// intern's email must be typed, and the staff member must give their own password.
+// A wrong password answers 403, because 401 would log the staff member out.
+internRoutes.delete('/:id', deleteLimiter, async (req, res) => {
+  const intern = await findIntern(req.params.id);
+  const { confirmEmail, password } = req.body ?? {};
+  if (typeof confirmEmail !== 'string' || confirmEmail.trim().toLowerCase() !== intern.email) {
+    throw new check.HttpError(400, 'The email you typed does not match this intern.');
+  }
+  if (typeof password !== 'string' || !password || password.length > 200) {
+    throw new check.HttpError(400, 'Enter your own password to confirm.');
+  }
+  const staff = await User.findById(req.user._id).select('+passwordHash');
+  if (!(await checkPassword(password, staff.passwordHash))) {
+    throw new check.HttpError(403, 'Your password is not correct.');
+  }
+  await removeIntern(intern);
+  // Only internal ids, so the server log keeps no personal details.
+  console.log(`Intern ${intern.id} was permanently deleted by ${req.user.role} ${req.user.id}.`);
+  res.json({ ok: true });
 });
 
 internRoutes.post('/:id/reset-password', cohortAdmin, async (req, res) => {

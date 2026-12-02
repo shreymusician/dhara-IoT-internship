@@ -16,6 +16,10 @@ import { attachLive } from '../src/live.js';
 import { hashPassword } from '../src/utils/passwords.js';
 import { QuizAttempt } from '../src/models/QuizAttempt.js';
 import { LoginRecord } from '../src/models/LoginRecord.js';
+import { AIConversation } from '../src/models/AIConversation.js';
+import { AIMessage } from '../src/models/AIMessage.js';
+import { Assignment } from '../src/models/Assignment.js';
+import { Session } from '../src/models/Session.js';
 import { DEMO, seedDemoData } from '../src/seed.js';
 import { daysUntil, today } from '../src/utils/progress.js';
 import { shuffleQuestions } from '../src/utils/quiz.js';
@@ -1335,4 +1339,49 @@ test('interns are told how many days are left before a due date', () => {
   assert.equal(daysUntil(today()), 0);
   assert.equal(daysUntil(''), null);
   assert.equal(daysUntil('2000-01-02') - daysUntil('2000-01-01'), 1);
+});
+
+test('mentors can permanently delete an intern, only after both confirmations', async () => {
+  const mentor = await quizMentor();
+  const email = 'forever@dhara.test';
+  const target = await User.create({
+    name: 'Forever Gone', email, role: 'intern', passwordHash: await hashPassword(DEMO.internPassword),
+  });
+  const other = await User.create({
+    name: 'Stays Here', email: 'stays@dhara.test', role: 'intern', passwordHash: await hashPassword(DEMO.internPassword),
+  });
+  const assignment = await Assignment.create({
+    title: 'Practice', topic: 'IoT Fundamentals', description: 'Made up.', assignedTo: [target._id, other._id],
+  });
+  await Submission.create({ assignment: assignment._id, intern: target._id, answer: 'x', submittedAt: new Date() });
+  const session = await Session.create({
+    title: 'Practice', date: today(),
+    records: [{ intern: target._id, status: 'present' }, { intern: other._id, status: 'late' }],
+  });
+  const conversation = await AIConversation.create({ owner: target._id, title: 'Practice' });
+  await AIMessage.create({ conversation: conversation._id, sequence: 1, role: 'user', content: 'Hello' });
+  const theirs = client();
+  await theirs('POST', '/auth/login', { email, password: DEMO.internPassword });
+
+  const good = { confirmEmail: ' Forever@dhara.test ', password: 'quiz-mentor-pass' };
+  const remove = (who, body) => who('DELETE', `/interns/${target.id}`, body);
+  assert.equal((await remove(theirs, good)).status, 403, 'interns cannot delete');
+  assert.equal((await remove(client(), good)).status, 401);
+  assert.equal((await remove(mentor, undefined)).status, 400);
+  assert.equal((await remove(mentor, { ...good, confirmEmail: other.email })).status, 400);
+  assert.equal((await remove(mentor, { confirmEmail: email })).status, 400);
+  assert.equal((await remove(mentor, { ...good, password: 'wrong-password-1' })).status, 403);
+  assert.ok(await User.exists({ _id: target._id }), 'nothing is removed without both confirmations');
+  assert.equal((await mentor('GET', '/auth/me')).status, 200, 'a wrong password does not log the mentor out');
+
+  assert.equal((await remove(mentor, good)).status, 200);
+  assert.equal(await User.exists({ _id: target._id }), null);
+  assert.equal(await Submission.countDocuments({ intern: target._id }), 0);
+  assert.equal(await LoginRecord.countDocuments({ user: target._id }), 0);
+  assert.equal(await AIConversation.countDocuments({ owner: target._id }), 0);
+  assert.equal(await AIMessage.countDocuments({ conversation: conversation._id }), 0);
+  assert.deepEqual((await Assignment.findById(assignment._id)).assignedTo.map(String), [other.id]);
+  assert.deepEqual((await Session.findById(session._id)).records.map((r) => String(r.intern)), [other.id]);
+  assert.equal((await theirs('GET', '/auth/me')).status, 401);
+  assert.equal((await remove(mentor, good)).status, 404);
 });

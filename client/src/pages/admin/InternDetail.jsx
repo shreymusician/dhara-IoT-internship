@@ -4,6 +4,7 @@ import { api, useApi } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import { isCohortAdmin } from '../../roles.js';
 import Avatar from '../../components/Avatar.jsx';
+import DeleteIntern from '../../components/DeleteIntern.jsx';
 import { ActiveStatus } from '../../presence.jsx';
 import LoginTable from '../../components/LoginTable.jsx';
 import ProfileDetails from '../../components/ProfileDetails.jsx';
@@ -170,7 +171,7 @@ export default function InternDetail() {
         <h2>Account access</h2>
         <p className="muted">
           {intern.active
-            ? 'Deactivating logs them out and closes the internship pages to them. Their work and attendance are kept.'
+            ? 'Deactivating is temporary: it logs them out and closes the internship pages to them. Their work and attendance are kept.'
             : 'This account is deactivated. Reactivate it to let them use the internship pages again.'}
         </p>
         <ErrorText>{action.error}</ErrorText>
@@ -180,6 +181,7 @@ export default function InternDetail() {
           </button>
         </div>
       </section>
+      <DeleteIntern intern={intern} key={intern.id} />
     </>
   );
 }
