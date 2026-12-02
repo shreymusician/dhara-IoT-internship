@@ -319,7 +319,7 @@ dhara_iot_project/
 │  │  └─ styles.css         DHARA colours, layout and CSS animations
 │  └─ public/
 │     ├─ logo.png           official logo (unchanged copy), shown on the pages
-│     ├─ icons/             internship group logo, only for tab and app icons
+│     ├─ icons/             browser tab icons, and app-*.png for the installed phone app
 │     └─ manifest.webmanifest  name and icons used when the site is saved as an app
 └─ package.json             commands for the whole project
 ```
