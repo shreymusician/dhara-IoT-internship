@@ -1341,6 +1341,27 @@ test('interns are told how many days are left before a due date', () => {
   assert.equal(daysUntil('2000-01-02') - daysUntil('2000-01-01'), 1);
 });
 
+test('nobody can edit another person\'s personal details, whatever their rank', async () => {
+  const boss = client();
+  await boss('POST', '/auth/login', { email: 'new.mentor@dhara.test', password: DEMO.admin.password });
+  const mentor = await quizMentor();
+  const intern = await User.create({
+    name: 'Own Details', email: 'own@dhara.test', role: 'intern', passwordHash: await hashPassword(DEMO.internPassword),
+  });
+  const guide = await User.findOne({ email: 'quiz.mentor@dhara.test' });
+  const changes = [{ name: 'Renamed' }, { email: 'taken.over@dhara.test' }, { college: 'Elsewhere' }, { batch: 'B', name: 'Renamed' }];
+  for (const change of changes) {
+    assert.equal((await boss('PATCH', `/interns/${intern.id}`, change)).status, 403);
+    assert.equal((await mentor('PATCH', `/interns/${intern.id}`, change)).status, 403);
+    assert.equal((await boss('PATCH', `/mentors/${guide.id}`, change)).status, 403);
+  }
+  const kept = await User.findById(intern.id);
+  assert.deepEqual([kept.name, kept.email, kept.batch], ['Own Details', 'own@dhara.test', '']);
+  assert.equal((await User.findById(guide.id)).name, 'Quiz Mentor');
+  // The batch is not a personal detail.
+  assert.equal((await boss('PATCH', `/interns/${intern.id}`, { batch: 'Practice Batch' })).status, 200);
+});
+
 test('mentors can permanently delete an intern, only after both confirmations', async () => {
   const mentor = await quizMentor();
   const email = 'forever@dhara.test';

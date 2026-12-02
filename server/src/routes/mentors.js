@@ -1,9 +1,10 @@
-// Cohort Admin only: view, edit and deactivate mentors.
+// Cohort Admin only: view and deactivate mentors. Mentors edit their own details.
 // New mentors join through an invitation link (see invites.js).
 import { Router } from 'express';
 import { requireLogin, requireRole } from '../middleware/auth.js';
 import { User } from '../models/User.js';
 import * as check from '../utils/http.js';
+import { refusePersonalChanges } from '../utils/scope.js';
 import { hashPassword, temporaryPassword } from '../utils/passwords.js';
 
 export const mentorRoutes = Router();
@@ -15,24 +16,15 @@ async function findMentor(id) {
   return mentor;
 }
 
-async function freeEmail(email, exceptId) {
-  await User.deleteOne({ email, role: 'intern', rejected: true });
-  if (await User.exists({ email, _id: { $ne: exceptId } })) {
-    throw new check.HttpError(409, 'Someone with this email already exists.');
-  }
-  return email;
-}
-
 mentorRoutes.get('/', async (req, res) => {
   const mentors = await User.find({ role: 'mentor' }).sort({ name: 1 });
   res.json({ mentors: mentors.map((m) => m.toDetailed()) });
 });
 
 mentorRoutes.patch('/:id', async (req, res) => {
+  refusePersonalChanges(req.body);
   const mentor = await findMentor(req.params.id);
   const body = req.body ?? {};
-  if (body.name !== undefined) mentor.name = check.text(body.name, 'Name', { max: 100 });
-  if (body.email !== undefined) mentor.email = await freeEmail(check.email(body.email), mentor._id);
   if (body.active !== undefined) {
     if (typeof body.active !== 'boolean') throw new check.HttpError(400, 'Active must be true or false.');
     mentor.active = body.active;

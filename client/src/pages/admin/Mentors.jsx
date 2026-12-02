@@ -1,30 +1,18 @@
-// Cohort Admin only: invite and manage mentors.
+// Cohort Admin only: invite and manage mentors. Mentors edit their own details.
 import { useState } from 'react';
 import { api, useApi } from '../../api.js';
 import Avatar from '../../components/Avatar.jsx';
 import { ActiveStatus } from '../../presence.jsx';
 import InviteLinks from '../../components/InviteLinks.jsx';
 import ProfileDetails from '../../components/ProfileDetails.jsx';
-import { ErrorText, Loading, TempPassword, formValues, useAction, PageHead } from '../../components/ui.jsx';
+import { ErrorText, Loading, TempPassword, useAction, PageHead } from '../../components/ui.jsx';
 
 export default function Mentors() {
   const { data, error, reload } = useApi('/mentors');
-  // The mentor being edited, or null
-  const [editing, setEditing] = useState(null);
   const [temp, setTemp] = useState(null);
   const action = useAction();
 
   if (!data) return <Loading error={error} />;
-
-  function save(event) {
-    event.preventDefault();
-    const body = formValues(event.currentTarget);
-    action.run(async () => {
-      await api(`/mentors/${editing.id}`, { method: 'PATCH', body });
-      setEditing(null);
-      reload();
-    });
-  }
 
   function toggleActive(mentor) {
     if (mentor.active && !window.confirm(`Deactivate ${mentor.name}? They will lose access.`)) return;
@@ -46,27 +34,6 @@ export default function Mentors() {
     <>
       <PageHead title="Mentors" text="Your mentors are listed first. Invite a new one below the list." />
       {temp && <TempPassword info={temp} onClose={() => setTemp(null)} />}
-      {editing && (
-        <form className="card form" onSubmit={save} key={editing.id}>
-          <h2>Edit {editing.name}</h2>
-          <div className="row">
-            <label>
-              Full name
-              <input name="name" defaultValue={editing.name} maxLength={100} required />
-            </label>
-            <label>
-              Email (used to log in)
-              <input type="email" name="email" defaultValue={editing.email} required />
-            </label>
-          </div>
-          <div className="actions">
-            <button disabled={action.busy}>Save changes</button>
-            <button type="button" className="ghost" onClick={() => setEditing(null)}>
-              Cancel
-            </button>
-          </div>
-        </form>
-      )}
       <ErrorText>{action.error}</ErrorText>
       <section className="card">
         {data.mentors.length === 0 ? (
@@ -86,9 +53,6 @@ export default function Mentors() {
                   </div>
                 </div>
                 <span className="actions">
-                  <button className="ghost" onClick={() => setEditing(m)}>
-                    Edit
-                  </button>
                   <button className="ghost" onClick={() => resetPassword(m)} disabled={action.busy}>
                     Reset password
                   </button>

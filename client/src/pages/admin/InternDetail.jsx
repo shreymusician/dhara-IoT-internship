@@ -77,6 +77,8 @@ export default function InternDetail() {
         {intern.name} {!intern.active && <span className="badge overdue">Deactivated</span>}
       </h1>
       <p className="under-title">
+        <span className="wrap">{[intern.email, intern.college].filter(Boolean).join(' · ')}</span>
+        <br />
         <ActiveStatus id={intern.id} />
       </p>
       <section className="card">
@@ -131,34 +133,19 @@ export default function InternDetail() {
       <RecentLogins id={id} />
 
       {temp && <TempPassword info={temp} onClose={() => setTemp(null)} />}
-      {/* Only the Cohort Admin changes an intern's details */}
+      {/* Only the Cohort Admin sets the batch and resets passwords */}
       {cohortAdmin && (
       <form className="card form" onSubmit={save} key={id}>
-        <h2>Details</h2>
-        <div className="row">
-          <label>
-            Full name
-            <input name="name" defaultValue={intern.name} maxLength={100} required />
-          </label>
-          <label>
-            Email
-            <input type="email" name="email" defaultValue={intern.email} required />
-          </label>
-        </div>
-        <div className="row">
-          <label>
-            Institution
-            <input name="college" defaultValue={intern.college} maxLength={120} />
-          </label>
-          <label>
-            Batch
-            <input name="batch" defaultValue={intern.batch} maxLength={120} />
-          </label>
-        </div>
+        <h2>Batch and password</h2>
+        <p className="muted small">Name, email and other personal details can only be changed by {intern.name}, under My account.</p>
+        <label>
+          Batch
+          <input name="batch" defaultValue={intern.batch} maxLength={120} />
+        </label>
         <ErrorText>{action.error}</ErrorText>
         {saved && <p className="success">Saved.</p>}
         <div className="actions">
-          <button disabled={action.busy}>Save changes</button>
+          <button disabled={action.busy}>Save batch</button>
           <button type="button" className="ghost" onClick={resetPassword} disabled={action.busy}>
             Reset password
           </button>
@@ -181,7 +168,7 @@ export default function InternDetail() {
           </button>
         </div>
       </section>
-      <DeleteIntern intern={intern} key={intern.id} />
+      <DeleteIntern intern={intern} key={`delete-${intern.id}`} />
     </>
   );
 }

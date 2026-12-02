@@ -17,11 +17,11 @@ Everyone belongs to **one internship**, so interns are not split between mentors
 
 | What | Cohort Admin | Mentor | Intern |
 |---|---|---|---|
-| Add, edit, deactivate mentors | ✅ | - | - |
+| Invite and deactivate mentors | ✅ | - | - |
 | See join requests | ✅ | ✅ | - |
 | Approve or reject sign-ups | ✅ | ✅ | - |
 | Design, send and mark the Dhara Quiz | ✅ | ✅ | applicants take it |
-| Add or edit interns | ✅ | - | - |
+| Add interns and set their batch | ✅ | - | - |
 | Deactivate or reactivate interns | ✅ | ✅ | - |
 | Delete an intern permanently (email and your password) | ✅ | ✅ | - |
 | See the deletion history | ✅ | - | - |
@@ -49,6 +49,8 @@ browser** that opens it. If they open it inside a chat app's built-in browser an
 another browser, it will be refused: cancel it and make a new one. Open the app with its network
 or web address before creating a link; a `localhost` link only works on your own computer.
 The secret is after `#` in the address and only its hash is stored.
+
+**Personal details belong to the person:** nobody else can change them, whatever their role.
 
 **My account:** everyone can edit their own photo, name, email and password. Interns and mentors
 can also edit their personal details. Changing the email needs the current password. Role, batch and
@@ -223,7 +225,7 @@ They exist only in the local practice database.
 | Command | What it does |
 |---|---|
 | `npm run dev:lan` | Like `npm run dev`, but other devices on the same network can open `http://<your-IP>:5173`. Traffic is not encrypted, so use trusted networks only |
-| `npm test` | Runs 51 automatic checks of the backend (uses a throw-away database) |
+| `npm test` | Runs 52 automatic checks of the backend (uses a throw-away database) |
 | `npm run reset-demo` | Clears the local practice data. Stop the app first |
 | `npm run build` | Builds the website for hosting |
 | `npm start` | Runs the backend, which also serves the built website on port 4000 |
@@ -353,11 +355,11 @@ dhara_iot_project/
 | `POST /api/interns/requests/:id/approve`, `/reject` | admin | approve, reject |
 | `GET /api/auth/me` | logged in | who am I |
 | `GET, PATCH /api/auth/profile` | everyone | view and edit your own account and details |
-| `GET, PATCH /api/mentors`, `/:id/reset-password` | Cohort Admin | manage mentors |
+| `GET, PATCH /api/mentors`, `/:id/reset-password` | Cohort Admin | list, deactivate, reset password |
 | `GET, POST, DELETE /api/invites` | Cohort Admin | list, create, cancel mentor links |
 | `POST /api/invites/open`, `/accept` | invited person | claim a link, create the mentor account |
 | `GET, POST /api/interns` | staff list, Cohort Admin adds | list, add |
-| `GET, PATCH /api/interns/:id` | admin | view, edit, deactivate |
+| `GET, PATCH /api/interns/:id` | admin | view, set the batch |
 | `GET /api/interns/deletions` | admin | who permanently deleted whom (names and date, kept one year) |
 | `DELETE /api/interns/:id` | admin, mentor | permanent removal, needs `confirmEmail` and your `password` |
 | `POST /api/interns/:id/reset-password` | admin | new temporary password |

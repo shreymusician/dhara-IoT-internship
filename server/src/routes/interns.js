@@ -1,5 +1,5 @@
 // Interns. All staff can view them, deactivate them and delete them permanently;
-// only the Cohort Admin changes their details.
+// only the Cohort Admin sets their batch. Nobody edits their personal details.
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { requireLogin, requireRole } from '../middleware/auth.js';
@@ -14,7 +14,7 @@ import * as check from '../utils/http.js';
 import { checkPassword, hashPassword, temporaryPassword } from '../utils/passwords.js';
 import { removeIntern } from '../utils/removeIntern.js';
 import { indexSubmissions, internProgress, pairKey, statusOf, today } from '../utils/progress.js';
-import { approvedInterns } from '../utils/scope.js';
+import { approvedInterns, refusePersonalChanges } from '../utils/scope.js';
 import { QuizAttempt } from '../models/QuizAttempt.js';
 import { attemptsOfAll, summaryOf } from '../utils/quiz.js';
 import { LoginRecord } from '../models/LoginRecord.js';
@@ -169,19 +169,12 @@ internRoutes.get('/:id', async (req, res) => {
   });
 });
 
+// The batch is how the cohort is organised, not a personal detail.
 internRoutes.patch('/:id', cohortAdmin, async (req, res) => {
+  refusePersonalChanges(req.body);
   const intern = await findIntern(req.params.id);
-  const body = req.body ?? {};
-  if (body.name !== undefined) intern.name = check.text(body.name, 'Name', { max: 100 });
-  if (body.college !== undefined) intern.college = check.text(body.college, 'College', optional);
-  if (body.batch !== undefined) intern.batch = check.text(body.batch, 'Batch', optional);
-  if (body.email !== undefined) {
-    const email = check.email(body.email);
-    if (await User.exists({ email, _id: { $ne: intern._id } })) {
-      throw new check.HttpError(409, 'Someone with this email already exists.');
-    }
-    intern.email = email;
-  }
+  const { batch } = req.body ?? {};
+  if (batch !== undefined) intern.batch = check.text(batch, 'Batch', optional);
   await intern.save();
   res.json({ intern: intern.toPublic() });
 });
