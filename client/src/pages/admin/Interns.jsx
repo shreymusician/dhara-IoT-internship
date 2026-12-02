@@ -5,6 +5,7 @@ import { useAuth } from '../../auth.jsx';
 import Avatar from '../../components/Avatar.jsx';
 import { ActiveStatus } from '../../presence.jsx';
 import JoinRequests from '../../components/JoinRequests.jsx';
+import DeletionHistory from '../../components/DeletionHistory.jsx';
 import { ErrorText, Loading, ProgressBar, TempPassword, formValues, useAction, PageHead } from '../../components/ui.jsx';
 import { isCohortAdmin } from '../../roles.js';
 
@@ -145,6 +146,7 @@ export default function Interns() {
           <p className="muted">{data.interns.length === 0 ? 'No interns yet.' : 'No intern matches your search.'}</p>
         )}
       </section>
+      {cohortAdmin && <DeletionHistory />}
     </>
   );
 }

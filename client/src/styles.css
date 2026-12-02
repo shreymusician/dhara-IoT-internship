@@ -397,6 +397,9 @@ fieldset, .row > * { min-width: 0; }
 .wrap { overflow-wrap: anywhere; }
 button.destroy { background: var(--red); }
 
+.history summary { cursor: pointer; font-weight: 800; }
+.history p { margin: 0.5rem 0 0; }
+
 /* profile pictures and sign-up form details */
 .avatar { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: var(--mint); border: 2px solid var(--white); box-shadow: 0 0 0 1px var(--line); font-weight: 800; color: var(--emerald); vertical-align: middle; }
 .avatar.large { width: 96px; height: 96px; font-size: 2rem; }

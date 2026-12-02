@@ -1384,4 +1384,17 @@ test('mentors can permanently delete an intern, only after both confirmations', 
   assert.deepEqual((await Session.findById(session._id)).records.map((r) => String(r.intern)), [other.id]);
   assert.equal((await theirs('GET', '/auth/me')).status, 401);
   assert.equal((await remove(mentor, good)).status, 404);
+
+  // The Cohort Admin can see who did it; mentors cannot.
+  assert.equal((await mentor('GET', '/interns/deletions')).status, 403);
+  const boss = client();
+  await boss('POST', '/auth/login', { email: 'new.mentor@dhara.test', password: DEMO.admin.password });
+  const { deletions } = (await boss('GET', '/interns/deletions')).body;
+  const entry = deletions.filter((d) => d.intern === target.id);
+  assert.equal(entry.length, 1);
+  assert.deepEqual(
+    [entry[0].internName, entry[0].byName, entry[0].byRole],
+    ['Forever Gone', 'Quiz Mentor', 'mentor'],
+  );
+  assert.ok(!JSON.stringify(entry).includes(email), 'the history keeps no contact details');
 });

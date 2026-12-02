@@ -24,6 +24,7 @@ Everyone belongs to **one internship**, so interns are not split between mentors
 | Add or edit interns | ✅ | - | - |
 | Deactivate or reactivate interns | ✅ | ✅ | - |
 | Delete an intern permanently (email and your password) | ✅ | ✅ | - |
+| See the deletion history | ✅ | - | - |
 | See interns and their progress | ✅ | ✅ | self |
 | Create assignments and review work | ✅ | ✅ | submits own |
 | Change an assignment | any | ones they created | - |
@@ -324,6 +325,7 @@ dhara_iot_project/
 | Collection | Holds | Linked to |
 |---|---|---|
 | `users` | Cohort Admin, mentors and interns, with sign-up details and a small photo | - |
+| `deletionrecords` | names of permanently deleted interns, who deleted them, when (kept 1 year) | - |
 | `quizzes` | the Dhara Quiz and its right answers | - |
 | `quizattempts` | questions, answers, marks, violations, times (deleted on rejection) | one applicant |
 | `assignments` | title, topic, instructions, optional due date | many interns |
@@ -356,6 +358,7 @@ dhara_iot_project/
 | `POST /api/invites/open`, `/accept` | invited person | claim a link, create the mentor account |
 | `GET, POST /api/interns` | staff list, Cohort Admin adds | list, add |
 | `GET, PATCH /api/interns/:id` | admin | view, edit, deactivate |
+| `GET /api/interns/deletions` | admin | who permanently deleted whom (names and date, kept one year) |
 | `DELETE /api/interns/:id` | admin, mentor | permanent removal, needs `confirmEmail` and your `password` |
 | `POST /api/interns/:id/reset-password` | admin | new temporary password |
 | `GET /api/assignments`, `/:id` | both | admin: all, intern: own |

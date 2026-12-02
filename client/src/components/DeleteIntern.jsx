@@ -38,6 +38,7 @@ export default function DeleteIntern({ intern }) {
         history and AI chats. <strong>It cannot be undone.</strong> To pause access for a while, deactivate them
         instead.
       </p>
+      <p className="muted small">The Cohort Admin can see their name, your name and the date for one year.</p>
       {step === 0 ? (
         <div className="actions">
           <button type="button" className="danger" onClick={() => setStep(1)}>

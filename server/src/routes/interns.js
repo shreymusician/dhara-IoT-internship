@@ -4,6 +4,7 @@ import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { requireLogin, requireRole } from '../middleware/auth.js';
 import { Assignment } from '../models/Assignment.js';
+import { DeletionRecord } from '../models/DeletionRecord.js';
 import { Session } from '../models/Session.js';
 import { Submission } from '../models/Submission.js';
 import { User } from '../models/User.js';
@@ -134,6 +135,12 @@ internRoutes.post('/requests/:id/reject', async (req, res) => {
   res.json({ ok: true });
 });
 
+// Who permanently deleted whom, newest first. Declared before "/:id".
+internRoutes.get('/deletions', cohortAdmin, async (req, res) => {
+  const deletions = await DeletionRecord.find().sort({ deletedAt: -1 }).lean();
+  res.json({ deletions });
+});
+
 internRoutes.get('/:id', async (req, res) => {
   const intern = await findIntern(req.params.id);
   const [assignments, submissions, sessions, quizAttempts] = await Promise.all([
@@ -220,6 +227,11 @@ internRoutes.delete('/:id', deleteLimiter, async (req, res) => {
     throw new check.HttpError(403, 'Your password is not correct.');
   }
   await removeIntern(intern);
+  await DeletionRecord.updateOne(
+    { intern: intern._id },
+    { $setOnInsert: { internName: intern.name, byName: req.user.name, byRole: req.user.role } },
+    { upsert: true },
+  );
   // Only internal ids, so the server log keeps no personal details.
   console.log(`Intern ${intern.id} was permanently deleted by ${req.user.role} ${req.user.id}.`);
   res.json({ ok: true });
