@@ -229,14 +229,3 @@ internRoutes.delete('/:id', deleteLimiter, async (req, res) => {
   console.log(`Intern ${intern.id} was permanently deleted by ${req.user.role} ${req.user.id}.`);
   res.json({ ok: true });
 });
-
-internRoutes.post('/:id/reset-password', cohortAdmin, async (req, res) => {
-  const intern = await findIntern(req.params.id);
-  const tempPassword = temporaryPassword();
-  intern.passwordHash = await hashPassword(tempPassword);
-  intern.mustChangePassword = true;
-  intern.tokenVersion += 1;
-  await intern.save();
-  await endRecords({ user: intern._id }, 'password_reset');
-  res.json({ tempPassword });
-});

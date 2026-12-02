@@ -1,15 +1,13 @@
 // Cohort Admin only: invite and manage mentors. Mentors edit their own details.
-import { useState } from 'react';
 import { api, useApi } from '../../api.js';
 import Avatar from '../../components/Avatar.jsx';
 import { ActiveStatus } from '../../presence.jsx';
 import InviteLinks from '../../components/InviteLinks.jsx';
 import ProfileDetails from '../../components/ProfileDetails.jsx';
-import { ErrorText, Loading, TempPassword, useAction, PageHead } from '../../components/ui.jsx';
+import { ErrorText, Loading, useAction, PageHead } from '../../components/ui.jsx';
 
 export default function Mentors() {
   const { data, error, reload } = useApi('/mentors');
-  const [temp, setTemp] = useState(null);
   const action = useAction();
 
   if (!data) return <Loading error={error} />;
@@ -22,18 +20,9 @@ export default function Mentors() {
     });
   }
 
-  function resetPassword(mentor) {
-    if (!window.confirm(`Reset the password for ${mentor.name}?`)) return;
-    action.run(async () => {
-      const result = await api(`/mentors/${mentor.id}/reset-password`, { method: 'POST' });
-      setTemp({ email: mentor.email, password: result.tempPassword });
-    });
-  }
-
   return (
     <>
       <PageHead title="Mentors" text="Your mentors are listed first. Invite a new one below the list." />
-      {temp && <TempPassword info={temp} onClose={() => setTemp(null)} />}
       <ErrorText>{action.error}</ErrorText>
       <section className="card">
         {data.mentors.length === 0 ? (
@@ -53,9 +42,6 @@ export default function Mentors() {
                   </div>
                 </div>
                 <span className="actions">
-                  <button className="ghost" onClick={() => resetPassword(m)} disabled={action.busy}>
-                    Reset password
-                  </button>
                   <button className="danger" onClick={() => toggleActive(m)} disabled={action.busy}>
                     {m.active ? 'Deactivate' : 'Reactivate'}
                   </button>

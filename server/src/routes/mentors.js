@@ -5,7 +5,6 @@ import { requireLogin, requireRole } from '../middleware/auth.js';
 import { User } from '../models/User.js';
 import * as check from '../utils/http.js';
 import { refusePersonalChanges } from '../utils/scope.js';
-import { hashPassword, temporaryPassword } from '../utils/passwords.js';
 
 export const mentorRoutes = Router();
 mentorRoutes.use(requireLogin, requireRole('admin'));
@@ -32,14 +31,4 @@ mentorRoutes.patch('/:id', async (req, res) => {
   }
   await mentor.save();
   res.json({ mentor: mentor.toPublic() });
-});
-
-mentorRoutes.post('/:id/reset-password', async (req, res) => {
-  const mentor = await findMentor(req.params.id);
-  const tempPassword = temporaryPassword();
-  mentor.passwordHash = await hashPassword(tempPassword);
-  mentor.mustChangePassword = true;
-  mentor.tokenVersion += 1;
-  await mentor.save();
-  res.json({ tempPassword });
 });

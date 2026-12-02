@@ -13,7 +13,6 @@ import {
   Loading,
   ProgressBar,
   StatusBadge,
-  TempPassword,
   dueText,
   formValues,
   useAction,
@@ -33,7 +32,6 @@ export default function InternDetail() {
   const { id } = useParams();
   const cohortAdmin = isCohortAdmin(useAuth().user);
   const { data, error, reload } = useApi(`/interns/${id}`);
-  const [temp, setTemp] = useState(null);
   const [saved, setSaved] = useState(false);
   const action = useAction();
 
@@ -58,14 +56,6 @@ export default function InternDetail() {
     action.run(async () => {
       await api(`/interns/${id}/active`, { method: 'PATCH', body: { active: !intern.active } });
       reload();
-    });
-  }
-
-  function resetPassword() {
-    if (!window.confirm(`Reset the password for ${intern.name}?`)) return;
-    action.run(async () => {
-      const result = await api(`/interns/${id}/reset-password`, { method: 'POST' });
-      setTemp({ email: intern.email, password: result.tempPassword });
     });
   }
 
@@ -132,11 +122,10 @@ export default function InternDetail() {
       </section>
       <RecentLogins id={id} />
 
-      {temp && <TempPassword info={temp} onClose={() => setTemp(null)} />}
-      {/* Only the Cohort Admin sets the batch and resets passwords */}
+      {/* Only the Cohort Admin sets the batch */}
       {cohortAdmin && (
       <form className="card form" onSubmit={save} key={id}>
-        <h2>Batch and password</h2>
+        <h2>Batch</h2>
         <p className="muted small">Name, email and other personal details can only be changed by {intern.name}, under My account.</p>
         <label>
           Batch
@@ -146,9 +135,6 @@ export default function InternDetail() {
         {saved && <p className="success">Saved.</p>}
         <div className="actions">
           <button disabled={action.busy}>Save batch</button>
-          <button type="button" className="ghost" onClick={resetPassword} disabled={action.busy}>
-            Reset password
-          </button>
         </div>
       </form>
       )}

@@ -51,6 +51,8 @@ or web address before creating a link; a `localhost` link only works on your own
 The secret is after `#` in the address and only its hash is stored.
 
 **Personal details belong to the person:** nobody else can change them, whatever their role.
+The same goes for passwords: only you can change yours, under My account, using your current one. There is no way yet to
+recover a forgotten password.
 
 **My account:** everyone can edit their own photo, name, email and password. Interns and mentors
 can also edit their personal details. Changing the email needs the current password. Role, batch and
@@ -355,14 +357,14 @@ dhara_iot_project/
 | `POST /api/interns/requests/:id/approve`, `/reject` | admin | approve, reject |
 | `GET /api/auth/me` | logged in | who am I |
 | `GET, PATCH /api/auth/profile` | everyone | view and edit your own account and details |
-| `GET, PATCH /api/mentors`, `/:id/reset-password` | Cohort Admin | list, deactivate, reset password |
+| `GET, PATCH /api/mentors` | Cohort Admin | list, deactivate |
+| `POST /api/auth/password` | everyone | change your own password |
 | `GET, POST, DELETE /api/invites` | Cohort Admin | list, create, cancel mentor links |
 | `POST /api/invites/open`, `/accept` | invited person | claim a link, create the mentor account |
 | `GET, POST /api/interns` | staff list, Cohort Admin adds | list, add |
 | `GET, PATCH /api/interns/:id` | admin | view, set the batch |
 | `GET /api/interns/deletions` | admin | who permanently deleted whom (names and date, kept one year) |
 | `DELETE /api/interns/:id` | admin, mentor | permanent removal, needs `confirmEmail` and your `password` |
-| `POST /api/interns/:id/reset-password` | admin | new temporary password |
 | `GET /api/assignments`, `/:id` | both | admin: all, intern: own |
 | `POST /api/assignments`, `PATCH, DELETE /:id` | admin | manage |
 | `PUT /api/assignments/:id/submission` | intern | submit or resubmit |

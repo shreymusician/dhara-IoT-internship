@@ -31,7 +31,7 @@ export default function Login() {
       <p>
         New here? <Link to="/signup">Apply Now</Link>
       </p>
-      <p className="muted small">Forgot your password? Ask your mentor to reset it.</p>
+      <p className="muted small">Only you can change your password, under My account. Keep it safe.</p>
     </AuthCard>
   );
 }

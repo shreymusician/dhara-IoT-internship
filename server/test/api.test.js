@@ -576,10 +576,8 @@ test('hierarchy: the Cohort Admin manages accounts, mentors run the internship',
     ['POST', '/invites'],
     ['GET', '/invites'],
     ['PATCH', `/mentors/${guideId}`, { active: false }],
-    ['POST', `/mentors/${guideId}/reset-password`],
     ['POST', '/interns', { name: 'x', email: 'y@dhara.test' }],
     ['PATCH', `/interns/${asha}`, { name: 'Changed by a mentor' }],
-    ['POST', `/interns/${asha}/reset-password`],
   ];
   for (const [method, url, body] of forbidden) {
     assert.equal((await guide(method, url, body)).status, 403, `${method} ${url}`);
@@ -1358,6 +1356,9 @@ test('nobody can edit another person\'s personal details, whatever their rank', 
   const kept = await User.findById(intern.id);
   assert.deepEqual([kept.name, kept.email, kept.batch], ['Own Details', 'own@dhara.test', '']);
   assert.equal((await User.findById(guide.id)).name, 'Quiz Mentor');
+  // Passwords too: there is no way to reset another person's.
+  assert.equal((await boss('POST', `/interns/${intern.id}/reset-password`)).status, 404);
+  assert.equal((await boss('POST', `/mentors/${guide.id}/reset-password`)).status, 404);
   // The batch is not a personal detail.
   assert.equal((await boss('PATCH', `/interns/${intern.id}`, { batch: 'Practice Batch' })).status, 200);
 });
