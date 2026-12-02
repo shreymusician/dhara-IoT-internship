@@ -1,5 +1,6 @@
 // Cohort Admin and mentors design the Dhara Quiz here.
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api, useApi } from '../../api.js';
 import { ErrorText, Loading, useAction, PageHead } from '../../components/ui.jsx';
 import '../quiz/quiz.css';
@@ -114,6 +115,67 @@ function QuestionEditor({ question, number, total, categories, onChange, onMove,
   );
 }
 
+// Describe the questions you want; the AI writes drafts for you to check.
+// (Not a form of its own: it sits inside the quiz form.)
+function AIDraft({ room, onAdd }) {
+  const [description, setDescription] = useState('');
+  const [count, setCount] = useState(5);
+  const [added, setAdded] = useState(0);
+  const action = useAction();
+
+  const draft = () => {
+    setAdded(0);
+    action.run(async () => {
+      const data = await api('/ai/quiz-draft', { method: 'POST', body: { description, count } });
+      const fits = data.questions.slice(0, room);
+      onAdd(fits);
+      setAdded(fits.length);
+    });
+  };
+
+  return (
+    // Typing here does not change the quiz, so it must not clear the "Saved" note.
+    <section className="card form ai-draft" onChange={(e) => e.stopPropagation()}>
+      <h2>Draft questions with AI</h2>
+      <label>
+        What kind of questions do you want?
+        <textarea
+          rows={3}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          maxLength={1000}
+          placeholder="For example: easy aptitude questions, and two technical ones about ESP32 pins"
+        />
+      </label>
+      <label>
+        How many
+        <select value={count} onChange={(e) => setCount(Number(e.target.value))}>
+          {[3, 5, 10, 15].map((n) => (
+            <option key={n} value={n}>
+              {n} questions
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="actions">
+        <button type="button" onClick={draft} disabled={action.busy || !description.trim() || room <= 0}>
+          {action.busy ? 'Writing…' : 'Draft with AI'}
+        </button>
+        <Link to="/ai?tab=setup">AI setup</Link>
+      </div>
+      <ErrorText>{action.error}</ErrorText>
+      {added > 0 && (
+        <p className="success" role="status">
+          Added {added} draft {added === 1 ? 'question' : 'questions'} below. Check every answer, then save the quiz.
+        </p>
+      )}
+    </section>
+  );
+}
+
+// A question that nobody has typed in yet.
+const untouched = (q) => !q.prompt.trim() && q.options.every((o) => !o.trim());
+
 function Editor({ quiz, categories }) {
   const [title, setTitle] = useState(quiz?.title ?? 'Dhara Quiz');
   const [instructions, setInstructions] = useState(quiz?.instructions ?? '');
@@ -192,6 +254,14 @@ function Editor({ quiz, categories }) {
           }}
         />
       ))}
+
+      <AIDraft
+        room={60 - questions.filter((q) => !untouched(q)).length}
+        onAdd={(drafts) => {
+          setSaved(false);
+          setQuestions((list) => [...list.filter((q) => !untouched(q)), ...drafts.map(withKey)]);
+        }}
+      />
 
       <h2 className="group-title">Add a question</h2>
       <div className="actions">

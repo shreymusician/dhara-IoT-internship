@@ -1,9 +1,10 @@
 import mongoose from 'mongoose';
+import { PROVIDER_IDS } from '../ai/providers.js';
 
 const bucketSchema = new mongoose.Schema(
   {
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-    provider: { type: String, enum: ['cloudflare'], required: true },
+    provider: { type: String, enum: PROVIDER_IDS, required: true },
     day: { type: String, required: true },
     reserved: { type: Number, default: 0 },
   },

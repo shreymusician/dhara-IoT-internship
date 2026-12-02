@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { PROVIDER_IDS } from '../ai/providers.js';
 
 const messageSchema = new mongoose.Schema(
   {
@@ -8,7 +9,7 @@ const messageSchema = new mongoose.Schema(
     content: { type: String, required: true, maxlength: 50000 },
     state: { type: String, enum: ['complete', 'partial', 'failed'], default: 'complete' },
     requestId: { type: String, default: '' },
-    provider: { type: String, enum: ['cloudflare'], default: 'cloudflare' },
+    provider: { type: String, enum: PROVIDER_IDS, default: 'cloudflare' },
     model: { type: String, default: '' },
     usage: { type: mongoose.Schema.Types.Mixed, default: null },
   },

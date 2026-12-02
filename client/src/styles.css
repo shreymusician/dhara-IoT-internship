@@ -130,6 +130,15 @@ footer { text-align: center; padding: 1.4rem 1.25rem; background: var(--forest);
 .ai-layout > * { min-width: 0; }
 .ai-message { overflow-wrap: anywhere; }
 .auth.ai-providers { margin: 1.1rem auto; }
+.ai-setup { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.7rem; }
+.ai-setup p { margin: 0; }
+.ai-ideas { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.ai-ideas button { text-align: left; border-radius: 14px; }
+.ai-analysis { margin-bottom: 0; }
+.points-total { font-weight: 800; font-size: 3rem; color: var(--emerald); margin: 0; line-height: 1.1; }
+.points-row { border-top: 1px solid var(--line); padding: 0.6rem 0; }
+.points-row summary { display: flex; align-items: center; gap: 0.7rem; cursor: pointer; }
+.points-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 
 /* cards and layout */
 .card {

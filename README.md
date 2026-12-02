@@ -85,15 +85,32 @@ or **Active 5 min ago** otherwise: on the dashboard, Interns, Mentors and intern
 Switching to another app or tab counts as offline. A phone that loses its connection may
 look online for up to a minute. Interns do not see anyone's status.
 
-### DHARA AI (early, off by default) 🤖
+### DHARA AI (off by default) 🤖
 
-An AI chat for approved accounts. It stays off unless `AI_ENABLED=true` in `server/.env`. Each
-person saves their own Cloudflare API token and account ID on **My account**, tests it, and
-accepts the AI notice. Tokens are stored encrypted (`AI_ENCRYPTION_KEY`; while developing a key
-file `server/.ai-local-key` is used, and losing it makes saved tokens unreadable).
+A personal assistant for every account. It stays off unless `AI_ENABLED=true` in `server/.env`.
+Under **DHARA AI → Setup** (or **My account**) each person saves their own key from OpenAI,
+Google Gemini, Groq or Cloudflare, tests it, picks a model and accepts the AI notice. Keys are
+stored encrypted (`AI_ENCRYPTION_KEY`; while developing a key file `server/.ai-local-key` is
+used, and losing it makes saved keys unreadable).
 
-Messages are sent to Cloudflare. It has been tested only with a fake provider, and the audit in
-`DHARA_AI_PHASE1_FINAL_VERIFICATION.md` lists what is still open. Get DHARA's approval first.
+| Who | What DHARA AI does |
+|-----|--------------------|
+| Intern | Study coach: progress, resources, hints on assignments (it does not write them), skills |
+| Mentor | Teaching assistant: learning schedules, topics, activities, quiz question drafts |
+| Cohort Admin | Everything a mentor gets, plus a written analysis of interns and mentors |
+
+**Credit points** come from fixed rules in `server/src/utils/points.js`, not from the AI. Interns
+and mentors see their own; the Cohort Admin sees everyone's. Quiz drafts are only suggestions:
+nothing is saved until a staff member reads them and saves the quiz.
+
+**Privacy:** names are replaced by codes before anything is sent; phone numbers, email addresses,
+birth dates, photos and quiz questions are not sent. This filter cannot recognise every personal
+detail someone types (a nickname, say). The chosen AI company receives the text under its own
+terms. DHARA AI is paused for someone while they are taking the quiz.
+
+It has been tested only with fake providers, never with a real key. The audit in
+`DHARA_AI_PHASE1_FINAL_VERIFICATION.md` describes the earlier version. Get DHARA's approval
+before switching it on for real people.
 
 ### The Dhara Quiz 📝
 
@@ -186,7 +203,7 @@ They exist only in the local practice database.
 | Command | What it does |
 |---|---|
 | `npm run dev:lan` | Like `npm run dev`, but other devices on the same network can open `http://<your-IP>:5173`. Traffic is not encrypted, so use trusted networks only |
-| `npm test` | Runs 39 automatic checks of the backend (uses a throw-away database) |
+| `npm test` | Runs 43 automatic checks of the backend (uses a throw-away database) |
 | `npm run reset-demo` | Clears the local practice data. Stop the app first |
 | `npm run build` | Builds the website for hosting |
 | `npm start` | Runs the backend, which also serves the built website on port 4000 |

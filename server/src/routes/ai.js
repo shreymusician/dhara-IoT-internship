@@ -2,7 +2,9 @@ import crypto from 'node:crypto';
 import { Router } from 'express';
 import { requireLogin, requireRole } from '../middleware/auth.js';
 import { config } from '../config.js';
-import { cloudflareProvider } from '../ai/cloudflareAdapter.js';
+import { buildContext, visibleNames } from '../ai/context.js';
+import { providers, PROVIDER_IDS } from '../ai/providers.js';
+import { pseudonyms, restoreNames } from '../ai/pseudonym.js';
 import { selectHistory } from '../ai/history.js';
 import { generateWithRetry } from '../ai/providerRouter.js';
 import { AIProviderError } from '../ai/providerContract.js';
@@ -12,12 +14,15 @@ import { AIConversation } from '../models/AIConversation.js';
 import { AIMessage } from '../models/AIMessage.js';
 import { AIUsageBucket } from '../models/AIUsageBucket.js';
 import { encryptSecret } from '../utils/aiVault.js';
+import { peopleInsights } from '../utils/insights.js';
+import { attemptsOf, CATEGORIES, readQuiz, summaryOf } from '../utils/quiz.js';
 import { HttpError, objectId, text } from '../utils/http.js';
 
 export const aiRoutes = Router();
 aiRoutes.use(requireLogin, requireRole('admin', 'mentor', 'intern'));
 
-const NOTICE_VERSION = 'ai-notice-v1';
+// Raised when what is sent to the AI changes, so that everyone is asked again.
+const NOTICE_VERSION = 'ai-notice-v2';
 const MAX_MESSAGES = 50;
 // The most recent messages that are looked at when choosing the AI's memory.
 const HISTORY_WINDOW = 40;
@@ -29,6 +34,7 @@ function safeCredential(record) {
   return {
     provider: record.provider,
     accountId: record.accountId ? '••••••••' : '',
+    models: record.models ?? [],
     fingerprint: record.fingerprint,
     status: record.status,
     credentialVersion: record.credentialVersion,
@@ -108,150 +114,220 @@ function safeProviderError(error) {
   return { code: 'provider_unavailable', message: 'The provider request failed.' };
 }
 
+function providerFrom(id) {
+  const provider = PROVIDER_IDS.includes(id) ? providers[id] : null;
+  if (!provider) throw new HttpError(404, 'That AI provider is not supported.');
+  return provider;
+}
+
 aiRoutes.get('/config', async (req, res) => {
-  const credential = await AIProviderCredential.findOne({ user: req.user._id, provider: 'cloudflare' });
-  const preference = await AIUserPreference.findOne({ user: req.user._id });
-  const bucket = await AIUsageBucket.findOne({ user: req.user._id, provider: 'cloudflare', day: today() });
+  const [credentials, preference, buckets] = await Promise.all([
+    AIProviderCredential.find({ user: req.user._id }),
+    AIUserPreference.findOne({ user: req.user._id }),
+    AIUsageBucket.find({ user: req.user._id, day: today() }),
+  ]);
+  const list = PROVIDER_IDS.map((id) => {
+    const credential = credentials.find((c) => c.provider === id);
+    return {
+      id,
+      name: providers[id].name,
+      needsAccountId: providers[id].needsAccountId,
+      credential: safeCredential(credential),
+    };
+  });
+  const active = list.find((p) => p.id === preference?.provider && p.credential?.status === 'valid');
   res.json({
     enabled: config.ai.enabled,
     noticeVersion: NOTICE_VERSION,
     noticeAccepted: preference?.noticeVersion === NOTICE_VERSION,
-    providers: [{
-      id: 'cloudflare',
-      name: 'Cloudflare Workers AI',
-      models: [{ id: config.ai.cloudflareModel, name: config.ai.cloudflareModel }],
-    }],
-    credential: safeCredential(credential),
-    preference: preference ? {
-      provider: preference.provider,
-      model: preference.model || config.ai.cloudflareModel,
-    } : null,
+    providers: list,
+    // The provider and model that chats and drafts use right now.
+    active: active ? { provider: active.id, name: active.name, model: preference.model } : null,
     usage: {
-      used: bucket?.reserved ?? 0,
+      used: buckets.find((b) => b.provider === active?.id)?.reserved ?? 0,
       limit: config.ai.dailyLimit,
       day: today(),
     },
   });
 });
 
-aiRoutes.put('/credentials/cloudflare', async (req, res) => {
-  const secret = text(req.body?.secret, 'API token', { max: 512 });
-  const accountId = text(req.body?.accountId || config.ai.cloudflareAccountId, 'Cloudflare account ID', {
-    required: false,
-    max: 100,
-  });
-  if (!accountId) throw new HttpError(400, 'Cloudflare account ID is required.');
-  const existing = await AIProviderCredential.findOne({ user: req.user._id, provider: 'cloudflare' });
+aiRoutes.put('/credentials/:provider', async (req, res) => {
+  const provider = providerFrom(req.params.provider);
+  const secret = text(req.body?.secret, 'API key', { max: 512 });
+  let accountId = '';
+  if (provider.needsAccountId) {
+    accountId = text(req.body?.accountId || config.ai.cloudflareAccountId, 'Cloudflare account ID', {
+      required: false,
+      max: 100,
+    });
+    if (!accountId) throw new HttpError(400, 'Cloudflare account ID is required.');
+  }
+  const owner = { user: req.user._id, provider: provider.id };
+  const existing = await AIProviderCredential.findOne(owner);
   if (existing) abortForCredential(existing._id);
-  const envelope = encryptSecret(secret);
-  const fingerprint = `...${crypto.createHash('sha256').update(secret).digest('hex').slice(-8)}`;
   const record = await AIProviderCredential.findOneAndUpdate(
-    { user: req.user._id, provider: 'cloudflare' },
+    owner,
     {
-      ...envelope,
+      ...encryptSecret(secret),
       accountId,
-      fingerprint,
+      models: [],
+      fingerprint: `...${crypto.createHash('sha256').update(secret).digest('hex').slice(-8)}`,
       status: 'untested',
       credentialVersion: (existing?.credentialVersion || 0) + 1,
       testedAt: null,
     },
     { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
   );
-  await AIUserPreference.updateOne(
-    { user: req.user._id },
-    { $unset: { provider: 1, model: 1 } },
-  );
   res.json({ credential: safeCredential(record) });
 });
 
-aiRoutes.post('/credentials/cloudflare/test', async (req, res) => {
+// Checks the key by asking the provider which models it may use.
+aiRoutes.post('/credentials/:provider/test', async (req, res) => {
+  const provider = providerFrom(req.params.provider);
   if (!config.ai.enabled) throw new HttpError(503, 'DHARA AI is not enabled yet.');
-  const record = await AIProviderCredential.findOne({
-    user: req.user._id,
-    provider: 'cloudflare',
-  }).select('+ciphertext +iv +authTag');
-  if (!record) throw new HttpError(404, 'No Cloudflare credential is saved.');
-  if (record.status === 'revoked') throw new HttpError(401, 'The saved provider credential is revoked.');
-  await reserveUsage(req.user._id, 'cloudflare');
+  const record = await AIProviderCredential.findOne({ user: req.user._id, provider: provider.id }).select(
+    '+ciphertext +iv +authTag',
+  );
+  if (!record) throw new HttpError(404, `No ${provider.name} key is saved.`);
+  await reserveUsage(req.user._id, provider.id);
   const controller = new AbortController();
   const unregister = registerGeneration(record._id, controller);
+  const unchanged = { _id: record._id, credentialVersion: record.credentialVersion };
   try {
-    await generateWithRetry({
-      provider: cloudflareProvider,
-      credential: record,
-      model: config.ai.cloudflareModel,
-      messages: [
-        { role: 'system', content: 'Reply with exactly: OK' },
-        { role: 'user', content: 'Test connection.' },
-      ],
-      stream: false,
-      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]),
-    });
-    const current = await AIProviderCredential.findById(record._id);
-    if (!current || current.credentialVersion !== record.credentialVersion) {
-      throw new HttpError(409, 'The credential was replaced while this test was running.');
-    }
-    record.status = 'valid';
-    record.testedAt = new Date();
-    await record.save();
-    res.json({ status: 'valid', testedAt: record.testedAt });
+    const models = await provider.listModels(record, AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]));
+    const updated = await AIProviderCredential.findOneAndUpdate(
+      unchanged,
+      { status: 'valid', models, testedAt: new Date() },
+      { returnDocument: 'after' },
+    );
+    if (!updated) throw new HttpError(409, 'The key was replaced while this test was running.');
+    res.json({ status: 'valid', models, testedAt: updated.testedAt });
   } catch (error) {
-    if (error instanceof AIProviderError) {
-      if (['authentication_failure', 'quota_exhaustion', 'rate_limit', 'provider_unavailable'].includes(error.category)) {
-        const status = error.category === 'authentication_failure'
-          ? 'invalid'
-          : error.category === 'quota_exhaustion'
-            ? 'unavailable'
-            : 'unavailable';
-        await AIProviderCredential.updateOne({ _id: record._id }, { status });
-      }
-      throw new HttpError(error.category === 'authentication_failure' ? 401 : 502, safeProviderError(error).message);
-    }
     if (error instanceof HttpError) throw error;
-    throw new HttpError(502, 'The provider could not be reached.');
+    const invalid = error instanceof AIProviderError && error.category === 'authentication_failure';
+    await AIProviderCredential.updateOne(unchanged, { status: invalid ? 'invalid' : 'unavailable' });
+    // Never 401: that would tell the app that the person's own login had ended.
+    throw new HttpError(invalid ? 400 : 502, safeProviderError(error).message);
   } finally {
     unregister();
   }
 });
 
-aiRoutes.delete('/credentials/cloudflare', async (req, res) => {
-  const existing = await AIProviderCredential.findOne({ user: req.user._id, provider: 'cloudflare' });
-  if (existing) {
-    abortForCredential(existing._id);
-    existing.status = 'revoked';
-    existing.credentialVersion += 1;
-    await existing.save();
-  }
-  await AIProviderCredential.deleteOne({ user: req.user._id, provider: 'cloudflare' });
-  await AIUserPreference.updateOne(
-    { user: req.user._id },
-    { $unset: { provider: 1, model: 1 } },
-  );
+aiRoutes.delete('/credentials/:provider', async (req, res) => {
+  const provider = providerFrom(req.params.provider);
+  const owner = { user: req.user._id, provider: provider.id };
+  const existing = await AIProviderCredential.findOne(owner);
+  if (existing) abortForCredential(existing._id);
+  await AIProviderCredential.deleteOne(owner);
+  await AIUserPreference.updateOne({ user: req.user._id, provider: provider.id }, { $unset: { provider: 1, model: 1 } });
   res.json({ ok: true });
 });
 
+// Accepts the notice and chooses which provider and model to use.
 aiRoutes.put('/preferences', async (req, res) => {
-  if (req.body?.provider && req.body.provider !== 'cloudflare') {
-    throw new HttpError(400, 'That provider is not enabled.');
-  }
+  const provider = providerFrom(req.body?.provider ?? 'cloudflare');
   if (req.body?.noticeVersion !== NOTICE_VERSION || req.body?.accepted !== true) {
-    throw new HttpError(400, 'Please accept the AI notice before enabling DHARA AI.');
+    throw new HttpError(400, 'Please accept the AI notice before using DHARA AI.');
   }
-  const model = text(req.body?.model || config.ai.cloudflareModel, 'Model', { max: 200 });
-  if (model !== config.ai.cloudflareModel) throw new HttpError(400, 'That model is not enabled.');
+  const record = await AIProviderCredential.findOne({ user: req.user._id, provider: provider.id });
+  const fallback = provider.id === 'cloudflare' ? config.ai.cloudflareModel : '';
+  const model = text(req.body?.model || fallback, 'Model', { max: 200 });
+  const allowed = record?.models?.length ? record.models : [fallback];
+  if (!allowed.includes(model)) throw new HttpError(400, 'Test the key first, then choose one of its models.');
   const preference = await AIUserPreference.findOneAndUpdate(
     { user: req.user._id },
-    { provider: 'cloudflare', model, noticeVersion: NOTICE_VERSION, acceptedAt: new Date() },
+    { provider: provider.id, model, noticeVersion: NOTICE_VERSION, acceptedAt: new Date() },
     { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
   );
   res.json({ preference: { provider: preference.provider, model: preference.model } });
 });
 
-aiRoutes.get('/models', (req, res) => {
-  res.json({
-    provider: 'cloudflare',
-    models: [{ id: config.ai.cloudflareModel, name: config.ai.cloudflareModel, streaming: true }],
-  });
+// Everything needed before text may be sent to a provider.
+async function ready(user) {
+  if (!config.ai.enabled) throw new HttpError(503, 'DHARA AI is not enabled yet.');
+  if (user.role === 'intern' && summaryOf(await attemptsOf(user._id)).inProgress) {
+    throw new HttpError(403, 'DHARA AI is paused while you are taking the quiz.');
+  }
+  const preference = await AIUserPreference.findOne({ user: user._id });
+  if (preference?.noticeVersion !== NOTICE_VERSION) {
+    throw new HttpError(403, 'Please accept the AI notice in the AI settings first.');
+  }
+  if (!preference.provider) throw new HttpError(400, 'Choose an AI provider in the AI settings first.');
+  const credential = await AIProviderCredential.findOne({ user: user._id, provider: preference.provider }).select(
+    '+ciphertext +iv +authTag',
+  );
+  if (!credential || credential.status !== 'valid') {
+    throw new HttpError(400, 'Save and test your API key in the AI settings first.');
+  }
+  return { preference, credential, provider: providers[preference.provider], model: preference.model };
+}
+
+// One complete answer (not streamed), used for drafts and summaries.
+async function ask(req, system, prompt) {
+  const { credential, provider, model } = await ready(req.user);
+  await reserveUsage(req.user._id, provider.id);
+  const controller = new AbortController();
+  const unregister = registerGeneration(credential._id, controller);
+  try {
+    const result = await generateWithRetry({
+      provider,
+      credential,
+      model,
+      messages: [
+        { role: 'system', content: system },
+        { role: 'user', content: prompt },
+      ],
+      stream: false,
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(60000)]),
+    });
+    return result.content;
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
+    throw new HttpError(502, safeProviderError(error).message);
+  } finally {
+    unregister();
+  }
+}
+
+// Staff describe a quiz; the AI drafts questions. Nothing is saved: the staff
+// member reads and edits them in the quiz designer first.
+aiRoutes.post('/quiz-draft', requireRole('admin', 'mentor'), async (req, res) => {
+  const description = text(req.body?.description, 'Description', { max: 1000 });
+  const count = Math.min(15, Math.max(1, Number.parseInt(req.body?.count, 10) || 5));
+  const names = await pseudonyms();
+  const answer = await ask(
+    req,
+    `You write quiz questions for applicants to DHARA's IoT and Embedded Systems Internship.
+Reply with JSON only, no other text: {"questions":[{"category":"...","type":"...","prompt":"...","options":["..."],"correct":[0],"marks":1}]}
+category: one of ${CATEGORIES.join(' | ')}.
+type: "single" (exactly one right option), "multiple" (one or more) or "text" (written answer, with empty options and correct).
+Choice questions have 2 to 6 different options; "correct" holds their positions starting at 0. marks: whole number 1 to 20.
+Check every answer carefully. Do not invent facts about DHARA.`,
+    `Write exactly ${count} questions. ${names.scrub(description)}`,
+  );
+  let questions;
+  try {
+    const json = answer.slice(answer.indexOf('{'), answer.lastIndexOf('}') + 1);
+    questions = readQuiz({ title: 'Draft', instructions: '', minutes: 1, questions: JSON.parse(json).questions }).questions;
+  } catch {
+    throw new HttpError(502, 'The AI reply was not a usable quiz. Try again, or describe it more simply.');
+  }
+  res.json({ questions });
+});
+
+// The Cohort Admin's written analysis of the whole cohort.
+aiRoutes.post('/analysis', requireRole('admin'), async (req, res) => {
+  const [{ system, names }, people] = await Promise.all([buildContext(req.user), peopleInsights()]);
+  if (!people.length) throw new HttpError(400, 'There is nobody to analyse yet.');
+  const answer = await ask(
+    req,
+    system,
+    `Summarise how the internship is going, using only the records.
+Give: 1) a short overview, 2) interns doing well and interns who need support, with the reason,
+3) how mentors are contributing, 4) three practical next steps.
+Say where the data is too thin to judge. Do not rank people by login activity alone.`,
+  );
+  res.json({ analysis: restoreNames(answer, names) });
 });
 
 aiRoutes.get('/conversations', async (req, res) => {
@@ -286,6 +362,7 @@ aiRoutes.get('/conversations/:id/messages', async (req, res) => {
     .limit(MAX_MESSAGES)
     .lean();
   res.json({
+    names: visibleNames(req.user, await pseudonyms()),
     messages: found.map((item) => ({
       id: item._id,
       role: item.role,
@@ -316,17 +393,8 @@ aiRoutes.post('/conversations/:id/messages', async (req, res) => {
     status: 'active',
   });
   if (!conversation) throw new HttpError(404, 'Conversation not found.');
-  if (!config.ai.enabled) throw new HttpError(503, 'DHARA AI is not enabled yet.');
-  const preference = await AIUserPreference.findOne({ user: req.user._id });
-  if (preference?.noticeVersion !== NOTICE_VERSION) {
-    throw new HttpError(403, 'Please accept the AI notice before using DHARA AI.');
-  }
-  const credential = await AIProviderCredential.findOne({
-    user: req.user._id,
-    provider: 'cloudflare',
-  }).select('+ciphertext +iv +authTag');
-  if (!credential) throw new HttpError(400, 'Save a Cloudflare API token first.');
-  if (credential.status !== 'valid') throw new HttpError(400, 'Test a valid Cloudflare credential before chatting.');
+  const { credential, provider, model } = await ready(req.user);
+  const context = await buildContext(req.user);
 
   const content = text(req.body?.message, 'Message', { max: 4000 });
   const requestId = text(req.body?.requestId || crypto.randomUUID(), 'Request ID', { max: 100 });
@@ -347,7 +415,10 @@ aiRoutes.post('/conversations/:id/messages', async (req, res) => {
   if (priorUser) throw new HttpError(409, 'This generation is already in progress.');
   const reserved = await AIConversation.findOneAndUpdate(
     { _id: conversation._id, owner: req.user._id, status: 'active' },
-    { $inc: { nextSequence: 2 } },
+    {
+      $inc: { nextSequence: 2 },
+      ...(conversation.title === 'New conversation' && { title: content.slice(0, 60) }),
+    },
     { returnDocument: 'after' },
   );
   if (!reserved) throw new HttpError(404, 'Conversation not found.');
@@ -368,7 +439,7 @@ aiRoutes.post('/conversations/:id/messages', async (req, res) => {
     throw error;
   }
   try {
-    await reserveUsage(req.user._id, 'cloudflare');
+    await reserveUsage(req.user._id, provider.id);
   } catch (error) {
     await AIMessage.deleteOne({ _id: userMessage._id });
     await AIConversation.updateOne({ _id: conversation._id }, { $inc: { nextSequence: -2 } });
@@ -379,7 +450,7 @@ aiRoutes.post('/conversations/:id/messages', async (req, res) => {
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache');
   res.setHeader('X-Accel-Buffering', 'no');
-  sse(res, 'message.started', { messageId: userMessage._id });
+  sse(res, 'message.started', { messageId: userMessage._id, names: context.names });
 
   const controller = new AbortController();
   const unregister = registerGeneration(credential._id, controller);
@@ -397,14 +468,14 @@ aiRoutes.post('/conversations/:id/messages', async (req, res) => {
       .limit(HISTORY_WINDOW)
       .lean();
     const history = selectHistory(recent.reverse().map(({ role, content }) => ({ role, content })));
-    const model = preference.model || config.ai.cloudflareModel;
     const result = await generateWithRetry({
-      provider: cloudflareProvider,
+      provider,
       credential,
       model,
       messages: [
-        { role: 'system', content: 'You are DHARA AI. Help with the internship clearly and honestly. Do not claim access to records that were not provided. Do not perform account, assignment, quiz, or publication actions.' },
-        ...history,
+        { role: 'system', content: context.system },
+        // Names typed into the chat are replaced too.
+        ...history.map(({ role, content: said }) => ({ role, content: context.scrub(said) })),
       ],
       stream: true,
       signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]),
@@ -456,8 +527,8 @@ aiRoutes.post('/conversations/:id/messages', async (req, res) => {
           // A reply cannot be empty, so the reason is kept when nothing arrived.
           content: partial || failure.message,
           state: interrupted ? 'partial' : 'failed',
-          provider: 'cloudflare',
-          model: preference.model || config.ai.cloudflareModel,
+          provider: provider.id,
+          model,
           requestId,
         });
       }
@@ -477,13 +548,4 @@ aiRoutes.post('/conversations/:id/messages', async (req, res) => {
     unregisterConversation();
     if (!res.writableEnded) res.end();
   }
-});
-
-aiRoutes.get('/usage', async (req, res) => {
-  const bucket = await AIUsageBucket.findOne({ user: req.user._id, provider: 'cloudflare', day: today() });
-  res.json({
-    used: bucket?.reserved ?? 0,
-    limit: config.ai.dailyLimit,
-    day: today(),
-  });
 });

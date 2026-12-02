@@ -10,6 +10,7 @@ import { activityRoutes } from './routes/activity.js';
 import { announcementRoutes } from './routes/announcements.js';
 import { assignmentRoutes } from './routes/assignments.js';
 import { attendanceRoutes } from './routes/attendance.js';
+import { insightRoutes } from './routes/insights.js';
 import { inviteRoutes } from './routes/invites.js';
 import { mentorRoutes } from './routes/mentors.js';
 import { photoRoutes } from './routes/photos.js';
@@ -61,6 +62,7 @@ export function createApp() {
   app.use('/api/assignments', assignmentRoutes);
   app.use('/api/submissions', submissionRoutes);
   app.use('/api/ai', aiRoutes);
+  app.use('/api/insights', insightRoutes);
   app.use('/api/dashboard', dashboardRoutes);
   app.use('/api/announcements', announcementRoutes);
   app.use('/api/resources', resourceRoutes);

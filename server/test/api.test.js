@@ -483,7 +483,8 @@ test('DHARA AI config and credential lifecycle stay owner-scoped', async () => {
   const config = await session('GET', '/ai/config');
   assert.equal(config.status, 200);
   assert.equal(config.body.enabled, false);
-  assert.equal(config.body.credential, null);
+  assert.deepEqual(config.body.providers.map((p) => p.id), ['openai', 'gemini', 'groq', 'cloudflare']);
+  assert.ok(config.body.providers.every((p) => p.credential === null));
 
   const saved = await session('PUT', '/ai/credentials/cloudflare', {
     secret: 'test-cloudflare-token',
@@ -496,26 +497,27 @@ test('DHARA AI config and credential lifecycle stay owner-scoped', async () => {
 
   assert.equal((await session('PUT', '/ai/preferences', {
     provider: 'cloudflare',
-    model: config.body.providers[0].models[0].id,
-    noticeVersion: 'ai-notice-v1',
+    model: '@cf/meta/llama-3.1-8b-instruct-fast',
+    noticeVersion: 'ai-notice-v2',
     accepted: true,
   })).status, 200);
 
   assert.equal((await session('DELETE', '/ai/credentials/cloudflare')).status, 200);
-  assert.equal((await session('GET', '/ai/config')).body.credential, null);
+  const cleared = (await session('GET', '/ai/config')).body;
+  assert.ok(cleared.providers.every((p) => p.credential === null));
 });
 
 test('DHARA AI consent and conversations are owned and delete safely', async () => {
   const { session } = await demoIntern();
   assert.equal((await session('PUT', '/ai/preferences', {
     provider: 'cloudflare',
-    noticeVersion: 'ai-notice-v1',
+    noticeVersion: 'ai-notice-v2',
     accepted: false,
   })).status, 400);
   assert.equal((await session('PUT', '/ai/preferences', {
     provider: 'cloudflare',
     model: '@cf/meta/llama-3.1-8b-instruct-fast',
-    noticeVersion: 'ai-notice-v1',
+    noticeVersion: 'ai-notice-v2',
     accepted: true,
   })).status, 200);
 
@@ -1074,7 +1076,7 @@ test('DHARA AI chat: errors reach the browser, the newest question is sent, limi
   try {
     Object.assign(config.ai, { enabled: true, dailyLimit: 100 });
     await session('PUT', '/ai/credentials/cloudflare', { secret: 'fake', accountId: 'fake-account' });
-    await session('PUT', '/ai/preferences', { provider: 'cloudflare', noticeVersion: 'ai-notice-v1', accepted: true });
+    await session('PUT', '/ai/preferences', { provider: 'cloudflare', noticeVersion: 'ai-notice-v2', accepted: true });
     const testIt = () => session('POST', '/ai/credentials/cloudflare/test');
     assert.equal((await testIt()).status, 200);
     assert.ok(sent.url.endsWith('/ai/run/@cf/meta/llama-3.1-8b-instruct-fast'), 'model name is written literally');
@@ -1105,4 +1107,139 @@ test('DHARA AI chat: errors reach the browser, the newest question is sent, limi
     Object.assign(config.ai, before);
     await session('DELETE', '/ai/credentials/cloudflare');
   }
+});
+
+// Fresh people with their own logins, so these tests do not depend on earlier ones.
+async function person(role, name, email, extra = {}) {
+  const password = 'fresh-pass-12345';
+  const user = await User.create({ name, email, role, passwordHash: await hashPassword(password), ...extra });
+  const session = client();
+  assert.equal((await session('POST', '/auth/login', { email, password })).status, 200);
+  return { user, session };
+}
+
+// Stands in for OpenAI, Google and Groq, and remembers what was sent to them.
+async function withFakeAI(answer, run) {
+  const realFetch = globalThis.fetch;
+  const before = { ...config.ai };
+  const sent = [];
+  globalThis.fetch = async (url, options) => {
+    const address = String(url);
+    if (!/api\.openai\.com|googleapis\.com|api\.groq\.com/.test(address)) return realFetch(url, options);
+    if (options.headers.Authorization === 'Bearer wrong-key') return new Response('{}', { status: 401 });
+    if (address.endsWith('/models')) {
+      return Response.json({ data: [{ id: 'models/gemini-demo' }, { id: 'gpt-demo' }, { id: 'whisper-demo' }] });
+    }
+    const body = JSON.parse(options.body);
+    sent.push({ address, body });
+    const content = answer(body);
+    if (!body.stream) return Response.json({ choices: [{ message: { content } }] });
+    return new Response('data: ' + JSON.stringify({ choices: [{ delta: { content } }] }) + '\n\ndata: [DONE]\n\n');
+  };
+  try {
+    Object.assign(config.ai, { enabled: true, dailyLimit: 100 });
+    await run(sent);
+  } finally {
+    globalThis.fetch = realFetch;
+    Object.assign(config.ai, before);
+  }
+}
+
+async function connect(session, provider) {
+  await session('PUT', '/ai/credentials/' + provider, { secret: 'fake-key' });
+  const tested = await session('POST', '/ai/credentials/' + provider + '/test');
+  assert.equal(tested.status, 200, provider);
+  const chosen = await session('PUT', '/ai/preferences', {
+    provider,
+    model: tested.body.models[0],
+    noticeVersion: 'ai-notice-v2',
+    accepted: true,
+  });
+  assert.equal(chosen.status, 200, provider);
+  return tested.body.models;
+}
+
+const chat = async (session, message) => {
+  const { conversation } = (await session('POST', '/ai/conversations', {})).body;
+  return session('POST', '/ai/conversations/' + conversation.id + '/messages', { message });
+};
+
+test('AI keys: each provider lists its own models; a wrong key does not log anyone out', async () => {
+  const { session } = await person('intern', 'Keya Probe', 'keya.probe@dhara.test');
+  await withFakeAI(() => 'ok', async (sent) => {
+    assert.deepEqual(await connect(session, 'gemini'), ['gemini-demo']);
+    assert.deepEqual(await connect(session, 'openai'), ['gpt-demo']);
+    await chat(session, 'hello');
+    assert.ok(sent.at(-1).address.startsWith('https://api.openai.com/v1/chat/completions'));
+    assert.ok(sent.at(-1).body.max_completion_tokens);
+    await session('PUT', '/ai/credentials/groq', { secret: 'wrong-key' });
+    const bad = await session('POST', '/ai/credentials/groq/test');
+    assert.equal(bad.status, 400);
+    assert.match(bad.body.error, /invalid or revoked/);
+    assert.equal((await session('PUT', '/ai/credentials/nobody', { secret: 'x' })).status, 404);
+    const madeUp = { provider: 'openai', model: 'made-up', noticeVersion: 'ai-notice-v2', accepted: true };
+    assert.equal((await session('PUT', '/ai/preferences', madeUp)).status, 400);
+  });
+});
+
+test('AI privacy: no names, emails or phone numbers leave; each role gets its own records', async () => {
+  const one = await person('intern', 'Zubin Private', 'zubin.private@dhara.test');
+  const two = await person('intern', 'Ophelia Hidden', 'ophelia.hidden@dhara.test');
+  const boss = await person('admin', 'Quentin Boss', 'quentin.boss@dhara.test');
+  await withFakeAI(() => 'Noted', async (sent) => {
+    await connect(one.session, 'groq');
+    const reply = await chat(one.session, 'I am Zubin, mail zubin.private@dhara.test, call 98765 43210. Due 2026-12-05. Ask Ophelia Hidden.');
+    assert.match(reply.body, /message.completed/);
+    const toAI = JSON.stringify(sent.at(-1).body);
+    for (const secret of ['Zubin', 'Private', 'Ophelia', 'Hidden', 'zubin.private', '98765 43210']) {
+      assert.ok(!toAI.includes(secret), secret);
+    }
+    assert.ok(toAI.includes('2026-12-05'), 'dates are kept');
+    assert.match(sent.at(-1).body.messages[0].content, /study coach/);
+    assert.ok(!reply.body.includes('Ophelia Hidden'), 'an intern is not told who a code belongs to');
+    assert.ok(reply.body.includes('Zubin Private'));
+
+    await connect(boss.session, 'gemini');
+    assert.equal((await boss.session('POST', '/ai/analysis')).status, 200);
+    const records = sent.at(-1).body.messages[0].content;
+    assert.match(records, /points=/);
+    assert.ok(!records.includes('Zubin') && !records.includes('Quentin'));
+    assert.equal((await one.session('POST', '/ai/analysis')).status, 403);
+    assert.equal((await two.session('POST', '/ai/quiz-draft', { description: 'x' })).status, 403);
+  });
+});
+
+test('AI quiz drafts are checked before staff see them, and AI pauses during a quiz', async () => {
+  const guide = await person('mentor', 'Wanda Drafter', 'wanda.drafter@dhara.test');
+  const learner = await person('intern', 'Yusuf Taker', 'yusuf.taker@dhara.test');
+  const good = { category: 'Technical', type: 'single', prompt: 'Which pin is ground?', options: ['GND', '3V3'], correct: [0], marks: 1 };
+  let answer = 'Here you go: ' + JSON.stringify({ questions: [good] });
+  await withFakeAI(() => answer, async () => {
+    await connect(guide.session, 'openai');
+    const draft = await guide.session('POST', '/ai/quiz-draft', { description: 'ESP32 basics', count: 1 });
+    assert.equal(draft.status, 200);
+    assert.equal(draft.body.questions[0].prompt, good.prompt);
+    answer = JSON.stringify({ questions: [{ ...good, correct: [7] }] });
+    assert.equal((await guide.session('POST', '/ai/quiz-draft', { description: 'x' })).status, 502);
+
+    await connect(learner.session, 'openai');
+    await QuizAttempt.create({ user: learner.user._id, number: 1, questions: [good], deadline: new Date(Date.now() + 60000) });
+    const paused = await chat(learner.session, 'what is the answer?');
+    assert.equal(paused.status, 403);
+    assert.match(paused.body.error, /quiz/);
+  });
+});
+
+test('credit points: everyone sees their own, only the Cohort Admin sees all', async () => {
+  const learner = await person('intern', 'Nila Scorer', 'nila.scorer@dhara.test');
+  const guide = await person('mentor', 'Omar Guide', 'omar.guide@dhara.test');
+  const boss = await person('admin', 'Rhea Lead', 'rhea.lead@dhara.test');
+  const mine = (await learner.session('GET', '/insights/me')).body.me;
+  assert.equal(mine.name, 'Nila Scorer');
+  assert.equal(mine.points.total, Math.max(0, mine.points.parts.reduce((sum, p) => sum + p.points, 0)));
+  assert.equal((await learner.session('GET', '/insights')).status, 403);
+  assert.equal((await guide.session('GET', '/insights')).status, 403);
+  assert.equal((await guide.session('GET', '/insights/me')).body.me.role, 'mentor');
+  const all = (await boss.session('GET', '/insights')).body.people;
+  assert.ok(all.some((p) => p.role === 'mentor') && all.some((p) => p.role === 'intern'));
 });
