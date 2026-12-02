@@ -1,4 +1,5 @@
 // Decides which page to show, based on the address and the user's role.
+import { useLayoutEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth.jsx';
 import { isCohortAdmin, isStaff } from './roles.js';
@@ -32,6 +33,13 @@ import AI from './pages/AI.jsx';
 export default function App() {
   const { user } = useAuth();
   const { pathname } = useLocation();
+
+  // The "field logbook" look (logbook.css) is only for people who are logged in,
+  // so the landing page, login, sign-up and invitation forms keep their own.
+  const loggedIn = Boolean(user) && pathname !== '/invite';
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle('logbook', loggedIn);
+  }, [loggedIn]);
 
   if (user === undefined) return <p className="loading">Loading…</p>;
   // The mentor invitation page has its own rules.

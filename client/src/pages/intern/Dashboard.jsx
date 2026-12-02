@@ -40,7 +40,7 @@ export default function InternDashboard() {
       />
       {dueSoon.length > 0 && (
         <section className="card reminder" aria-label="Due soon">
-          <h2>⏰ Due soon</h2>
+          <h2>Due soon</h2>
           <ul className="list">
             {dueSoon.map((a) => (
               <li key={a.id}>
