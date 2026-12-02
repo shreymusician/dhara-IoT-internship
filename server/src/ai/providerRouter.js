@@ -4,7 +4,7 @@ export function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export async function generateWithRetry({ provider, credential, model, messages, stream, signal, onDelta, maxAttempts = 2 }) {
+export async function generateWithRetry({ provider, credential, model, messages, stream, signal, onDelta, maxTokens, maxAttempts = 2 }) {
   let lastError;
   let streamed = false; // once words are on screen, trying again would repeat them
   const deliver = onDelta && ((chunk) => {
@@ -13,7 +13,7 @@ export async function generateWithRetry({ provider, credential, model, messages,
   });
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     try {
-      return await provider.generate({ credential, model, messages, stream, signal, onDelta: deliver });
+      return await provider.generate({ credential, model, messages, stream, signal, onDelta: deliver, maxTokens });
     } catch (error) {
       lastError = error instanceof AIProviderError
         ? error

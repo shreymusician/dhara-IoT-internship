@@ -6,8 +6,10 @@ import { AIProviderError } from './providerContract.js';
 const MAX_TOKENS = 1500;
 
 // Turns an unsuccessful answer into one of our error categories.
-function failure(name, response) {
-  const status = response.status;
+async function failure(name, response) {
+  let status = response.status;
+  // Google answers a wrong key with 400 instead of 401.
+  if (status === 400 && /api[ _]key/i.test(await response.text().catch(() => ''))) status = 401;
   const retryAfter = Number(response.headers?.get?.('retry-after'));
   if (status === 401 || status === 403) {
     return new AIProviderError('authentication_failure', `The ${name} key is invalid.`, { status });
@@ -52,7 +54,7 @@ export function openaiCompatible({ id, name, baseUrl, tokenField = 'max_tokens',
       if (options.signal?.aborted) throw new AIProviderError('timeout', 'The request was cancelled.');
       throw new AIProviderError('network_failure', `${name} could not be reached.`);
     }
-    if (!response.ok) throw failure(name, response);
+    if (!response.ok) throw await failure(name, response);
     return response;
   }
 
@@ -70,10 +72,10 @@ export function openaiCompatible({ id, name, baseUrl, tokenField = 'max_tokens',
       if (!ids.length) throw new AIProviderError('malformed_response', `${name} listed no chat models.`);
       return [...new Set(ids)].sort().slice(0, 100);
     },
-    async generate({ credential, model, messages, stream = false, signal, onDelta }) {
+    async generate({ credential, model, messages, stream = false, signal, onDelta, maxTokens = MAX_TOKENS }) {
       const response = await request(credential, '/chat/completions', {
         method: 'POST',
-        body: JSON.stringify({ model, messages, stream, [tokenField]: MAX_TOKENS }),
+        body: JSON.stringify({ model, messages, stream, [tokenField]: maxTokens }),
         signal,
       });
       let content = '';

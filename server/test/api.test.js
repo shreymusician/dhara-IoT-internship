@@ -1126,7 +1126,10 @@ async function withFakeAI(answer, run) {
   globalThis.fetch = async (url, options) => {
     const address = String(url);
     if (!/api\.openai\.com|googleapis\.com|api\.groq\.com/.test(address)) return realFetch(url, options);
-    if (options.headers.Authorization === 'Bearer wrong-key') return new Response('{}', { status: 401 });
+    if (options.headers.Authorization === 'Bearer wrong-key') {
+      if (!address.includes('googleapis.com')) return new Response('{}', { status: 401 });
+      return Response.json({ error: { message: 'Please pass a valid API key' } }, { status: 400 });
+    }
     if (address.endsWith('/models')) {
       return Response.json({ data: [{ id: 'models/gemini-demo' }, { id: 'gpt-demo' }, { id: 'whisper-demo' }] });
     }
@@ -1176,6 +1179,8 @@ test('AI keys: each provider lists its own models; a wrong key does not log anyo
     const bad = await session('POST', '/ai/credentials/groq/test');
     assert.equal(bad.status, 400);
     assert.match(bad.body.error, /invalid or revoked/);
+    await session('PUT', '/ai/credentials/gemini', { secret: 'wrong-key' });
+    assert.match((await session('POST', '/ai/credentials/gemini/test')).body.error, /invalid or revoked/);
     assert.equal((await session('PUT', '/ai/credentials/nobody', { secret: 'x' })).status, 404);
     const madeUp = { provider: 'openai', model: 'made-up', noticeVersion: 'ai-notice-v2', accepted: true };
     assert.equal((await session('PUT', '/ai/preferences', madeUp)).status, 400);

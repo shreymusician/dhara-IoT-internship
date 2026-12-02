@@ -20,7 +20,7 @@ export const cloudflareProvider = {
       throw new AIProviderError('authentication_failure', 'The saved Cloudflare credential could not be read.');
     }
   },
-  async generate({ credential, model, messages, stream = false, signal, onDelta, fetchImpl = fetch }) {
+  async generate({ credential, model, messages, stream = false, signal, onDelta, maxTokens = 800, fetchImpl = fetch }) {
     await this.validateCredential(credential);
     let secret;
     try {
@@ -39,7 +39,7 @@ export const cloudflareProvider = {
             Authorization: `Bearer ${secret}`,
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({ messages, stream, max_tokens: 800 }),
+          body: JSON.stringify({ messages, stream, max_tokens: maxTokens }),
           signal,
         },
       );

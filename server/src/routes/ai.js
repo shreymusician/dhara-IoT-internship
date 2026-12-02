@@ -278,6 +278,8 @@ async function ask(req, system, prompt) {
         { role: 'user', content: prompt },
       ],
       stream: false,
+      // Longer than a chat reply, so that a quiz of 15 questions is not cut off.
+      maxTokens: 4000,
       signal: AbortSignal.any([controller.signal, AbortSignal.timeout(60000)]),
     });
     return result.content;
