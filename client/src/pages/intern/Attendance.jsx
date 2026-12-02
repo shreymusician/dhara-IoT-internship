@@ -17,7 +17,7 @@ export default function Attendance() {
         <p className="muted">No attendance has been recorded for you yet.</p>
       ) : (
         <>
-          <div className="tiles">
+          <div className="tiles four">
             <StatTile label="Attendance %" value={summary.percent} />
             <StatTile label="Present" value={summary.present} />
             <StatTile label="Late" value={summary.late} />

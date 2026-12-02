@@ -5,17 +5,17 @@ import Avatar from './Avatar.jsx';
 import ProfileDetails from './ProfileDetails.jsx';
 import { ErrorText, useAction } from './ui.jsx';
 
-// Where an applicant is with the Dhara Quiz.
-function quizText(quiz) {
-  if (!quiz.sentAt) return 'Quiz not sent yet';
-  if (quiz.attempts === 0) return 'Quiz sent, not started';
-  const parts = [];
-  if (quiz.inProgress) parts.push('Taking the quiz now');
-  if (quiz.best) parts.push(`Best score ${quiz.best.score}/${quiz.best.total}`);
-  parts.push(`${quiz.attempts} of 2 attempts used`);
-  if (quiz.toMark) parts.push(`${quiz.toMark} written to mark`);
-  if (quiz.violations) parts.push(`${quiz.violations} ${quiz.violations === 1 ? 'violation' : 'violations'}`);
-  return parts.join(' · ');
+// Where an applicant is with the Dhara Quiz, as [badge colour, words].
+function quizBadges(quiz) {
+  if (!quiz.sentAt) return [['pending', 'Quiz not sent yet']];
+  if (quiz.attempts === 0) return [['submitted', 'Quiz sent, not started']];
+  const badges = [];
+  if (quiz.inProgress) badges.push(['needs_changes', 'Taking the quiz now']);
+  if (quiz.best) badges.push(['approved', `Best score ${quiz.best.score}/${quiz.best.total}`]);
+  badges.push(['pending', `${quiz.attempts} of 2 attempts used`]);
+  if (quiz.toMark) badges.push(['needs_changes', `${quiz.toMark} written to mark`]);
+  if (quiz.violations) badges.push(['overdue', `${quiz.violations} ${quiz.violations === 1 ? 'violation' : 'violations'}`]);
+  return badges;
 }
 
 export default function JoinRequests({ onApproved }) {
@@ -66,12 +66,14 @@ export default function JoinRequests({ onApproved }) {
                   <span className="muted">{[person.email, person.college].filter(Boolean).join(' · ')}</span>
                 </div>
               </div>
-              <div className={`actions request-actions${!person.quiz.sentAt ? ' has-send' : ''}`}>
-                {!person.quiz.sentAt && (
-                  <button onClick={() => sendQuiz(person)} disabled={action.busy}>
-                    Send Dhara Quiz
-                  </button>
-                )}
+              <div className="actions request-actions">
+                <button
+                  className={person.quiz.sentAt ? 'ghost sent' : 'send'}
+                  onClick={() => sendQuiz(person)}
+                  disabled={action.busy || Boolean(person.quiz.sentAt)}
+                >
+                  {person.quiz.sentAt ? '✓ Quiz sent' : 'Send Dhara Quiz'}
+                </button>
                 <button className={person.quiz.completed ? '' : 'ghost'} onClick={() => approve(person)} disabled={action.busy}>
                   Approve
                 </button>
@@ -80,7 +82,11 @@ export default function JoinRequests({ onApproved }) {
                 </button>
               </div>
               <p className="quiz-state">
-                {quizText(person.quiz)}
+                {quizBadges(person.quiz).map(([colour, text]) => (
+                  <span className={`badge ${colour}`} key={text}>
+                    {text}
+                  </span>
+                ))}
                 {person.quiz.attempts > 0 && <Link to={`/quiz/results/${person.id}`}>See results</Link>}
               </p>
               <details>

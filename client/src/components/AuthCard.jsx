@@ -1,10 +1,11 @@
 // The centred card used by the login and sign-up screens.
 import { Link } from 'react-router-dom';
 
-export default function AuthCard({ title, children, onSubmit, wide = false }) {
+// "compact" shows a smaller logo, for long forms. Other props go to the form.
+export default function AuthCard({ title, children, wide = false, compact = false, ...form }) {
   return (
     <div className="center">
-      <form className={`card form auth${wide ? ' wide' : ''}`} onSubmit={onSubmit}>
+      <form className={`card form auth${wide ? ' wide' : ''}${compact ? ' compact' : ''}`} {...form}>
         <Link to="/" className="back">
           <span aria-hidden="true">←</span> Back to home
         </Link>

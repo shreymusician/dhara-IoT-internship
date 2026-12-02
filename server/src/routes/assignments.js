@@ -7,7 +7,7 @@ import { Submission } from '../models/Submission.js';
 import { User } from '../models/User.js';
 import { TOPICS } from '../topics.js';
 import * as check from '../utils/http.js';
-import { countStatuses, indexSubmissions, pairKey, statusOf } from '../utils/progress.js';
+import { countStatuses, daysUntil, indexSubmissions, pairKey, statusOf } from '../utils/progress.js';
 import { approvedInterns } from '../utils/scope.js';
 
 export const assignmentRoutes = Router();
@@ -73,7 +73,10 @@ assignmentRoutes.get('/', anyRole, async (req, res) => {
   const index = indexSubmissions(submissions);
   res.json({
     assignments: assignments.map((a) => {
-      if (isIntern) return { ...summary(a), status: statusOf(a, index.get(pairKey(a._id, req.user.id))) };
+      if (isIntern) {
+        const status = statusOf(a, index.get(pairKey(a._id, req.user.id)));
+        return { ...summary(a), status, daysLeft: daysUntil(a.dueDate) };
+      }
       const statuses = a.assignedTo.map((id) => statusOf(a, index.get(pairKey(a._id, id))));
       return { ...summary(a), counts: countStatuses(statuses) };
     }),

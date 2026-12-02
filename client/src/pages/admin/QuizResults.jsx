@@ -1,7 +1,7 @@
 // One applicant's quiz attempts: score, warnings, answers and marking.
 import { Link, useParams } from 'react-router-dom';
 import { api, useApi } from '../../api.js';
-import { ErrorText, Loading, formValues, useAction } from '../../components/ui.jsx';
+import { ErrorText, Loading, formValues, useAction, dateTimeText } from '../../components/ui.jsx';
 import '../quiz/quiz.css';
 
 const ENDED = {
@@ -16,7 +16,7 @@ const VIOLATION = {
   paste: 'Tried to paste',
 };
 
-const when = (date) => new Date(date).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'medium' });
+const when = dateTimeText;
 
 function Attempt({ attempt, reload }) {
   const action = useAction();

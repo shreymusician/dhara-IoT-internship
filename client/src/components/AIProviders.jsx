@@ -83,7 +83,7 @@ function Providers({ ai, reload, onReady }) {
   }
 
   return (
-    <section className="card form auth wide ai-providers">
+    <section className="card form ai-providers settings">
       <h2>Your AI keys</h2>
       <p className="muted">
         Add a key from one company or several. More keys mean more backups. Keys are stored encrypted and never shown

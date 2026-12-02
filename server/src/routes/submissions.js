@@ -10,7 +10,7 @@ submissionRoutes.use(requireLogin, requireRole('admin', 'mentor'));
 const STATUSES = ['submitted', 'approved', 'needs_changes'];
 
 const withNames = (query) =>
-  query.populate('intern', 'name email').populate('assignment', 'title topic description dueDate');
+  query.populate('intern', 'name email hasPhoto updatedAt').populate('assignment', 'title topic description dueDate');
 
 submissionRoutes.get('/', async (req, res) => {
   const filter = STATUSES.includes(req.query.status) ? { status: req.query.status } : {};

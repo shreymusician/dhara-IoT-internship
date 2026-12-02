@@ -182,6 +182,7 @@ function Editor({ quiz, categories }) {
   const [title, setTitle] = useState(quiz?.title ?? 'Dhara Quiz');
   const [instructions, setInstructions] = useState(quiz?.instructions ?? '');
   const [minutes, setMinutes] = useState(quiz?.minutes ?? 30);
+  const [shuffle, setShuffle] = useState(quiz?.shuffle ?? true);
   const [questions, setQuestions] = useState(() => quiz?.questions.map(withKey) ?? [blank(categories[0])]);
   // The saved version we started from, so we never overwrite a newer one.
   const [version, setVersion] = useState(quiz?.updatedAt ?? null);
@@ -209,6 +210,7 @@ function Editor({ quiz, categories }) {
           title,
           instructions,
           minutes: Number(minutes),
+          shuffle,
           version,
           questions: questions.map((q) => ({ ...q, marks: Number(q.marks) })),
         },
@@ -234,6 +236,10 @@ function Editor({ quiz, categories }) {
         <label>
           Instructions shown before the test
           <textarea rows={5} value={instructions} onChange={(e) => setInstructions(e.target.value)} maxLength={4000} />
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={shuffle} onChange={(e) => setShuffle(e.target.checked)} />
+          <span>Shuffle questions and options for each attempt (turn off for options like “All of the above”)</span>
         </label>
         <p className="muted small">
           The monitoring rules (two attempts, no copy or paste, no leaving the test) are added automatically.

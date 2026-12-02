@@ -19,6 +19,7 @@ const quizSchema = new mongoose.Schema(
     title: String,
     instructions: String,
     minutes: Number,
+    shuffle: { type: Boolean, default: true }, // a different order for each attempt
     questions: [questionSchema],
   },
   { timestamps: true },

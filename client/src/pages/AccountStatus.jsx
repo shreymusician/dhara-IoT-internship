@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { api, useApi } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import Avatar from '../components/Avatar.jsx';
+import { dateText, timeText } from '../components/ui.jsx';
 import QuizIntro from './quiz/QuizIntro.jsx';
 import TakeQuiz from './quiz/TakeQuiz.jsx';
 import './AccountStatus.css';
@@ -84,7 +85,7 @@ function StatusPage({ quiz, quizError, onQuiz, onCheck }) {
     try {
       const data = await api('/auth/me');
       setUser(data.user);
-      setChecked(`Last checked at ${new Date().toLocaleTimeString('en-IN')}`);
+      setChecked(`Last checked at ${timeText(new Date())}`);
     } catch (error) {
       if (error.status === 401) setUser(null);
       else setChecked(error.message);
@@ -93,7 +94,7 @@ function StatusPage({ quiz, quizError, onQuiz, onCheck }) {
 
   const now = waiting ? stage(quiz) : null;
   const info = now ? { ...STATUS.pending, label: now.badge, title: now.title, text: now.text } : STATUS[user.status];
-  const appliedOn = new Date(user.createdAt).toLocaleDateString('en-IN', { dateStyle: 'medium' });
+  const appliedOn = dateText(user.createdAt);
 
   return (
     <div className="center">
@@ -135,7 +136,7 @@ function StatusPage({ quiz, quizError, onQuiz, onCheck }) {
 
         <div className="status-actions">
           {waiting && (
-            <button type="button" onClick={check}>
+            <button type="button" className="ghost" onClick={check}>
               Check status now
             </button>
           )}

@@ -17,6 +17,7 @@ import {
   grade,
   readQuiz,
   saveAnswers,
+  shuffleQuestions,
 } from '../utils/quiz.js';
 
 export const quizRoutes = Router();
@@ -93,7 +94,8 @@ quizRoutes.post('/mine/start', applicant, async (req, res) => {
         user: req.user._id,
         number: attempts.length + 1,
         title: quiz.title,
-        questions: quiz.questions,
+        // The attempt keeps this copy, so marking follows the same order.
+        questions: quiz.shuffle ? shuffleQuestions(quiz.toObject().questions) : quiz.questions,
         deadline: new Date(Date.now() + quiz.minutes * 60000),
       });
     } catch (error) {
@@ -158,6 +160,7 @@ const forStaff = (quiz) =>
     title: quiz.title,
     instructions: quiz.instructions,
     minutes: quiz.minutes,
+    shuffle: quiz.shuffle,
     questions: quiz.questions,
     updatedAt: quiz.updatedAt,
   };

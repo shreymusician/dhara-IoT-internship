@@ -17,6 +17,8 @@ import { hashPassword } from '../src/utils/passwords.js';
 import { QuizAttempt } from '../src/models/QuizAttempt.js';
 import { LoginRecord } from '../src/models/LoginRecord.js';
 import { DEMO, seedDemoData } from '../src/seed.js';
+import { daysUntil, today } from '../src/utils/progress.js';
+import { shuffleQuestions } from '../src/utils/quiz.js';
 
 let mongo;
 let server;
@@ -808,6 +810,7 @@ const quizDesign = {
   title: 'Dhara Quiz',
   instructions: 'Made-up practice instructions.',
   minutes: 10,
+  shuffle: false,
   version: null,
   questions: [
     { category: 'Aptitude', type: 'single', prompt: '2 + 2?', options: ['3', '4'], correct: [1], marks: 2 },
@@ -1307,4 +1310,29 @@ test('AI switches to the next model, then the next company, when one fails', asy
     globalThis.fetch = realFetch;
     Object.assign(config.ai, before);
   }
+});
+
+test('a shuffled attempt keeps every right answer with its option', () => {
+  const written = quizDesign.questions.map((q) => ({ options: [], correct: [], ...q }));
+  const second = { category: 'Technical', type: 'single', prompt: 'Ground pin?', options: ['GND', '3V3', 'EN', 'VIN'], correct: [0], marks: 1 };
+  const questions = [...written.slice(0, 2), second, written[2]];
+  const rightOnes = (q) => q.correct.map((i) => q.options[i]).sort();
+  const orders = new Set();
+  for (let run = 0; run < 60; run += 1) {
+    const mixed = shuffleQuestions(questions);
+    assert.deepEqual(mixed.map((q) => q.category), questions.map((q) => q.category), 'categories stay in place');
+    for (const q of mixed) {
+      const original = questions.find((o) => o.prompt === q.prompt);
+      assert.deepEqual([...q.options].sort(), [...original.options].sort());
+      assert.deepEqual(rightOnes(q), rightOnes(original));
+    }
+    orders.add(JSON.stringify(mixed));
+  }
+  assert.ok(orders.size > 1, 'the order changes');
+});
+
+test('interns are told how many days are left before a due date', () => {
+  assert.equal(daysUntil(today()), 0);
+  assert.equal(daysUntil(''), null);
+  assert.equal(daysUntil('2000-01-02') - daysUntil('2000-01-01'), 1);
 });

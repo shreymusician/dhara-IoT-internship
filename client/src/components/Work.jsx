@@ -1,10 +1,10 @@
 // Shows a submitted answer, and older attempts if there are any.
-const when = (value) => new Date(value).toLocaleString('en-IN');
+import { dateTimeText } from './ui.jsx';
 
 function Attempt({ work }) {
   return (
     <>
-      <p className="muted">Submitted {when(work.submittedAt)}</p>
+      <p className="muted">Submitted {dateTimeText(work.submittedAt)}</p>
       <p className="pre">{work.answer}</p>
       {work.link && (
         <p>

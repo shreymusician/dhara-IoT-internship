@@ -1,6 +1,7 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import { useApi } from '../../api.js';
-import { Loading, StatusBadge, PageHead } from '../../components/ui.jsx';
+import Avatar from '../../components/Avatar.jsx';
+import { Loading, StatusBadge, PageHead, dateTimeText } from '../../components/ui.jsx';
 
 const TABS = [
   ['submitted', 'To review'],
@@ -43,9 +44,16 @@ export default function Submissions() {
               <tbody>
                 {data.submissions.map((s) => (
                   <tr key={s._id}>
-                    <td>{s.intern?.name}</td>
+                    <td>
+                      {s.intern && (
+                        <div className="name-cell">
+                          <Avatar person={{ ...s.intern, id: s.intern._id }} />
+                          <Link to={`/interns/${s.intern._id}`}>{s.intern.name}</Link>
+                        </div>
+                      )}
+                    </td>
                     <td data-label="Assignment">{s.assignment?.title}</td>
-                    <td data-label="Submitted">{new Date(s.submittedAt).toLocaleString('en-IN')}</td>
+                    <td data-label="Submitted">{dateTimeText(s.submittedAt)}</td>
                     <td data-label="Status">
                       <StatusBadge status={s.status} />
                     </td>

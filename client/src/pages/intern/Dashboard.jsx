@@ -7,6 +7,10 @@ import { Loading, ProgressBar, StatusBadge, StatusTiles, TopicProgress, dueText,
 // Work that needs the intern's attention comes first.
 const ORDER = { overdue: 0, needs_changes: 1, pending: 2, submitted: 3, approved: 4 };
 
+// Work that is still to be handed in and is due within this many days is pointed out.
+const SOON_DAYS = 3;
+const inDays = (days) => (days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`);
+
 export default function InternDashboard() {
   const { user } = useAuth();
   const dashboard = useApi('/dashboard');
@@ -19,6 +23,11 @@ export default function InternDashboard() {
 
   const toDo = assignments.filter((a) => ['overdue', 'needs_changes', 'pending'].includes(a.status)).length;
 
+  const dueSoon = assignments
+    .filter((a) => ['pending', 'needs_changes'].includes(a.status))
+    .filter((a) => a.daysLeft !== null && a.daysLeft >= 0 && a.daysLeft <= SOON_DAYS)
+    .toSorted((a, b) => a.daysLeft - b.daysLeft);
+
   return (
     <>
       <PageHead
@@ -29,6 +38,19 @@ export default function InternDashboard() {
             : 'You have nothing to hand in right now.'
         }
       />
+      {dueSoon.length > 0 && (
+        <section className="card reminder" aria-label="Due soon">
+          <h2>⏰ Due soon</h2>
+          <ul className="list">
+            {dueSoon.map((a) => (
+              <li key={a.id}>
+                <Link to={`/assignments/${a.id}`}>{a.title}</Link>
+                <span className="badge needs_changes">Due {inDays(a.daysLeft)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section className="card">
         <h2>Your progress</h2>
         <ProgressBar counts={dashboard.data.overall} />

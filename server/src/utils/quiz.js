@@ -1,4 +1,5 @@
 // Rules of the Dhara Quiz: checking what staff and applicants send, and marking.
+import { randomInt } from 'node:crypto';
 import { QuizAttempt } from '../models/QuizAttempt.js';
 import * as check from './http.js';
 
@@ -51,7 +52,36 @@ export function readQuiz(body) {
   const minutes = wholeNumber(body.minutes, 'Time limit in minutes', 1, 180);
   if (!Array.isArray(body.questions) || body.questions.length === 0) fail('Add at least one question.');
   if (body.questions.length > MAX_QUESTIONS) fail(`A quiz can have at most ${MAX_QUESTIONS} questions.`);
-  return { title, instructions, minutes, questions: body.questions.map(readQuestion) };
+  const shuffle = body.shuffle !== false;
+  return { title, instructions, minutes, shuffle, questions: body.questions.map(readQuestion) };
+}
+
+function mixed(list) {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = randomInt(i + 1);
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+// A new order for one attempt: questions move only within their category, and the
+// options of each question move too, with the right answers following them.
+export function shuffleQuestions(questions) {
+  const categories = [...new Set(questions.map((q) => q.category))];
+  return categories
+    .flatMap((category) => mixed(questions.filter((q) => q.category === category)))
+    .map(({ category, type, prompt, options = [], correct = [], marks }) => {
+      const order = mixed(options.map((_, i) => i));
+      return {
+        category,
+        type,
+        prompt,
+        marks,
+        options: order.map((i) => options[i]),
+        correct: correct.map((i) => order.indexOf(i)).sort((a, b) => a - b),
+      };
+    });
 }
 
 // Keeps only sensible answers to questions that exist.

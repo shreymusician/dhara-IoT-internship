@@ -23,7 +23,8 @@ export const ProgressBar = ({ counts }) => (
   </div>
 );
 
-// With "to", the tile is also a link. With "alert", it stands out when something is waiting.
+// With "to", the tile is also a link. With "alert", it turns amber when the number
+// is above zero, or red with alert="urgent".
 export function StatTile({ label, value, to, alert = false }) {
   const content = (
     <>
@@ -31,9 +32,10 @@ export function StatTile({ label, value, to, alert = false }) {
       <span>{label}</span>
     </>
   );
-  if (!to) return <div className="tile">{content}</div>;
+  const tone = alert && value > 0 ? (alert === 'urgent' ? ' urgent' : ' attention') : '';
+  if (!to) return <div className={`tile${tone}`}>{content}</div>;
   return (
-    <Link to={to} className={alert && value > 0 ? 'tile link attention' : 'tile link'}>
+    <Link to={to} className={`tile link${tone}`}>
       {content}
     </Link>
   );
@@ -55,9 +57,9 @@ export const StatusTiles = ({ counts, children }) => (
     {children}
     <StatTile label="Approved" value={counts.approved} />
     <StatTile label="Waiting for review" value={counts.submitted} />
-    <StatTile label="Needs changes" value={counts.needs_changes} />
+    <StatTile label="Needs changes" value={counts.needs_changes} alert />
     <StatTile label="Not started" value={counts.pending} />
-    <StatTile label="Overdue" value={counts.overdue} />
+    <StatTile label="Overdue" value={counts.overdue} alert="urgent" />
   </div>
 );
 
@@ -74,10 +76,18 @@ export const TopicProgress = ({ topics }) => (
   </section>
 );
 
+// The one date style of the app: "2 Dec 2026", "4:17 pm" and both together.
+const DAY = { day: 'numeric', month: 'short', year: 'numeric' };
+const TIME = { hour: 'numeric', minute: '2-digit', hour12: true };
+export const dateText = (value) => new Date(value).toLocaleDateString('en-IN', DAY);
+export const timeText = (value) => new Date(value).toLocaleTimeString('en-IN', TIME);
+export const dateTimeText = (value) => new Date(value).toLocaleString('en-IN', { ...DAY, ...TIME });
+
+// Due dates are stored as "YYYY-MM-DD", with no time of day.
 export const dueText = (dueDate) => {
   if (!dueDate) return 'No due date';
   const [y, m, d] = dueDate.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  return dateText(new Date(y, m - 1, d));
 };
 
 export const ErrorText = ({ children }) =>

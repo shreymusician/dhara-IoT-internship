@@ -1,8 +1,9 @@
 // Login and logout times, used on the Logins page and on an intern's page.
+import { dateTimeText } from './ui.jsx';
 import { Link } from 'react-router-dom';
 import Avatar from './Avatar.jsx';
 
-const when = (date) => new Date(date).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+const when = dateTimeText;
 
 function duration(from, to) {
   const minutes = Math.max(0, Math.round((new Date(to) - new Date(from)) / 60000));

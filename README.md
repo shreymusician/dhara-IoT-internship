@@ -88,7 +88,7 @@ look online for up to a minute. Interns do not see anyone's status.
 ### DHARA AI (off by default) 🤖
 
 A personal assistant for every account. It stays off unless `AI_ENABLED=true` in `server/.env`.
-Under **DHARA AI → Setup** (or **My account**) each person saves their own keys from OpenAI,
+Under **DHARA AI → Setup** each person saves their own keys from OpenAI,
 Google Gemini, OpenRouter, Groq, Cloudflare or NVIDIA NIM, tests them and accepts the AI notice.
 
 **Automatic switching:** the best model of the first company in that order answers. If it is out
@@ -157,6 +157,9 @@ updates by itself.
 | Deactivated | "Your account is deactivated" | Status page only |
 | Approved | Their dashboard | Full intern access |
 
+**Shuffling:** each attempt gets its own order of questions (within a category) and options, and the
+right answers move with them. Turn it off in the designer for options such as "All of the above".
+
 ### What the sign-up form collects
 
 | Required | Optional |
@@ -170,6 +173,12 @@ Follow-ups: **School** (name, class, board), **Pre-University** (college, year, 
 **College** (institution, branch, semester), **Employed** (organisation, role, experience).
 To change a dropdown or question, edit [`server/src/signupOptions.js`](server/src/signupOptions.js).
 A brand-new field also needs adding in `models/User.js`, `utils/signup.js` and the form.
+
+### Due-date reminders ⏰
+
+An intern’s home page lists unfinished work that is due within 3 days. This is shown in the app only;
+no email or message is sent. The sign-up form below is filled in three steps: About you, Education,
+Password.
 
 ## 2. Run it on your computer
 
@@ -212,7 +221,7 @@ They exist only in the local practice database.
 | Command | What it does |
 |---|---|
 | `npm run dev:lan` | Like `npm run dev`, but other devices on the same network can open `http://<your-IP>:5173`. Traffic is not encrypted, so use trusted networks only |
-| `npm test` | Runs 44 automatic checks of the backend (uses a throw-away database) |
+| `npm test` | Runs 46 automatic checks of the backend (uses a throw-away database) |
 | `npm run reset-demo` | Clears the local practice data. Stop the app first |
 | `npm run build` | Builds the website for hosting |
 | `npm start` | Runs the backend, which also serves the built website on port 4000 |

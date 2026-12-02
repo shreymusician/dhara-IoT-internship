@@ -92,7 +92,7 @@ export default function Resources() {
                   {r.note && <span className="muted">{r.note}</span>}
                 </div>
                 {r.canDelete && (
-                  <button className="danger" onClick={() => remove(r)} disabled={action.busy}>
+                  <button className="danger quiet" onClick={() => remove(r)} disabled={action.busy}>
                     Delete
                   </button>
                 )}

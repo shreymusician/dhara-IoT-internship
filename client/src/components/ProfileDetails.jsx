@@ -1,5 +1,5 @@
 // The answers someone gave on a sign-up or invitation form (shown to staff only).
-import { dueText } from './ui.jsx';
+import { dateTimeText, dueText } from './ui.jsx';
 
 const EDUCATION_LABELS = {
   institution: 'Institution',
@@ -29,7 +29,7 @@ export default function ProfileDetails({ profile, interestsLabel = 'Topics of in
     ['Job role', profile.jobRole],
     [interestsLabel, profile.interests?.join(', ')],
     ['Heard about us from', profile.heardOther || profile.heardFrom],
-    ['Consent given', profile.consentAt && new Date(profile.consentAt).toLocaleString('en-IN')],
+    ['Consent given', profile.consentAt && dateTimeText(profile.consentAt)],
   ].filter(([, value]) => value);
 
   return (

@@ -27,7 +27,7 @@ export default function AdminDashboard() {
           <div className="tiles three">
             <StatTile label="Join requests" value={data.requestCount} to="/interns" alert />
             <StatTile label="Waiting for review" value={waiting} to="/submissions" alert />
-            <StatTile label="Overdue" value={overall.overdue} alert={overall.overdue > 0} />
+            <StatTile label="Overdue" value={overall.overdue} alert="urgent" />
           </div>
         </section>
         <section>
@@ -42,12 +42,10 @@ export default function AdminDashboard() {
       <section className="card">
         <h2>All assigned work</h2>
         <ProgressBar counts={overall} />
-        <div className="tiles inside">
+        <div className="tiles three inside">
           <StatTile label="Approved" value={overall.approved} />
-          <StatTile label="Waiting for review" value={overall.submitted} />
           <StatTile label="Needs changes" value={overall.needs_changes} />
           <StatTile label="Not started" value={overall.pending} />
-          <StatTile label="Overdue" value={overall.overdue} />
         </div>
       </section>
       <section className="card">

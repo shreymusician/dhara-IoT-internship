@@ -1,6 +1,6 @@
 // The intern sign-up form. The dropdown choices come from the server
 // (server/src/signupOptions.js), so questions are edited in one place.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, useApi } from '../api.js';
 import AuthCard from '../components/AuthCard.jsx';
@@ -10,7 +10,15 @@ import PlaceFields from '../components/PlaceFields.jsx';
 import { Input, Optional, PhoneInput, Select } from '../components/fields.jsx';
 import { ErrorText, Loading, formValues, useAction } from '../components/ui.jsx';
 
+// The form is shown one step at a time. Every step stays on the page (only hidden),
+// so nothing typed is lost when moving between them.
+const STEPS = ['About you', 'Education', 'Password'];
+
 export default function Signup() {
+  const [step, setStep] = useState(0);
+  const panels = useRef([]);
+  const panel = (i) => ({ ref: (node) => (panels.current[i] = node), className: 'form-step', hidden: step !== i });
+
   const options = useApi('/signup-options', { live: false });
   const { busy, error, run } = useAction();
   const [readingPhoto, setReadingPhoto] = useState(false);
@@ -22,6 +30,14 @@ export default function Signup() {
   function submit(event) {
     event.preventDefault();
     const form = event.currentTarget;
+    // The browser cannot point at a box in a hidden step, so each step is checked here.
+    const invalid = [...panels.current[step].querySelectorAll('input, select, textarea')].find((box) => !box.checkValidity());
+    if (invalid) return invalid.reportValidity();
+    if (step < STEPS.length - 1) {
+      setStep(step + 1);
+      window.scrollTo(0, 0);
+      return;
+    }
     const values = formValues(form);
     const { repeat, consent, ...body } = values;
     run(async () => {
@@ -74,91 +90,115 @@ export default function Signup() {
   const today = new Date().toLocaleDateString('en-CA');
 
   return (
-    <AuthCard title="Join the internship" onSubmit={submit} wide>
-      <h2 className="form-section">About you</h2>
-      <PhotoPicker src={photo} onChange={setPhoto} onRemove={() => setPhoto('')} onBusy={setReadingPhoto} />
-
-      <Input label="Full name" name="name" autoComplete="name" maxLength={100} />
-      <Input label="Email address" type="email" name="email" autoComplete="email" />
-      <PhoneInput name="phone" required />
-      <div className="row">
-        <Select label="Gender" name="gender" options={genders} required />
-        <Input label="Date of birth" type="date" name="dateOfBirth" autoComplete="bday" max={today} />
-      </div>
-      <h2 className="form-section">Where you live</h2>
-      <PlaceFields />
-
-      <h2 className="form-section">Education and interests</h2>
-
-      <Select
-        label="Current education status"
-        name="status"
-        options={Object.keys(education)}
-        value={status}
-        onChange={(e) => setStatus(e.target.value)}
-        required
-      />
-      {education[status]?.length > 0 && (
-        // The key clears old answers when the status changes.
-        <div className="follow-up" key={status}>
-          {education[status].map((field) =>
-            field.options ? (
-              <Select
-                key={field.name}
-                label={field.label}
-                name={`edu-${field.name}`}
-                options={field.options}
-                required={field.required}
-              />
-            ) : (
-              <Input
-                key={field.name}
-                label={field.label}
-                name={`edu-${field.name}`}
-                optional={!field.required}
-                maxLength={120}
-              />
-            ),
-          )}
-        </div>
-      )}
-
-      <fieldset>
-        <legend>
-          Topics of interest <Optional />
-        </legend>
-        {topics.map((topic) => (
-          <label className="check" key={topic}>
-            <input type="checkbox" name="interests" value={topic} />
-            {topic}
-          </label>
+    <AuthCard title="Join the internship" onSubmit={submit} noValidate wide compact>
+      <ol className="step-bar">
+        {STEPS.map((label, i) => (
+          <li key={label} className={i === step ? 'current' : i < step ? 'done' : ''}>
+            {/* Earlier steps can be opened again; later ones are reached with "Next". */}
+            <button type="button" onClick={() => setStep(i)} disabled={i > step} aria-current={i === step ? 'step' : undefined}>
+              <span aria-hidden="true">{i < step ? '✓' : i + 1}</span>
+              {label}
+            </button>
+          </li>
         ))}
-      </fieldset>
+      </ol>
 
-      <Select
-        label="How did you hear about the internship?"
-        name="heardFrom"
-        options={sources}
-        value={heardFrom}
-        onChange={(e) => setHeardFrom(e.target.value)}
-      />
-      {heardFrom === 'Other' && <Input label="Please tell us where" name="heardOther" optional maxLength={120} />}
+      <div {...panel(0)}>
+        <PhotoPicker src={photo} onChange={setPhoto} onRemove={() => setPhoto('')} onBusy={setReadingPhoto} />
 
-      <h2 className="form-section">Create your password</h2>
-      <div className="row">
-        <PasswordField label="Password (10+ characters)" name="password" autoComplete="new-password" minLength={10} />
-        <PasswordField label="Repeat password" name="repeat" autoComplete="new-password" minLength={10} />
+        <Input label="Full name" name="name" autoComplete="name" maxLength={100} />
+        <Input label="Email address" type="email" name="email" autoComplete="email" />
+        <PhoneInput name="phone" required />
+        <div className="row">
+          <Select label="Gender" name="gender" options={genders} required />
+          <Input label="Date of birth" type="date" name="dateOfBirth" autoComplete="bday" max={today} />
+        </div>
+        <h2 className="form-section">Where you live</h2>
+        <PlaceFields />
       </div>
 
-      <label className="check consent">
-        <input type="checkbox" name="consent" required />
-        <span>
-          I agree that DHARA may store these details to run the internship, where its mentors can see them. If I am under
-          18, my parent or guardian has given permission.
-        </span>
-      </label>
+      <div {...panel(1)}>
+        <Select
+          label="Current education status"
+          name="status"
+          options={Object.keys(education)}
+          value={status}
+          onChange={(e) => setStatus(e.target.value)}
+          required
+        />
+        {education[status]?.length > 0 && (
+          // The key clears old answers when the status changes.
+          <div className="follow-up" key={status}>
+            {education[status].map((field) =>
+              field.options ? (
+                <Select
+                  key={field.name}
+                  label={field.label}
+                  name={`edu-${field.name}`}
+                  options={field.options}
+                  required={field.required}
+                />
+              ) : (
+                <Input
+                  key={field.name}
+                  label={field.label}
+                  name={`edu-${field.name}`}
+                  optional={!field.required}
+                  maxLength={120}
+                />
+              ),
+            )}
+          </div>
+        )}
+
+        <fieldset>
+          <legend>
+            Topics of interest <Optional />
+          </legend>
+          {topics.map((topic) => (
+            <label className="check" key={topic}>
+              <input type="checkbox" name="interests" value={topic} />
+              {topic}
+            </label>
+          ))}
+        </fieldset>
+
+        <Select
+          label="How did you hear about the internship?"
+          name="heardFrom"
+          options={sources}
+          value={heardFrom}
+          onChange={(e) => setHeardFrom(e.target.value)}
+        />
+        {heardFrom === 'Other' && <Input label="Please tell us where" name="heardOther" optional maxLength={120} />}
+      </div>
+
+      <div {...panel(2)}>
+        <div className="row">
+          <PasswordField label="Password (10+ characters)" name="password" autoComplete="new-password" minLength={10} />
+          <PasswordField label="Repeat password" name="repeat" autoComplete="new-password" minLength={10} />
+        </div>
+
+        <label className="check consent">
+          <input type="checkbox" name="consent" required />
+          <span>
+            I agree that DHARA may store these details to run the internship, where its mentors can see them. If I am
+            under 18, my parent or guardian has given permission.
+          </span>
+        </label>
+      </div>
+
       <ErrorText>{error}</ErrorText>
-      <button disabled={busy || readingPhoto}>{busy ? 'Sending…' : 'Create account'}</button>
+      <div className="step-buttons">
+        {step > 0 && (
+          <button type="button" className="ghost" onClick={() => setStep(step - 1)}>
+            Back
+          </button>
+        )}
+        <button disabled={busy || readingPhoto}>
+          {step < STEPS.length - 1 ? 'Next' : busy ? 'Sending…' : 'Create account'}
+        </button>
+      </div>
       <p>
         Already joined? <Link to="/login">Log in</Link>
       </p>

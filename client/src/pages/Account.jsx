@@ -1,13 +1,13 @@
 // "My account": everyone edits their own photo, name, email, details and password.
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api, useApi } from '../api.js';
 import { useAuth } from '../auth.jsx';
-import AIProviders from '../components/AIProviders.jsx';
 import { photoUrl } from '../components/Avatar.jsx';
 import PasswordField from '../components/PasswordField.jsx';
 import PersonalDetails, { readPersonalDetails } from '../components/PersonalDetails.jsx';
 import PhotoPicker from '../components/PhotoPicker.jsx';
-import { ErrorText, Loading, formValues, useAction } from '../components/ui.jsx';
+import { ErrorText, Loading, PageHead, formValues, useAction } from '../components/ui.jsx';
 import ChangePassword from './ChangePassword.jsx';
 
 function DetailsForm({ saved: account, options }) {
@@ -51,8 +51,8 @@ function DetailsForm({ saved: account, options }) {
 
   return (
     // "onChange" hides the "Saved" message as soon as something is edited again.
-    <form className="card form auth wide" onSubmit={save} onChange={() => setDone(false)}>
-      <h1>My account</h1>
+    <form className="card form" onSubmit={save} onChange={() => setDone(false)}>
+      <h2>Your details</h2>
       {user.role === 'intern' && (
         <p className="muted small">
           Your mentors can see when you log in and out of this app, and whether you are online.
@@ -104,10 +104,16 @@ export default function Account() {
   if (!account.data || !options.data) return <Loading error={account.error || options.error} />;
 
   return (
-    <>
+    <div className="settings">
+      <PageHead title="My account" text="Your photo, details and password." />
       <DetailsForm saved={account.data.user} options={options.data} />
-      <AIProviders />
       <ChangePassword />
-    </>
+      <section className="card">
+        <h2>DHARA AI</h2>
+        <p>
+          Your AI keys are kept in <Link to="/ai?tab=setup">DHARA AI → Setup</Link>.
+        </p>
+      </section>
+    </div>
   );
 }

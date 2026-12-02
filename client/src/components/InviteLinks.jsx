@@ -1,7 +1,7 @@
 // Cohort Admin: create, copy and cancel mentor invitation links.
 import { useEffect, useRef, useState } from 'react';
 import { api, useApi } from '../api.js';
-import { ErrorText, useAction } from './ui.jsx';
+import { ErrorText, useAction, timeText } from './ui.jsx';
 
 // These addresses only work on this computer, so a link made from them cannot be shared.
 const LOCAL_ONLY = ['localhost', '127.0.0.1'].includes(window.location.hostname);
@@ -75,7 +75,7 @@ function OpenInvite({ invite, onCancel, busy }) {
       <div>
         <strong>{invite.opened ? 'Opened, form not sent yet' : 'Not opened yet'}</strong>
         <span className="muted">
-          Created {new Date(invite.createdAt).toLocaleTimeString('en-IN')} · closes in {clock(left)}
+          Created {timeText(invite.createdAt)} · closes in {clock(left)}
         </span>
       </div>
       <button type="button" className="danger" onClick={() => onCancel(invite)} disabled={busy}>

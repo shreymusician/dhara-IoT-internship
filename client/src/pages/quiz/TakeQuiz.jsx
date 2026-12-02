@@ -210,6 +210,9 @@ export default function TakeQuiz({ attempt, maxViolations, onState }) {
         <span className={left <= 60 ? 'timer low' : 'timer'} role="timer" aria-label="Time left">
           {clock(left)}
         </span>
+        <span className="quiz-progress">
+          Answered {answered} of {attempt.questions.length}
+        </span>
         <span className={violations ? 'badge overdue' : 'badge pending'}>
           Violations {violations}/{maxViolations}
         </span>

@@ -58,6 +58,7 @@ export default function QuizIntro({ quiz, onState }) {
           <button type="button" onClick={start} disabled={!agreed || action.busy}>
             Start attempt {quiz.attemptsUsed + 1}
           </button>
+          {!agreed && <p className="muted small">Tick the box above to start.</p>}
         </>
       )}
     </section>

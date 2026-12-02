@@ -6,6 +6,11 @@ export function today() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: config.timezone }).format(new Date());
 }
 
+// Whole days from today to a "YYYY-MM-DD" due date: 0 is today, negative is past.
+export function daysUntil(dueDate) {
+  return dueDate ? Math.round((Date.parse(dueDate) - Date.parse(today())) / 86_400_000) : null;
+}
+
 // Status of one assignment for one intern.
 export function statusOf(assignment, submission) {
   if (submission) return submission.status;
