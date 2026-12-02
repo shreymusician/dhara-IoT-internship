@@ -115,6 +115,7 @@ function Chat({ config, ideas, onSetup }) {
   const ai = config.data;
   const isReady = Boolean(ai.enabled && ai.noticeAccepted && ai.active);
   const [names, setNames] = useState({});
+  const nameOf = (id) => ai.providers.find((p) => p.id === id)?.name ?? id;
   const [conversationId, setConversationId] = useState('');
   const [conversations, setConversations] = useState([]);
   const [messages, setMessages] = useState([]);
@@ -224,7 +225,8 @@ function Chat({ config, ideas, onSetup }) {
               setReply((entry) => ({ content: entry.content + item.data.text }));
             } else if (item?.event === 'message.completed') {
               state = 'complete';
-              setReply(() => ({ state }));
+              const { provider, model, skipped } = item.data;
+              setReply(() => ({ state, provider, model, skipped }));
             } else if (item?.event === 'error') {
               state = 'failed';
               setReply((entry) => ({ state, content: entry.content ? `${entry.content}\n\n${item.data.message}` : item.data.message }));
@@ -320,6 +322,12 @@ function Chat({ config, ideas, onSetup }) {
             <article className={`ai-message ${item.role}`} key={item.id}>
               <strong>{item.role === 'user' ? 'You' : 'DHARA AI'}</strong>
               <p>{item.role === 'user' ? item.content : withNames(item.content, names)}</p>
+              {item.role === 'assistant' && item.state === 'complete' && item.model && (
+                <small className="muted">
+                  {nameOf(item.provider)} · {item.model}
+                  {item.skipped > 0 && ` (switched after ${item.skipped} ${item.skipped === 1 ? 'model' : 'models'} failed)`}
+                </small>
+              )}
             </article>
           ))}
           {generationController && <p className="muted">DHARA AI is answering…</p>}
@@ -345,7 +353,8 @@ function Chat({ config, ideas, onSetup }) {
         </form>
         <p className="muted small">
           AI can be wrong; check important details.
-          {isReady && ` ${ai.active.name} · ${ai.active.model} · today ${ai.usage.used}/${ai.usage.limit}`}
+          {isReady &&
+            ` First choice: ${ai.active.name} · ${ai.active.model} (${ai.chain.length - 1} backups) · today ${ai.usage.used}/${ai.usage.limit}`}
         </p>
       </section>
     </div>

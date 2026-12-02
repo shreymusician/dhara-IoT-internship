@@ -1,4 +1,5 @@
-// Each person connects their own AI key here, then chooses a model.
+// Each person connects their own AI keys here. DHARA AI then picks the best model
+// by itself and switches to the next one if it fails.
 import { useState } from 'react';
 import { api, useApi } from '../api.js';
 import { ErrorText, Loading, useAction } from './ui.jsx';
@@ -6,7 +7,9 @@ import { ErrorText, Loading, useAction } from './ui.jsx';
 const KEY_PAGES = {
   openai: 'https://platform.openai.com/api-keys',
   gemini: 'https://aistudio.google.com/apikey',
+  openrouter: 'https://openrouter.ai/settings/keys',
   groq: 'https://console.groq.com/keys',
+  nvidia: 'https://build.nvidia.com/settings/api-keys',
   cloudflare: 'https://dash.cloudflare.com/profile/api-tokens',
 };
 
@@ -21,16 +24,17 @@ function Providers({ ai, reload, onReady }) {
   const [providerId, setProviderId] = useState(ai.active?.provider ?? ai.providers[0].id);
   const [secret, setSecret] = useState('');
   const [accountId, setAccountId] = useState('');
-  const [model, setModel] = useState('');
+  // "" means automatic; otherwise "provider|model".
+  const [first, setFirst] = useState(ai.pinned ? `${ai.pinned.provider}|${ai.pinned.model}` : '');
   const [accepted, setAccepted] = useState(ai.noticeAccepted);
   const [done, setDone] = useState('');
   const action = useAction();
 
   const provider = ai.providers.find((p) => p.id === providerId);
   const credential = provider.credential;
-  const models = credential?.status === 'valid' ? credential.models : [];
-  const inUse = ai.active?.provider === providerId ? ai.active.model : '';
-  const chosen = models.includes(model) ? model : inUse || models[0] || '';
+  const connected = ai.providers.filter((p) => p.credential?.status !== 'invalid' && p.credential?.models.length);
+  const known = connected.some((p) => p.credential.models.some((m) => `${p.id}|${m}` === first));
+  const chosen = known ? first : '';
   const path = `/ai/credentials/${providerId}`;
 
   // Runs one step, then shows the newest state whether it worked or not.
@@ -47,7 +51,7 @@ function Providers({ ai, reload, onReady }) {
 
   const test = async () => {
     await api(`${path}/test`, { method: 'POST' });
-    setDone('The key works. Now choose a model below.');
+    setDone(ai.noticeAccepted ? 'The key works and has joined the list below.' : 'The key works. Now turn on DHARA AI below.');
   };
 
   function save(event) {
@@ -62,29 +66,30 @@ function Providers({ ai, reload, onReady }) {
 
   function use(event) {
     event.preventDefault();
+    const [chosenProvider, ...rest] = chosen.split('|');
     step(async () => {
       await api('/ai/preferences', {
         method: 'PUT',
-        body: { provider: providerId, model: chosen, noticeVersion: ai.noticeVersion, accepted },
+        body: {
+          provider: chosenProvider || undefined,
+          model: rest.join('|') || undefined,
+          noticeVersion: ai.noticeVersion,
+          accepted,
+        },
       });
-      setDone('Ready! DHARA AI will use this model.');
+      setDone('Ready! DHARA AI is set up.');
       onReady?.();
     });
   }
 
   return (
     <section className="card form auth wide ai-providers">
-      <h2>Your AI key</h2>
+      <h2>Your AI keys</h2>
       <p className="muted">
-        Use your own key from any one of these companies. It is stored encrypted and is never shown again. Their usage
-        limits and charges apply to your key.
+        Add a key from one company or several. More keys mean more backups. Keys are stored encrypted and never shown
+        again. Each company's limits and charges apply.
       </p>
       {!ai.enabled && <p className="notice">DHARA AI is currently switched off on this server.</p>}
-      {ai.active && ai.noticeAccepted && (
-        <p className="small">
-          In use now: <strong>{ai.active.name}</strong> · {ai.active.model}
-        </p>
-      )}
       <form className="form" onSubmit={save}>
         <label>
           AI company
@@ -149,13 +154,32 @@ function Providers({ ai, reload, onReady }) {
           Saved key <strong>{credential.fingerprint}</strong>: {STATUS[credential.status]}.
         </p>
       )}
-      {models.length > 0 && (
+      {connected.length > 0 && (
         <form className="form" onSubmit={use}>
+          <h3>How DHARA AI chooses</h3>
+          <p className="muted small">
+            It starts with the best model. If that one is out of quota or has an error, it moves to the next by itself.
+          </p>
+          <ol className="ai-order small">
+            {ai.chain.slice(0, 6).map((c) => (
+              <li key={`${c.provider}|${c.model}`}>
+                {c.name} · {c.model}
+              </li>
+            ))}
+          </ol>
+          {ai.chain.length > 6 && <p className="muted small">and {ai.chain.length - 6} more backups.</p>}
           <label>
-            Model
-            <select value={chosen} onChange={(e) => setModel(e.target.value)}>
-              {models.map((m) => (
-                <option key={m}>{m}</option>
+            Try first
+            <select value={chosen} onChange={(e) => setFirst(e.target.value)}>
+              <option value="">Automatic: the best available (recommended)</option>
+              {connected.map((p) => (
+                <optgroup key={p.id} label={p.name}>
+                  {p.credential.models.map((m) => (
+                    <option key={m} value={`${p.id}|${m}`}>
+                      {m}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </label>
@@ -163,11 +187,12 @@ function Providers({ ai, reload, onReady }) {
             <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} required />
             <span>
               I understand that my messages and a summary of internship records (progress, assignments, attendance, quiz
-              scores) are sent to this company. Names are replaced by codes; phone numbers, emails, birth dates, photos
-              and quiz questions are not sent. The company may keep a copy under its own terms.
+              scores) are sent to the companies whose keys I add, including a different one when switching after an
+              error. Names are replaced by codes; phone numbers, emails, birth dates, photos and quiz questions are not
+              sent. Those companies may keep a copy under their own terms.
             </span>
           </label>
-          <button disabled={action.busy || !accepted}>Use this model</button>
+          <button disabled={action.busy || !accepted}>{ai.noticeAccepted ? 'Save choice' : 'Turn on DHARA AI'}</button>
         </form>
       )}
       <ErrorText>{action.error}</ErrorText>

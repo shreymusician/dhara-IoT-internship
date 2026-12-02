@@ -483,7 +483,7 @@ test('DHARA AI config and credential lifecycle stay owner-scoped', async () => {
   const config = await session('GET', '/ai/config');
   assert.equal(config.status, 200);
   assert.equal(config.body.enabled, false);
-  assert.deepEqual(config.body.providers.map((p) => p.id), ['openai', 'gemini', 'groq', 'cloudflare']);
+  assert.deepEqual(config.body.providers.map((p) => p.id), ['openai', 'gemini', 'openrouter', 'groq', 'cloudflare', 'nvidia']);
   assert.ok(config.body.providers.every((p) => p.credential === null));
 
   const saved = await session('PUT', '/ai/credentials/cloudflare', {
@@ -495,12 +495,7 @@ test('DHARA AI config and credential lifecycle stay owner-scoped', async () => {
   assert.equal(saved.body.credential.status, 'untested');
   assert.equal(saved.body.credential.ciphertext, undefined);
 
-  assert.equal((await session('PUT', '/ai/preferences', {
-    provider: 'cloudflare',
-    model: '@cf/meta/llama-3.1-8b-instruct-fast',
-    noticeVersion: 'ai-notice-v2',
-    accepted: true,
-  })).status, 200);
+  assert.equal((await session('PUT', '/ai/preferences', { noticeVersion: 'ai-notice-v3', accepted: true })).status, 200);
 
   assert.equal((await session('DELETE', '/ai/credentials/cloudflare')).status, 200);
   const cleared = (await session('GET', '/ai/config')).body;
@@ -511,15 +506,10 @@ test('DHARA AI consent and conversations are owned and delete safely', async () 
   const { session } = await demoIntern();
   assert.equal((await session('PUT', '/ai/preferences', {
     provider: 'cloudflare',
-    noticeVersion: 'ai-notice-v2',
+    noticeVersion: 'ai-notice-v3',
     accepted: false,
   })).status, 400);
-  assert.equal((await session('PUT', '/ai/preferences', {
-    provider: 'cloudflare',
-    model: '@cf/meta/llama-3.1-8b-instruct-fast',
-    noticeVersion: 'ai-notice-v2',
-    accepted: true,
-  })).status, 200);
+  assert.equal((await session('PUT', '/ai/preferences', { noticeVersion: 'ai-notice-v3', accepted: true })).status, 200);
 
   const created = await session('POST', '/ai/conversations', { title: 'Private test' });
   assert.equal(created.status, 201);
@@ -1076,10 +1066,10 @@ test('DHARA AI chat: errors reach the browser, the newest question is sent, limi
   try {
     Object.assign(config.ai, { enabled: true, dailyLimit: 100 });
     await session('PUT', '/ai/credentials/cloudflare', { secret: 'fake', accountId: 'fake-account' });
-    await session('PUT', '/ai/preferences', { provider: 'cloudflare', noticeVersion: 'ai-notice-v2', accepted: true });
+    await session('PUT', '/ai/preferences', { noticeVersion: 'ai-notice-v3', accepted: true });
     const testIt = () => session('POST', '/ai/credentials/cloudflare/test');
     assert.equal((await testIt()).status, 200);
-    assert.ok(sent.url.endsWith('/ai/run/@cf/meta/llama-3.1-8b-instruct-fast'), 'model name is written literally');
+    assert.ok(sent.url.endsWith('/ai/run/@cf/meta/llama-3.3-70b-instruct-fp8-fast'), 'model name is written literally');
 
     const { conversation } = (await session('POST', '/ai/conversations', {})).body;
     // The reply stream, or the error message if the request was refused.
@@ -1155,7 +1145,7 @@ async function connect(session, provider) {
   const chosen = await session('PUT', '/ai/preferences', {
     provider,
     model: tested.body.models[0],
-    noticeVersion: 'ai-notice-v2',
+    noticeVersion: 'ai-notice-v3',
     accepted: true,
   });
   assert.equal(chosen.status, 200, provider);
@@ -1182,7 +1172,7 @@ test('AI keys: each provider lists its own models; a wrong key does not log anyo
     await session('PUT', '/ai/credentials/gemini', { secret: 'wrong-key' });
     assert.match((await session('POST', '/ai/credentials/gemini/test')).body.error, /invalid or revoked/);
     assert.equal((await session('PUT', '/ai/credentials/nobody', { secret: 'x' })).status, 404);
-    const madeUp = { provider: 'openai', model: 'made-up', noticeVersion: 'ai-notice-v2', accepted: true };
+    const madeUp = { provider: 'openai', model: 'made-up', noticeVersion: 'ai-notice-v3', accepted: true };
     assert.equal((await session('PUT', '/ai/preferences', madeUp)).status, 400);
   });
 });
@@ -1247,4 +1237,74 @@ test('credit points: everyone sees their own, only the Cohort Admin sees all', a
   assert.equal((await guide.session('GET', '/insights/me')).body.me.role, 'mentor');
   const all = (await boss.session('GET', '/insights')).body.people;
   assert.ok(all.some((p) => p.role === 'mentor') && all.some((p) => p.role === 'intern'));
+});
+
+test('AI switches to the next model, then the next company, when one fails', async () => {
+  const { session } = await person('mentor', 'Farah Switch', 'farah.switch@dhara.test');
+  const realFetch = globalThis.fetch;
+  const before = { ...config.ai };
+  const broken = new Map(); // model -> status it answers with
+  const asked = [];
+  const good = JSON.stringify({ questions: [{ category: 'Technical', type: 'text', prompt: 'Why ground a circuit?', marks: 2 }] });
+  globalThis.fetch = async (url, options) => {
+    const address = String(url);
+    if (!/googleapis\.com|api\.groq\.com|openrouter\.ai/.test(address)) return realFetch(url, options);
+    if (address.endsWith('/key')) return Response.json({ data: {} });
+    if (address.endsWith('/models')) {
+      const ids = address.includes('googleapis')
+        ? ['models/gemini-3.0-flash', 'models/gemini-3.0-pro', 'models/gemini-3.0-flash-lite']
+        : address.includes('openrouter') ? ['paid/model-400b', 'free/model-8b:free', 'free/model-70b:free'] : ['small-8b', 'big-120b'];
+      return Response.json({ data: ids.map((id) => ({ id })) });
+    }
+    const { model, stream } = JSON.parse(options.body);
+    asked.push(model);
+    if (broken.get(model) === 'rubbish') return Response.json({ choices: [{ message: { content: 'no quiz here' } }] });
+    if (broken.has(model)) return new Response('{}', { status: broken.get(model) });
+    if (!stream) return Response.json({ choices: [{ message: { content: good } }] });
+    return new Response('data: ' + JSON.stringify({ choices: [{ delta: { content: 'from ' + model } }] }) + '\n\n');
+  };
+  try {
+    Object.assign(config.ai, { enabled: true, dailyLimit: 100 });
+    for (const id of ['groq', 'gemini', 'openrouter']) {
+      await session('PUT', '/ai/credentials/' + id, { secret: 'fake-key' });
+      assert.equal((await session('POST', '/ai/credentials/' + id + '/test')).status, 200, id);
+    }
+    await session('PUT', '/ai/preferences', { noticeVersion: 'ai-notice-v3', accepted: true });
+    const order = (await session('GET', '/ai/config')).body.chain.map((c) => c.model);
+    assert.deepEqual(order, [
+      'gemini-3.0-pro', 'gemini-3.0-flash', 'gemini-3.0-flash-lite',
+      'free/model-70b:free', 'free/model-8b:free', 'big-120b', 'small-8b',
+    ]);
+
+    broken.set('gemini-3.0-pro', 429);
+    const first = await chat(session, 'hello');
+    assert.match(first.body, /from gemini-3\.0-flash/);
+    assert.match(first.body, /"skipped":1/);
+    asked.length = 0;
+    await chat(session, 'again');
+    assert.deepEqual(asked, ['gemini-3.0-flash'], 'the exhausted model is not asked again straight away');
+
+    // A rejected key skips that whole company; a useless answer moves on too.
+    broken.set('gemini-3.0-flash', 401);
+    broken.set('free/model-70b:free', 'rubbish');
+    asked.length = 0;
+    const draft = await session('POST', '/ai/quiz-draft', { description: 'circuits', count: 1 });
+    assert.equal(draft.status, 200);
+    assert.equal(draft.body.answeredBy.model, 'free/model-8b:free');
+    assert.deepEqual(asked, ['gemini-3.0-flash', 'free/model-70b:free', 'free/model-8b:free']);
+    const now = (await session('GET', '/ai/config')).body;
+    assert.equal(now.providers.find((p) => p.id === 'gemini').credential.status, 'invalid');
+
+    for (const model of order) broken.set(model, 503);
+    const none = await chat(session, 'anyone?');
+    assert.match(none.body, /None of your 4 models could answer/);
+
+    // A pinned model is tried first.
+    broken.clear();
+    await session('PUT', '/ai/preferences', { provider: 'groq', model: 'small-8b', noticeVersion: 'ai-notice-v3', accepted: true });
+    assert.equal((await session('GET', '/ai/config')).body.chain.length, 4);
+  } finally {
+    globalThis.fetch = realFetch;
+    Object.assign(config.ai, before);
+  }
 });

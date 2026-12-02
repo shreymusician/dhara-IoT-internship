@@ -76,7 +76,7 @@ function PeopleList({ title, people, isIntern }) {
 
 export function Analytics({ ready }) {
   const { data, error } = useApi('/insights');
-  const [analysis, setAnalysis] = useState('');
+  const [result, setResult] = useState(null);
   const action = useAction();
   if (!data) return <Loading error={error} />;
   const of = (role) => data.people.filter((p) => p.role === role);
@@ -92,16 +92,23 @@ export function Analytics({ ready }) {
         <button
           onClick={() =>
             action.run(async () => {
-              setAnalysis((await api('/ai/analysis', { method: 'POST' })).analysis);
+              setResult(await api('/ai/analysis', { method: 'POST' }));
             })
           }
           disabled={action.busy || !ready}
         >
-          {action.busy ? 'Analysing…' : analysis ? 'Analyse again' : 'Analyse the cohort'}
+          {action.busy ? 'Analysing…' : result ? 'Analyse again' : 'Analyse the cohort'}
         </button>
         {!ready && <p className="small muted">Connect your AI key in the Setup tab first.</p>}
         <ErrorText>{action.error}</ErrorText>
-        {analysis && <p className="pre ai-analysis">{analysis}</p>}
+        {result && (
+          <>
+            <p className="pre ai-analysis">{result.analysis}</p>
+            <small className="muted">
+              {result.answeredBy.name} · {result.answeredBy.model}
+            </small>
+          </>
+        )}
       </section>
       <PeopleList title="Interns" people={of('intern')} isIntern />
       <PeopleList title="Mentors" people={of('mentor')} />

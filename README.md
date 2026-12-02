@@ -88,8 +88,17 @@ look online for up to a minute. Interns do not see anyone's status.
 ### DHARA AI (off by default) 🤖
 
 A personal assistant for every account. It stays off unless `AI_ENABLED=true` in `server/.env`.
-Under **DHARA AI → Setup** (or **My account**) each person saves their own key from OpenAI,
-Google Gemini, Groq or Cloudflare, tests it, picks a model and accepts the AI notice. Keys are
+Under **DHARA AI → Setup** (or **My account**) each person saves their own keys from OpenAI,
+Google Gemini, OpenRouter, Groq, Cloudflare or NVIDIA NIM, tests them and accepts the AI notice.
+
+**Automatic switching:** the best model of the first company in that order answers. If it is out
+of quota, errors or is too slow, the next model is tried, then the next company. A model that
+just failed is tried last for a while. On OpenRouter only `:free` models are used. An OpenAI
+key is usually paid and is tried first; a person can pin any model to be first instead. The
+order is in `server/src/ai/providers.js` and the model ranking (read from model names) in
+`server/src/ai/ranking.js`.
+
+Keys are
 stored encrypted (`AI_ENCRYPTION_KEY`; while developing a key file `server/.ai-local-key` is
 used, and losing it makes saved keys unreadable).
 
@@ -203,7 +212,7 @@ They exist only in the local practice database.
 | Command | What it does |
 |---|---|
 | `npm run dev:lan` | Like `npm run dev`, but other devices on the same network can open `http://<your-IP>:5173`. Traffic is not encrypted, so use trusted networks only |
-| `npm test` | Runs 43 automatic checks of the backend (uses a throw-away database) |
+| `npm test` | Runs 44 automatic checks of the backend (uses a throw-away database) |
 | `npm run reset-demo` | Clears the local practice data. Stop the app first |
 | `npm run build` | Builds the website for hosting |
 | `npm start` | Runs the backend, which also serves the built website on port 4000 |

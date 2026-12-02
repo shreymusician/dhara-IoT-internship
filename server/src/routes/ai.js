@@ -6,7 +6,7 @@ import { buildContext, visibleNames } from '../ai/context.js';
 import { providers, PROVIDER_IDS } from '../ai/providers.js';
 import { pseudonyms, restoreNames } from '../ai/pseudonym.js';
 import { selectHistory } from '../ai/history.js';
-import { generateWithRetry } from '../ai/providerRouter.js';
+import { answerWithFallback, buildChain } from '../ai/providerRouter.js';
 import { AIProviderError } from '../ai/providerContract.js';
 import { AIProviderCredential } from '../models/AIProviderCredential.js';
 import { AIUserPreference } from '../models/AIUserPreference.js';
@@ -22,7 +22,7 @@ export const aiRoutes = Router();
 aiRoutes.use(requireLogin, requireRole('admin', 'mentor', 'intern'));
 
 // Raised when what is sent to the AI changes, so that everyone is asked again.
-const NOTICE_VERSION = 'ai-notice-v2';
+const NOTICE_VERSION = 'ai-notice-v3';
 const MAX_MESSAGES = 50;
 // The most recent messages that are looked at when choosing the AI's memory.
 const HISTORY_WINDOW = 40;
@@ -79,8 +79,9 @@ function abortForConversation(conversationId) {
   for (const controller of activeConversationGenerations.get(String(conversationId)) || []) controller.abort();
 }
 
-async function reserveUsage(userId, providerId) {
-  const today_ = { user: userId, provider: providerId, day: today() };
+// One count per question (or key test), however many models it takes.
+async function reserveUsage(userId) {
+  const today_ = { user: userId, provider: 'any', day: today() };
   try {
     await AIUsageBucket.updateOne(today_, { $setOnInsert: { reserved: 0 } }, { upsert: true });
   } catch (error) {
@@ -120,34 +121,32 @@ function providerFrom(id) {
   return provider;
 }
 
+const describe = ({ provider, model }) => ({ provider: provider.id, name: provider.name, model });
+
 aiRoutes.get('/config', async (req, res) => {
-  const [credentials, preference, buckets] = await Promise.all([
+  const [credentials, preference, bucket] = await Promise.all([
     AIProviderCredential.find({ user: req.user._id }),
     AIUserPreference.findOne({ user: req.user._id }),
-    AIUsageBucket.find({ user: req.user._id, day: today() }),
+    AIUsageBucket.findOne({ user: req.user._id, provider: 'any', day: today() }),
   ]);
-  const list = PROVIDER_IDS.map((id) => {
-    const credential = credentials.find((c) => c.provider === id);
-    return {
-      id,
-      name: providers[id].name,
-      needsAccountId: providers[id].needsAccountId,
-      credential: safeCredential(credential),
-    };
-  });
-  const active = list.find((p) => p.id === preference?.provider && p.credential?.status === 'valid');
+  // A pin from before the current notice is forgotten: choosing is automatic now.
+  const current = preference?.noticeVersion === NOTICE_VERSION ? preference : null;
+  const chain = buildChain(credentials, current).map(describe);
   res.json({
     enabled: config.ai.enabled,
     noticeVersion: NOTICE_VERSION,
-    noticeAccepted: preference?.noticeVersion === NOTICE_VERSION,
-    providers: list,
-    // The provider and model that chats and drafts use right now.
-    active: active ? { provider: active.id, name: active.name, model: preference.model } : null,
-    usage: {
-      used: buckets.find((b) => b.provider === active?.id)?.reserved ?? 0,
-      limit: config.ai.dailyLimit,
-      day: today(),
-    },
+    noticeAccepted: Boolean(current),
+    providers: PROVIDER_IDS.map((id) => ({
+      id,
+      name: providers[id].name,
+      needsAccountId: providers[id].needsAccountId,
+      credential: safeCredential(credentials.find((c) => c.provider === id)),
+    })),
+    // The models that will be tried, in order. "active" is the first.
+    chain,
+    active: chain[0] ?? null,
+    pinned: current?.provider ? { provider: current.provider, model: current.model } : null,
+    usage: { used: bucket?.reserved ?? 0, limit: config.ai.dailyLimit, day: today() },
   });
 });
 
@@ -189,12 +188,12 @@ aiRoutes.post('/credentials/:provider/test', async (req, res) => {
     '+ciphertext +iv +authTag',
   );
   if (!record) throw new HttpError(404, `No ${provider.name} key is saved.`);
-  await reserveUsage(req.user._id, provider.id);
+  await reserveUsage(req.user._id);
   const controller = new AbortController();
   const unregister = registerGeneration(record._id, controller);
   const unchanged = { _id: record._id, credentialVersion: record.credentialVersion };
   try {
-    const models = await provider.listModels(record, AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]));
+    const models = await provider.listModels(record, AbortSignal.any([controller.signal, AbortSignal.timeout(60000)]));
     const updated = await AIProviderCredential.findOneAndUpdate(
       unchanged,
       { status: 'valid', models, testedAt: new Date() },
@@ -219,25 +218,28 @@ aiRoutes.delete('/credentials/:provider', async (req, res) => {
   const existing = await AIProviderCredential.findOne(owner);
   if (existing) abortForCredential(existing._id);
   await AIProviderCredential.deleteOne(owner);
-  await AIUserPreference.updateOne({ user: req.user._id, provider: provider.id }, { $unset: { provider: 1, model: 1 } });
+  await AIUserPreference.updateOne({ user: req.user._id, provider: provider.id }, { provider: null, model: '' });
   res.json({ ok: true });
 });
 
-// Accepts the notice and chooses which provider and model to use.
+// Accepts the notice. With a provider and model, that one is tried first;
+// without, the app chooses the best available by itself.
 aiRoutes.put('/preferences', async (req, res) => {
-  const provider = providerFrom(req.body?.provider ?? 'cloudflare');
   if (req.body?.noticeVersion !== NOTICE_VERSION || req.body?.accepted !== true) {
     throw new HttpError(400, 'Please accept the AI notice before using DHARA AI.');
   }
-  const record = await AIProviderCredential.findOne({ user: req.user._id, provider: provider.id });
-  const fallback = provider.id === 'cloudflare' ? config.ai.cloudflareModel : '';
-  const model = text(req.body?.model || fallback, 'Model', { max: 200 });
-  const allowed = record?.models?.length ? record.models : [fallback];
-  if (!allowed.includes(model)) throw new HttpError(400, 'Test the key first, then choose one of its models.');
+  let pinned = { provider: null, model: '' };
+  if (req.body.provider) {
+    const provider = providerFrom(req.body.provider);
+    const record = await AIProviderCredential.findOne({ user: req.user._id, provider: provider.id });
+    const model = text(req.body.model, 'Model', { max: 200 });
+    if (!record?.models?.includes(model)) throw new HttpError(400, 'Test the key first, then choose one of its models.');
+    pinned = { provider: provider.id, model };
+  }
   const preference = await AIUserPreference.findOneAndUpdate(
     { user: req.user._id },
-    { provider: provider.id, model, noticeVersion: NOTICE_VERSION, acceptedAt: new Date() },
-    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
+    { ...pinned, noticeVersion: NOTICE_VERSION, acceptedAt: new Date() },
+    { upsert: true, returnDocument: 'after' },
   );
   res.json({ preference: { provider: preference.provider, model: preference.model } });
 });
@@ -252,40 +254,54 @@ async function ready(user) {
   if (preference?.noticeVersion !== NOTICE_VERSION) {
     throw new HttpError(403, 'Please accept the AI notice in the AI settings first.');
   }
-  if (!preference.provider) throw new HttpError(400, 'Choose an AI provider in the AI settings first.');
-  const credential = await AIProviderCredential.findOne({ user: user._id, provider: preference.provider }).select(
-    '+ciphertext +iv +authTag',
+  const credentials = await AIProviderCredential.find({ user: user._id }).select('+ciphertext +iv +authTag');
+  const chain = buildChain(credentials, preference);
+  if (!chain.length) throw new HttpError(400, 'Save and test your API key in the AI settings first.');
+  return chain;
+}
+
+// Stops the request if any of the keys it may use is replaced or removed.
+function watch(chain, controller) {
+  const undo = [...new Set(chain.map((c) => String(c.credential._id)))].map((id) => registerGeneration(id, controller));
+  return () => undo.forEach((done) => done());
+}
+
+const rejectKey = (credential) =>
+  AIProviderCredential.updateOne(
+    { _id: credential._id, credentialVersion: credential.credentialVersion },
+    { status: 'invalid' },
   );
-  if (!credential || credential.status !== 'valid') {
-    throw new HttpError(400, 'Save and test your API key in the AI settings first.');
-  }
-  return { preference, credential, provider: providers[preference.provider], model: preference.model };
+
+function explain(error) {
+  const failure = safeProviderError(error);
+  if (error.attempts > 1) failure.message = `None of your ${error.attempts} models could answer. ${failure.message}`;
+  return failure;
 }
 
 // One complete answer (not streamed), used for drafts and summaries.
-async function ask(req, system, prompt) {
-  const { credential, provider, model } = await ready(req.user);
-  await reserveUsage(req.user._id, provider.id);
+async function ask(req, system, prompt, check) {
+  const chain = await ready(req.user);
+  await reserveUsage(req.user._id);
   const controller = new AbortController();
-  const unregister = registerGeneration(credential._id, controller);
+  const unregister = watch(chain, controller);
   try {
-    const result = await generateWithRetry({
-      provider,
-      credential,
-      model,
+    return await answerWithFallback({
+      chain,
       messages: [
         { role: 'system', content: system },
         { role: 'user', content: prompt },
       ],
-      stream: false,
       // Longer than a chat reply, so that a quiz of 15 questions is not cut off.
       maxTokens: 4000,
-      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(60000)]),
+      check,
+      onRejectedKey: rejectKey,
+      attemptMs: 45_000,
+      totalMs: 100_000,
+      signal: controller.signal,
     });
-    return result.content;
   } catch (error) {
     if (error instanceof HttpError) throw error;
-    throw new HttpError(502, safeProviderError(error).message);
+    throw new HttpError(502, error.unusable ?? explain(error).message);
   } finally {
     unregister();
   }
@@ -297,7 +313,19 @@ aiRoutes.post('/quiz-draft', requireRole('admin', 'mentor'), async (req, res) =>
   const description = text(req.body?.description, 'Description', { max: 1000 });
   const count = Math.min(15, Math.max(1, Number.parseInt(req.body?.count, 10) || 5));
   const names = await pseudonyms();
-  const answer = await ask(
+  let questions;
+  // An answer that is not a proper quiz counts as a failure, so another model tries.
+  const check = (answer) => {
+    try {
+      const json = answer.slice(answer.indexOf('{'), answer.lastIndexOf('}') + 1);
+      questions = readQuiz({ title: 'Draft', instructions: '', minutes: 1, questions: JSON.parse(json).questions }).questions;
+    } catch {
+      const error = new AIProviderError('malformed_response', 'Not a usable quiz.');
+      error.unusable = 'The AI reply was not a usable quiz. Try again, or describe it more simply.';
+      throw error;
+    }
+  };
+  const result = await ask(
     req,
     `You write quiz questions for applicants to DHARA's IoT and Embedded Systems Internship.
 Reply with JSON only, no other text: {"questions":[{"category":"...","type":"...","prompt":"...","options":["..."],"correct":[0],"marks":1}]}
@@ -306,22 +334,16 @@ type: "single" (exactly one right option), "multiple" (one or more) or "text" (w
 Choice questions have 2 to 6 different options; "correct" holds their positions starting at 0. marks: whole number 1 to 20.
 Check every answer carefully. Do not invent facts about DHARA.`,
     `Write exactly ${count} questions. ${names.scrub(description)}`,
+    check,
   );
-  let questions;
-  try {
-    const json = answer.slice(answer.indexOf('{'), answer.lastIndexOf('}') + 1);
-    questions = readQuiz({ title: 'Draft', instructions: '', minutes: 1, questions: JSON.parse(json).questions }).questions;
-  } catch {
-    throw new HttpError(502, 'The AI reply was not a usable quiz. Try again, or describe it more simply.');
-  }
-  res.json({ questions });
+  res.json({ questions, answeredBy: describe(result.candidate) });
 });
 
 // The Cohort Admin's written analysis of the whole cohort.
 aiRoutes.post('/analysis', requireRole('admin'), async (req, res) => {
   const [{ system, names }, people] = await Promise.all([buildContext(req.user), peopleInsights()]);
   if (!people.length) throw new HttpError(400, 'There is nobody to analyse yet.');
-  const answer = await ask(
+  const result = await ask(
     req,
     system,
     `Summarise how the internship is going, using only the records.
@@ -329,7 +351,7 @@ Give: 1) a short overview, 2) interns doing well and interns who need support, w
 3) how mentors are contributing, 4) three practical next steps.
 Say where the data is too thin to judge. Do not rank people by login activity alone.`,
   );
-  res.json({ analysis: restoreNames(answer, names) });
+  res.json({ analysis: restoreNames(result.content, names), answeredBy: describe(result.candidate) });
 });
 
 aiRoutes.get('/conversations', async (req, res) => {
@@ -395,7 +417,7 @@ aiRoutes.post('/conversations/:id/messages', async (req, res) => {
     status: 'active',
   });
   if (!conversation) throw new HttpError(404, 'Conversation not found.');
-  const { credential, provider, model } = await ready(req.user);
+  const chain = await ready(req.user);
   const context = await buildContext(req.user);
 
   const content = text(req.body?.message, 'Message', { max: 4000 });
@@ -441,7 +463,7 @@ aiRoutes.post('/conversations/:id/messages', async (req, res) => {
     throw error;
   }
   try {
-    await reserveUsage(req.user._id, provider.id);
+    await reserveUsage(req.user._id);
   } catch (error) {
     await AIMessage.deleteOne({ _id: userMessage._id });
     await AIConversation.updateOne({ _id: conversation._id }, { $inc: { nextSequence: -2 } });
@@ -455,7 +477,7 @@ aiRoutes.post('/conversations/:id/messages', async (req, res) => {
   sse(res, 'message.started', { messageId: userMessage._id, names: context.names });
 
   const controller = new AbortController();
-  const unregister = registerGeneration(credential._id, controller);
+  const unregister = watch(chain, controller);
   const unregisterConversation = registerConversationGeneration(conversation._id, controller);
   let partial = '';
   let interrupted = false;
@@ -470,26 +492,26 @@ aiRoutes.post('/conversations/:id/messages', async (req, res) => {
       .limit(HISTORY_WINDOW)
       .lean();
     const history = selectHistory(recent.reverse().map(({ role, content }) => ({ role, content })));
-    const result = await generateWithRetry({
-      provider,
-      credential,
-      model,
+    const result = await answerWithFallback({
+      chain,
       messages: [
         { role: 'system', content: context.system },
         // Names typed into the chat are replaced too.
         ...history.map(({ role, content: said }) => ({ role, content: context.scrub(said) })),
       ],
       stream: true,
-      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]),
+      signal: controller.signal,
+      onRejectedKey: rejectKey,
       onDelta: (textChunk) => {
         partial += textChunk;
         if (res.writable && !res.destroyed) sse(res, 'message.delta', { text: textChunk });
       },
     });
+    const { credential } = result.candidate;
 
     const stillCurrent = await AIConversation.exists({ _id: conversation._id, owner: req.user._id, status: 'active' });
     const currentCredential = await AIProviderCredential.findById(credential._id);
-    if (!stillCurrent || !currentCredential || currentCredential.credentialVersion !== credential.credentialVersion || currentCredential.status !== 'valid') {
+    if (!stillCurrent || !currentCredential || currentCredential.credentialVersion !== credential.credentialVersion || currentCredential.status === 'invalid') {
       interrupted = true;
       throw new AIProviderError('invalid_request', 'The conversation or credential changed during generation.');
     }
@@ -509,13 +531,14 @@ aiRoutes.post('/conversations/:id/messages', async (req, res) => {
       messageId: assistantMessage._id,
       provider: result.provider,
       model: result.model,
+      skipped: result.skipped,
       usageSource: result.usageSource,
     });
   } catch (error) {
     interrupted = controller.signal.aborted || !res.writable || res.destroyed || interrupted;
     const failure =
       error instanceof AIProviderError && !interrupted
-        ? safeProviderError(error)
+        ? explain(error)
         : interrupted
           ? { code: 'generation_interrupted', message: 'Generation was stopped.' }
           : { code: 'provider_unavailable', message: 'The provider request failed.' };
@@ -529,18 +552,11 @@ aiRoutes.post('/conversations/:id/messages', async (req, res) => {
           // A reply cannot be empty, so the reason is kept when nothing arrived.
           content: partial || failure.message,
           state: interrupted ? 'partial' : 'failed',
-          provider: provider.id,
-          model,
+          // Who was asked first; nothing, or only part of an answer, came back.
+          provider: chain[0].provider.id,
+          model: chain[0].model,
           requestId,
         });
-      }
-      if (error instanceof AIProviderError && !interrupted) {
-        if (error.category === 'authentication_failure') {
-          await AIProviderCredential.updateOne({ _id: credential._id }, { status: 'invalid' });
-        }
-        if (['quota_exhaustion', 'rate_limit'].includes(error.category)) {
-          await AIProviderCredential.updateOne({ _id: credential._id }, { status: 'unavailable' });
-        }
       }
     } catch (saveError) {
       console.error('Could not save the failed AI reply:', saveError.message);

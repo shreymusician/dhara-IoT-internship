@@ -121,6 +121,7 @@ function AIDraft({ room, onAdd }) {
   const [description, setDescription] = useState('');
   const [count, setCount] = useState(5);
   const [added, setAdded] = useState(0);
+  const [writer, setWriter] = useState('');
   const action = useAction();
 
   const draft = () => {
@@ -130,6 +131,7 @@ function AIDraft({ room, onAdd }) {
       const fits = data.questions.slice(0, room);
       onAdd(fits);
       setAdded(fits.length);
+      setWriter(`${data.answeredBy.name} · ${data.answeredBy.model}`);
     });
   };
 
@@ -166,7 +168,7 @@ function AIDraft({ room, onAdd }) {
       <ErrorText>{action.error}</ErrorText>
       {added > 0 && (
         <p className="success" role="status">
-          Added {added} draft {added === 1 ? 'question' : 'questions'} below. Check every answer, then save the quiz.
+          Added {added} draft {added === 1 ? 'question' : 'questions'} below, written by {writer}. Check every answer, then save the quiz.
         </p>
       )}
     </section>
