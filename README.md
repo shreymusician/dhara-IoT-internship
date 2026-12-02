@@ -474,8 +474,10 @@ Good to know:
   not in the backup. `server/.env` is not in it either.
 - The files stay on one computer. Copy one to another drive from time to time.
 - `before-restore-...` files are never deleted automatically.
-- Backups contain interns' personal data. Deleting someone in the app does not remove them from
-  older backups.
+- Backups contain interns' personal data. Staff can permanently delete an intern (**Interns** → open
+  the intern → **Delete permanently**; it asks for the intern's email and your password), but older
+  backups still hold them. **Restoring an older backup brings deleted interns back**, so delete them
+  again afterwards.
 
 ## 6. Put it online (hosting)
 
