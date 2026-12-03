@@ -103,8 +103,15 @@ export default function Landing() {
 
         <div className="hero-inner">
           <div className="hero-text">
+            {/* Both official logos, shown as supplied */}
+            <div className="logos">
+              <img src="/logo.png" alt="DHARA" width="2170" height="725" />
+              <div>
+                <span>An initiative of</span>
+                <img src="/ahf-logo.jpg" alt="Anita Humanitarian Foundation" width="1600" height="668" />
+              </div>
+            </div>
             <p className="tagline">Restoring Nature. Measuring Impact. Empowering People.</p>
-            <p className="by">An initiative of Anita Humanitarian Foundation</p>
             <p className="kicker">University Initiative</p>
             <h1>
               IoT &amp; Embedded{' '}
