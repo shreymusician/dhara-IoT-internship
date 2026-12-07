@@ -215,7 +215,7 @@ const signupForm = (changes = {}) => ({
   pincode: '110001',
   city: 'Sample City',
   state: 'Sample State',
-  education: { status: 'College', institution: 'Sample College A', branch: 'ECE', semester: '5' },
+  education: { status: 'Degree', institution: 'Sample College A', branch: 'ECE', semester: '5' },
   consent: true,
   password: newPassword,
   ...changes,
@@ -243,7 +243,7 @@ test('sign-up form rejects missing or wrong answers', async () => {
     { heardFrom: 'Radio' },
     { interests: ['Cooking'] },
     { education: { status: 'Wizard' } },
-    { education: { status: 'College', institution: 'X', branch: 'ECE' } },
+    { education: { status: 'Degree', institution: 'X', branch: 'ECE' } },
     { education: { status: 'School' } },
     { photo: 'data:image/svg+xml;base64,PHN2Zz4=' },
     { photo: `data:image/jpeg;base64,${Buffer.from('not a picture').toString('base64')}` },
@@ -293,8 +293,8 @@ test('sign up, wait for approval, then log in', async () => {
     interests: ['Dashboards'],
     heardFrom: 'Other',
     heardOther: 'A poster',
-    // Answers that do not belong to "College" are thrown away.
-    education: { status: 'College', institution: 'Sample College A', branch: 'ECE', semester: '5', role: 'x' },
+    // Answers that do not belong to "Degree" are thrown away.
+    education: { status: 'Degree', institution: 'Sample College A', branch: 'ECE', semester: '5', role: 'x' },
     // A visitor must not be able to choose these.
     role: 'admin',
     pending: false,
@@ -697,7 +697,7 @@ test('everyone can edit their own details, and nothing else', async () => {
     city: 'New City',
     state: 'New State',
     interests: ['Circuit Design'],
-    education: { status: 'College', institution: 'New Institute', branch: 'CSE', semester: '3' },
+    education: { status: 'Degree', institution: 'New Institute', branch: 'CSE', semester: '3' },
   };
   assert.equal((await client()('GET', '/auth/profile')).status, 401);
   // First time for an account added by the admin: consent is needed.
@@ -833,7 +833,7 @@ test('optional education questions can be left empty', async () => {
     assert.equal(result.status, 202, education.status);
   }
   // Required ones are still required.
-  const missing = await client()('POST', '/auth/signup', form({ status: 'College', institution: 'X' }, 'missing@dhara.test'));
+  const missing = await client()('POST', '/auth/signup', form({ status: 'Degree', institution: 'X' }, 'missing@dhara.test'));
   assert.equal(missing.status, 400);
 });
 

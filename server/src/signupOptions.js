@@ -31,7 +31,7 @@ export const EDUCATION = {
     { name: 'year', label: 'Year', options: ['1st PU', '2nd PU'] },
     { name: 'stream', label: 'Stream', options: ['Science', 'Commerce', 'Arts', 'Other'] },
   ],
-  College: [
+  Degree: [
     { name: 'institution', label: 'Institution name', required: true },
     { name: 'branch', label: 'Branch', required: true },
     { name: 'semester', label: 'Semester', options: numbers(1, 10), required: true },

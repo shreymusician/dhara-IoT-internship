@@ -184,7 +184,7 @@ right answers move with them. Turn it off in the designer for options such as "A
 | Password, consent | |
 
 Follow-ups: **School** (name, class, board), **Pre-University** (college, year, stream),
-**College** (institution, branch, semester), **Employed** (organisation, role, experience).
+**Degree** (institution, branch, semester), **Employed** (organisation, role, experience).
 To change a dropdown or question, edit [`server/src/signupOptions.js`](server/src/signupOptions.js).
 A brand-new field also needs adding in `models/User.js`, `utils/signup.js` and the form.
 
