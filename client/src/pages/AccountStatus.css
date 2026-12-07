@@ -39,3 +39,4 @@
 .status-actions { display: flex; flex-direction: column; gap: 0.6rem; }
 .status-actions button { padding-block: 0.65rem; }
 .status-card .status-note { font-size: 0.85rem; color: var(--muted); }
+.status-theme { display: flex; justify-content: center; margin-top: 1rem; }

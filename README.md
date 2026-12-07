@@ -188,6 +188,13 @@ Follow-ups: **School** (name, class, board), **Pre-University** (college, year, 
 To change a dropdown or question, edit [`server/src/signupOptions.js`](server/src/signupOptions.js).
 A brand-new field also needs adding in `models/User.js`, `utils/signup.js` and the form.
 
+### Light and dark look 🌗
+
+After logging in, the **Dark mode** rocker switch (top bar on a computer, menu panel on a phone, and
+the status page for applicants) switches the whole app between a light and a dark look. Until someone
+chooses, their phone or computer's own setting decides, and the choice is remembered on that device.
+The landing page, login and sign-up always stay light. Colours are in `client/src/dark.css`.
+
 ### Due-date reminders ⏰
 
 An intern’s home page lists unfinished work that is due within 3 days. This is shown in the app only;

@@ -11,6 +11,7 @@ import { playChime } from '../sound.js';
 import { ROLE_LABELS, isCohortAdmin, isStaff } from '../roles.js';
 import Avatar from './Avatar.jsx';
 import SideMenu from './SideMenu.jsx';
+import ThemeSwitch from './ThemeSwitch.jsx';
 import './menu.css';
 
 // Pages in the order they are normally used: people first, then work, then updates.
@@ -120,6 +121,7 @@ export default function Layout() {
             {user.name} <small>({ROLE_LABELS[user.role]})</small>
           </span>
           {navLink(accountLink)}
+          <ThemeSwitch compact />
           <button className="ghost" onClick={logout}>
             Log out
           </button>

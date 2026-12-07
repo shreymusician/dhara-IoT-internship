@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ROLE_LABELS } from '../roles.js';
 import Avatar from './Avatar.jsx';
+import ThemeSwitch from './ThemeSwitch.jsx';
 
 export default function SideMenu({ ref, user, onLogout, children }) {
   // If the screen becomes wide (phone turned sideways), the tabs take over.
@@ -38,6 +39,9 @@ export default function SideMenu({ ref, user, onLogout, children }) {
           </button>
         </div>
         <nav>{children}</nav>
+        <div className="side-theme">
+          <ThemeSwitch />
+        </div>
         <button type="button" className="ghost" onClick={onLogout}>
           Log out
         </button>

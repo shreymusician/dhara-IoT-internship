@@ -6,6 +6,7 @@
   .topbar.app { flex-wrap: nowrap; position: sticky; top: 0; z-index: 20; }
   .topbar.app > nav, .topbar.app .who > a:not(.avatar-link), .topbar.app .who > button { display: none; }
   .topbar.app .who { margin-left: auto; }
+  .topbar.app .who .rocker { display: none; } /* on a phone the switch lives in the panel */
   .topbar.app .who-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
   .menu-button, .side-close { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border-radius: 12px; background: var(--mint); color: var(--forest); }
@@ -36,6 +37,8 @@
   .side-menu nav a[data-group].active::before { background: var(--white); }
   .side-menu nav a[data-group]:hover { background: color-mix(in srgb, var(--g) 9%, white); }
   .side-menu nav a[data-group].active { background: var(--g); color: var(--white); }
+
+  .side-theme { padding: 0.7rem 0.9rem; border-top: 1px solid var(--line); }
 
   /* stop the page behind from scrolling while the panel is open */
   body:has(.side-menu[open]) { overflow: hidden; }

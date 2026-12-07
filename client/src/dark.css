@@ -1,0 +1,84 @@
+/*
+  Dark look for the logged-in screens. Everything starts with html.signed-in.dark, so the
+  landing page, login and sign-up always stay as they are. Colours are the same names as in
+  styles.css, so most of the app follows by itself; the rest are the few fixed colours below.
+*/
+html.signed-in.dark {
+  color-scheme: dark;  /* scrollbars, date pickers and checkboxes match */
+  --forest: #e4f2e9;   /* text and headlines (light on dark) */
+  --emerald: #5dd29b;  /* links and accents */
+  --teal: #55c2ba;
+  --leaf: #3fb676;
+  --mint: #1d3128;     /* soft tinted surfaces */
+  --paper: #0d1612;    /* page */
+  --white: #15221b;    /* cards, bars and inputs */
+  --muted: #9db8aa;
+  --line: #2b4136;
+  --red: #ff8f7c;
+  --amber: #f2bb59;
+  --shadow: 0 1px 2px rgb(0 0 0 / 40%);
+  --brand-gradient: linear-gradient(100deg, #0e5a3f, #138a57 55%, #118a84);
+}
+
+/* text that sits on the green gradient stays white */
+html.signed-in.dark :is(.topbar nav a.active, .side-menu nav a.active, .side-menu nav a[data-group].active, .who a.button, .step-bar .done span, .journey li.done::before, .fill) { color: #fff; }
+html.signed-in.dark :is(.side-menu nav a[data-group].active::before) { background: #fff; }
+html.signed-in.dark .step-bar .done span, html.signed-in.dark .journey li.done::before { background: #138a57; }
+
+/* the logo file has a white background: give it a neat white tile */
+html.signed-in.dark .topbar .brand { background: #fff; padding: 4px 10px; border-radius: 10px; height: 52px; box-sizing: border-box; }
+html.signed-in.dark footer { background: #07100c; color: #cfe5d8; border-top: 1px solid var(--line); }
+
+/* buttons: main = light mint with dark text, secondary = outline */
+html.signed-in.dark :is(button, a.button):not(.ghost, .danger, .destroy, .warn, .menu-button, .side-close, .text-button, .photo-button, .custom-select-backdrop, .custom-select-trigger, .step-bar button, .custom-select-options button, .password-box button, .quiet, .sent) { color: #0b1f16; }
+html.signed-in.dark :is(button, a.button):not(.ghost, .danger, .destroy, .warn, .menu-button, .side-close, .text-button, .photo-button, .custom-select-backdrop, .custom-select-trigger, .step-bar button, .custom-select-options button, .password-box button, .quiet, .sent):not(:disabled):hover { background: #fff; border-color: #fff; }
+html.signed-in.dark :is(button, a.button).ghost { background: transparent; color: var(--forest); border-color: #5a7a6a; }
+html.signed-in.dark :is(button, a.button).ghost:not(:disabled):hover { background: var(--mint); border-color: var(--forest); }
+html.signed-in.dark button.danger:not(.quiet) { background: transparent; color: var(--red); border-color: #8a4a40; }
+html.signed-in.dark button.danger:not(.quiet):not(:disabled):hover { background: #3a1d18; border-color: var(--red); }
+html.signed-in.dark button.destroy { background: #c0442e; color: #fff; }
+html.signed-in.dark button.destroy:not(:disabled):hover { background: #d9553d; }
+html.signed-in.dark button.warn { background: #b9801a; color: #fff; }
+html.signed-in.dark button.warn:not(:disabled):hover { background: #cf9328; }
+
+/* form boxes */
+html.signed-in.dark :is(input, select, textarea) { border-color: #4f6d5f; }
+html.signed-in.dark ::placeholder { color: #7f9a8c; }
+
+/* status chips and tinted panels */
+html.signed-in.dark .badge.pending { background: #263229; color: #b9cdc1; }
+html.signed-in.dark .badge.overdue { background: #43211c; color: var(--red); }
+html.signed-in.dark .badge.submitted { background: #1b3247; color: #8fc4f2; }
+html.signed-in.dark .badge.approved { background: #1b3a2b; color: #7fe3ae; }
+html.signed-in.dark .badge.needs_changes { background: #40330f; color: var(--amber); }
+html.signed-in.dark .feedback { background: #2d2711; }
+html.signed-in.dark .reminder { background: #2a2512; }
+html.signed-in.dark .reminder .list li { border-color: #4a4119; }
+html.signed-in.dark .tile.attention, html.signed-in.dark .inside .tile.attention { background: #2d2711; }
+html.signed-in.dark .tile.urgent, html.signed-in.dark .inside .tile.urgent { background: #35201c; }
+html.signed-in.dark .card.danger-zone { border-color: #6b3a31; }
+html.signed-in.dark .timer.ending { background: #40330f; color: var(--amber); }
+html.signed-in.dark .ai-message.user { background: #1c3045; }
+html.signed-in.dark .topbar nav a.official-link { color: #e6a85a; }
+html.signed-in.dark .topbar nav a.official-link:hover { background: #2d2711; color: #f4c27a; }
+html.signed-in.dark .violations { background: #35201c; }
+html.signed-in.dark :is(.marked li.right, .review .verdict.right) { color: #7fe3ae; }
+html.signed-in.dark .online-dot { border-color: var(--white); }
+
+/* menu panel colours: lighter so they read on a dark panel */
+html.signed-in.dark .side-menu { box-shadow: 8px 0 30px rgb(0 0 0 / 50%); }
+html.signed-in.dark .side-menu::backdrop { background: rgb(0 0 0 / 60%); }
+html.signed-in.dark .side-menu [data-group='people'] { --g: #5bb6dc; }
+html.signed-in.dark .side-menu [data-group='work'] { --g: #e0a84a; }
+html.signed-in.dark .side-menu [data-group='updates'] { --g: #c08be0; }
+html.signed-in.dark .side-menu [data-group='you'] { --g: #9db8aa; }
+html.signed-in.dark .side-menu nav a[data-group]:hover { background: color-mix(in srgb, var(--g) 16%, transparent); }
+html.signed-in.dark .side-menu nav a[data-group].active { color: #0b1f16; }
+html.signed-in.dark .side-menu nav a[data-group].active::before { background: #0b1f16; }
+
+/* the rocker switch keeps its own colours but gets a lighter edge on a dark page */
+html.signed-in.dark .rocker-body { --ink: #0a0f0c; box-shadow: 0 3px 0 #05080a, 0 0 0 1px #3c5448; }
+
+/* soft pastel shapes behind the status page become dim glows */
+html.signed-in.dark .center::before { background: #3b3416; }
+html.signed-in.dark .center::after { background: #143a36; }

@@ -1,5 +1,6 @@
 // What someone sees after logging in when they do not have access (yet):
 // waiting for approval, not approved, or deactivated.
+import ThemeSwitch from '../components/ThemeSwitch.jsx';
 import { useCallback, useState } from 'react';
 import { api, useApi } from '../api.js';
 import { useAuth } from '../auth.jsx';
@@ -138,6 +139,9 @@ function StatusPage({ quiz, quizError, onQuiz, onCheck }) {
         {waiting && quizError && <p className="error">{quizError}</p>}
         {waiting && quiz?.sent && <QuizIntro quiz={quiz} onState={onQuiz} />}
 
+        <div className="status-theme">
+          <ThemeSwitch />
+        </div>
         <div className="status-actions">
           {waiting && (
             <button type="button" className="ghost" onClick={check}>
