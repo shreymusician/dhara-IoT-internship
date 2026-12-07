@@ -531,6 +531,10 @@ test('DHARA AI consent and conversations are owned and delete safely', async () 
   });
   assert.equal((await stranger('GET', `/ai/conversations/${conversationId}/messages`)).status, 404);
   assert.equal((await stranger('DELETE', `/ai/conversations/${conversationId}`)).status, 404);
+  assert.equal((await stranger('PATCH', `/ai/conversations/${conversationId}`, { title: 'Hijack' })).status, 404);
+  const renamed = await session('PATCH', `/ai/conversations/${conversationId}`, { title: 'Circuit questions' });
+  assert.equal(renamed.body.conversation.title, 'Circuit questions');
+  assert.equal((await session('PATCH', `/ai/conversations/${conversationId}`, { title: '  ' })).status, 400);
   assert.equal((await stranger('POST', `/ai/conversations/${conversationId}/messages`, { message: 'hello' })).status, 404);
 
   assert.equal((await session('DELETE', `/ai/conversations/${conversationId}`)).status, 200);

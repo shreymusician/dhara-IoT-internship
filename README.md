@@ -126,6 +126,13 @@ It has been tested only with fake providers, never with a real key. The audit in
 `DHARA_AI_PHASE1_FINAL_VERIFICATION.md` describes the earlier version. Get DHARA's approval
 before switching it on for real people.
 
+**The chat:** replies are formatted (headings, lists, tables, code blocks with a **Copy** button,
+bold and links; nothing a model writes can run as a script). Press **Enter** to send and
+**Shift+Enter** for a new line (on a phone Enter always adds a line). Chats are grouped by day, can be
+searched, **renamed**, **saved as a text file** and deleted; a new chat is only created when you send
+the first question. A reply that failed has a **Try again** button, and the footer shows how many
+questions you have left today.
+
 ### The Dhara Quiz 📝
 
 **Nobody writes the quiz.** The question pool lives in `server/src/quizPool/` (Technical, DHARA &

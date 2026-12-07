@@ -107,43 +107,8 @@ footer { text-align: center; padding: 1.4rem 1.25rem; background: var(--forest);
 /* the official logo on a white chip, so it stays readable on the dark green */
 .footer-logo { display: block; height: 40px; width: auto; margin: 0 auto 0.8rem; padding: 4px 12px; background: var(--white); border-radius: 10px; }
 
-/* DHARA AI */
-.ai-layout {
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  gap: 1rem;
-}
-.ai-conversations { margin: 0; }
-.ai-conversation-row { display: flex; align-items: center; gap: 0.35rem; margin-top: 0.35rem; }
-.ai-conversation { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--white); color: var(--forest); border: 1px solid var(--line); }
-.ai-conversation.active { background: var(--mint); border-color: var(--leaf); }
-.ai-delete { padding-inline: 0.55rem; }
-.ai-chat { margin: 0; }
-.ai-consent { grid-column: 1 / -1; }
-.ai-transcript {
-  min-height: 300px;
-  max-height: 55vh;
-  overflow-y: auto;
-  padding: 0.25rem 0;
-}
-.ai-message {
-  max-width: 82%;
-  margin: 0.7rem 0;
-  padding: 0.75rem 0.9rem;
-  border-radius: 14px;
-  background: var(--mint);
-}
-.ai-message.user { margin-left: auto; background: #e7eff8; }
-.ai-message p { white-space: pre-wrap; margin: 0.25rem 0 0; }
-.ai-composer { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 0.7rem; margin-top: 0.8rem; }
-.ai-composer textarea { width: 100%; }
-.ai-layout > * { min-width: 0; }
-.ai-message { overflow-wrap: anywhere; }
-.ai-setup { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.7rem; }
-.ai-setup p { margin: 0; }
+/* DHARA AI (the chat itself is styled in components/ai.css) */
 .ai-order { margin: 0; padding-left: 1.3rem; text-align: left; overflow-wrap: anywhere; }
-.ai-ideas { display: flex; flex-wrap: wrap; gap: 0.6rem; }
-.ai-ideas button { text-align: left; border-radius: 14px; }
 .ai-analysis { margin-bottom: 0; }
 .points-total { font-weight: 800; font-size: 3rem; color: var(--emerald); margin: 0; line-height: 1.1; }
 .points-row { border-top: 1px solid var(--line); padding: 0.6rem 0; }
@@ -618,12 +583,6 @@ button:not(:disabled):hover, a.button:hover { box-shadow: 0 4px 12px rgb(15 61 4
 
 @media (max-width: 600px) {
   .topic-row { grid-template-columns: 1fr; }
-  .ai-layout { grid-template-columns: minmax(0, 1fr); }
-  .ai-conversations > .ghost { width: 100%; }
-  .ai-conversations { max-height: 15rem; overflow-y: auto; }
-  .ai-composer { grid-template-columns: minmax(0, 1fr); }
-  .ai-transcript { max-height: 50vh; min-height: 200px; }
-  .ai-message { max-width: 92%; }
 
   /* top bar: logo on the left, actions on the right, on one line */
   .topbar { gap: 0.5rem; padding: 0.5rem 0.9rem; }

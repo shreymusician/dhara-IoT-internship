@@ -58,7 +58,6 @@ html.signed-in.dark .tile.attention, html.signed-in.dark .inside .tile.attention
 html.signed-in.dark .tile.urgent, html.signed-in.dark .inside .tile.urgent { background: #35201c; }
 html.signed-in.dark .card.danger-zone { border-color: #6b3a31; }
 html.signed-in.dark .timer.ending { background: #40330f; color: var(--amber); }
-html.signed-in.dark .ai-message.user { background: #1c3045; }
 html.signed-in.dark .topbar nav a.official-link { color: #e6a85a; }
 html.signed-in.dark .topbar nav a.official-link:hover { background: #2d2711; color: #f4c27a; }
 html.signed-in.dark .violations { background: #35201c; }

@@ -362,8 +362,20 @@ aiRoutes.get('/conversations/:id/messages', async (req, res) => {
       state: item.state,
       provider: item.provider,
       model: item.model,
+      createdAt: item.createdAt,
     })),
   });
+});
+
+aiRoutes.patch('/conversations/:id', async (req, res) => {
+  const title = text(req.body?.title, 'Title', { max: 120 });
+  const conversation = await AIConversation.findOneAndUpdate(
+    { _id: objectId(req.params.id, 'Conversation'), owner: req.user._id, status: 'active' },
+    { title },
+    { new: true },
+  );
+  if (!conversation) throw new HttpError(404, 'Conversation not found.');
+  res.json({ conversation: { id: conversation._id, title: conversation.title, updatedAt: conversation.updatedAt } });
 });
 
 aiRoutes.delete('/conversations/:id', async (req, res) => {
