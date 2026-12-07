@@ -44,15 +44,38 @@ export default function QuizOverview() {
             Pass mark {rules.passPercent}% ({rules.passMarks} marks)
           </li>
         </ul>
-        <ul className="parts">
-          {rules.parts.map((part) => (
-            <li key={part.category}>
-              <span>{part.category}</span>
-              <span className="muted small">{part.inPool} in the pool</span>
-              <span className="numbers">{part.count} per attempt</span>
-            </li>
-          ))}
-        </ul>
+        <div className="table-wrap">
+          <table className="quiz-table rules-table">
+            <thead>
+              <tr>
+                <th>Part</th>
+                <th>In pool</th>
+                <th>Per attempt</th>
+                <th>Share</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rules.parts.map((part) => (
+                <tr key={part.category}>
+                  <td>
+                    <strong>{part.category}</strong>
+                  </td>
+                  <td>{part.inPool}</td>
+                  <td>{part.count}</td>
+                  <td>{Math.round((part.count / rules.questions) * 100)}%</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td>Total</td>
+                <td>{rules.parts.reduce((sum, p) => sum + p.inPool, 0)}</td>
+                <td>{rules.questions}</td>
+                <td>100%</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
         <p className="muted small">
           The second attempt never repeats a question from the first. Applicants see their score, percentage, pass or fail
           and the right answers straight after each attempt, and so do you.

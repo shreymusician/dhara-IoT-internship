@@ -59,6 +59,8 @@
 .quiz-table { width: 100%; border-collapse: collapse; }
 .quiz-table th, .quiz-table td { text-align: left; padding: 0.55rem 0.5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
 .quiz-table .badge { margin: 0 0.3rem 0.2rem 0; }
-.parts li:has(.small) { grid-template-columns: minmax(8rem, 12rem) 1fr auto; }
 .quiz-intro ul.facts { flex-direction: row; padding-left: 0; gap: 0.5rem 0.6rem; }
 .quiz-intro ul.parts { padding-left: 0; }
+.rules-table th, .rules-table td { padding: 0.5rem 0.35rem; }
+.rules-table th:not(:first-child), .rules-table td:not(:first-child) { text-align: right; }
+.rules-table tfoot td { font-weight: 700; border-top: 2px solid var(--line); border-bottom: 0; }
