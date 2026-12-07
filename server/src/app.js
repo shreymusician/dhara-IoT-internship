@@ -20,6 +20,9 @@ import { presenceRoutes } from './routes/presence.js';
 import { quizRoutes } from './routes/quiz.js';
 import { resourceRoutes } from './routes/resources.js';
 import { signupOptions } from './signupOptions.js';
+import { humanCheckOn } from './utils/turnstile.js';
+
+const CLOUDFLARE_CHECK = 'https://challenges.cloudflare.com';
 import { authRoutes } from './routes/auth.js';
 import { dashboardRoutes } from './routes/dashboard.js';
 import { internRoutes } from './routes/interns.js';
@@ -36,7 +39,13 @@ export function createApp() {
   app.use(
     helmet({
       contentSecurityPolicy: {
-        directives: { upgradeInsecureRequests: config.isProduction ? [] : null },
+        directives: {
+          upgradeInsecureRequests: config.isProduction ? [] : null,
+          // Cloudflare's "are you a person?" box loads its script and a small frame.
+          'script-src': ["'self'", CLOUDFLARE_CHECK],
+          'frame-src': ["'self'", CLOUDFLARE_CHECK],
+          'connect-src': ["'self'", CLOUDFLARE_CHECK],
+        },
       },
     }),
   );
@@ -50,6 +59,8 @@ export function createApp() {
 
   app.get('/api/health', (req, res) => res.json({ ok: true }));
   app.get('/api/topics', (req, res) => res.json({ topics: TOPICS }));
+  // Tells the sign-up and log-in pages whether to show the security check (the site key is public).
+  app.get('/api/human-check', (req, res) => res.json({ siteKey: humanCheckOn() ? config.turnstile.siteKey : '' }));
   app.get('/api/signup-options', (req, res) => res.json(signupOptions));
   app.use('/api/auth', authRoutes);
   app.use('/api/photos', photoRoutes);

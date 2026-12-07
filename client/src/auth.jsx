@@ -37,8 +37,8 @@ export function AuthProvider({ children }) {
     };
   }, [userId]);
 
-  async function login(email, password, rememberMe) {
-    const data = await api('/auth/login', { method: 'POST', body: { email, password, rememberMe } });
+  async function login(email, password, rememberMe, humanToken) {
+    const data = await api('/auth/login', { method: 'POST', body: { email, password, rememberMe, humanToken } });
     setUser(data.user);
   }
 

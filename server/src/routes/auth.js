@@ -8,6 +8,7 @@ import { User } from '../models/User.js';
 import { endRecords, openRecord } from '../utils/activity.js';
 import * as check from '../utils/http.js';
 import { notify, staffIds } from '../utils/notify.js';
+import { humanCheck } from '../utils/turnstile.js';
 import { checkPassword, hashPassword } from '../utils/passwords.js';
 import { photo as readPhoto, readDetails, readSignup } from '../utils/signup.js';
 
@@ -26,7 +27,7 @@ const loginLimiter = rateLimit({
 // Used when the email is unknown, so both cases take the same time.
 const dummyHash = await hashPassword('not-a-real-password');
 
-authRoutes.post('/login', loginLimiter, async (req, res) => {
+authRoutes.post('/login', humanCheck, loginLimiter, async (req, res) => {
   const email = check.email(req.body?.email);
   const plain = check.text(req.body?.password, 'Password', { max: 200 }) && req.body.password;
   const user = await User.findOne({ email }).select('+passwordHash');
@@ -54,7 +55,7 @@ const signupLimiter = rateLimit({
 const MAX_WAITING = 200;
 
 // An intern asks to join. The account cannot be used until a mentor approves it.
-authRoutes.post('/signup', signupLimiter, async (req, res) => {
+authRoutes.post('/signup', humanCheck, signupLimiter, async (req, res) => {
   const details = readSignup(req.body);
   const passwordHash = await hashPassword(check.password(req.body?.password));
   if ((await User.countDocuments({ pending: true, rejected: { $ne: true } })) >= MAX_WAITING) {

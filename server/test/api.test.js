@@ -1284,6 +1284,46 @@ test('AI pauses during a quiz', async () => {
   });
 });
 
+test('the Cloudflare security check guards sign-up and log-in when it is switched on', async () => {
+  const realFetch = globalThis.fetch;
+  const before = { ...config.turnstile };
+  const asked = [];
+  let verdict = { success: true };
+  globalThis.fetch = async (url, options) => {
+    if (!String(url).includes('challenges.cloudflare.com')) return realFetch(url, options);
+    asked.push(String(options.body));
+    if (verdict === 'down') throw new Error('offline');
+    return Response.json(verdict);
+  };
+  try {
+    // Off by default: nothing is asked of anybody.
+    assert.equal((await client()('GET', '/human-check')).body.siteKey, '');
+    Object.assign(config.turnstile, { siteKey: 'public-site-key', secretKey: 'private-secret' });
+    assert.equal((await client()('GET', '/human-check')).body.siteKey, 'public-site-key');
+    assert.ok(!JSON.stringify((await client()('GET', '/human-check')).body).includes('private-secret'));
+
+    const login = { email: 'new.mentor@dhara.test', password: DEMO.admin.password };
+    const missing = await client()('POST', '/auth/login', login);
+    assert.equal(missing.status, 400);
+    assert.equal(asked.length, 0, 'no token, so Cloudflare is not even asked');
+    assert.equal((await client()('POST', '/auth/signup', { email: 'x@dhara.test' })).status, 400);
+
+    verdict = { success: false };
+    assert.equal((await client()('POST', '/auth/login', { ...login, humanToken: 'bad' })).status, 400);
+    verdict = 'down';
+    assert.equal((await client()('POST', '/auth/login', { ...login, humanToken: 'any' })).status, 503);
+
+    verdict = { success: true };
+    const ok = await client()('POST', '/auth/login', { ...login, humanToken: 'good' });
+    assert.equal(ok.status, 200);
+    assert.match(asked.at(-1), /secret=private-secret/);
+    assert.match(asked.at(-1), /response=good/);
+  } finally {
+    globalThis.fetch = realFetch;
+    Object.assign(config.turnstile, before);
+  }
+});
+
 test('credit points: everyone sees their own, only the Cohort Admin sees all', async () => {
   const learner = await person('intern', 'Nila Scorer', 'nila.scorer@dhara.test');
   const guide = await person('mentor', 'Omar Guide', 'omar.guide@dhara.test');

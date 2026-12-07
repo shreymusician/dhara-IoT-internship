@@ -46,6 +46,11 @@ export const config = {
     // Push services want a contact address for the sender. Set your own if you like.
     subject: process.env.VAPID_SUBJECT || 'mailto:push@dhara.example',
   },
+  // Cloudflare Turnstile "are you a person?" check on sign-up and log-in. Empty keys turn it off.
+  turnstile: {
+    siteKey: process.env.TURNSTILE_SITE_KEY || '',
+    secretKey: process.env.TURNSTILE_SECRET_KEY || '',
+  },
   timezone: process.env.APP_TIMEZONE || 'Asia/Kolkata',
   admin: {
     name: process.env.ADMIN_NAME || 'DHARA Admin',

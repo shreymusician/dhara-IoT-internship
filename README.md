@@ -397,6 +397,12 @@ dhara_iot_project/
 - 10 wrong logins from one address pause logins for 15 minutes.
 - Nobody gets into the internship pages without mentor approval; the server checks this on every request. Sign-ups cannot choose a role, are limited to 40 per hour
   per address and 200 waiting at once, and the form does not reveal which emails are registered.
+- **"Are you a person?" check** (Cloudflare Turnstile) on the sign-up and log-in forms, so bots cannot
+  flood them. It is free: in the Cloudflare dashboard open **Turnstile → Add widget**, add your site's
+  domain, and put the two keys in `server/.env` as `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`.
+  With no keys the check is off. The server verifies every token with Cloudflare, so a bot cannot just
+  skip the box, and if Cloudflare cannot be reached nobody is let through unchecked. To try it locally,
+  use Cloudflare's published always-pass test keys (listed in `server/.env.example`).
 - Inputs are checked, and only `http`/`https` links are accepted.
 - `.env` (your secrets) is listed in `.gitignore`.
 - Phone number, date of birth and other personal details are shown only to mentors. Photos are

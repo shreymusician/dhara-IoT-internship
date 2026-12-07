@@ -805,3 +805,6 @@ td .button.ghost { padding: 0.3rem 1rem; }
 .entry .actions { align-items: center; }
 .badge.new { background: var(--sun); color: var(--forest); }
 .device-settings .check { margin-bottom: 0.4rem; }
+
+/* Cloudflare "are you a person?" box */
+.human-check { display: flex; flex-direction: column; align-items: center; min-height: 65px; }

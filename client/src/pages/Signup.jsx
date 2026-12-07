@@ -8,6 +8,7 @@ import PasswordField from '../components/PasswordField.jsx';
 import PhotoPicker from '../components/PhotoPicker.jsx';
 import PlaceFields from '../components/PlaceFields.jsx';
 import { Input, Optional, PhoneInput, Select } from '../components/fields.jsx';
+import { useHumanCheck } from '../components/HumanCheck.jsx';
 import { ErrorText, Loading, formValues, useAction } from '../components/ui.jsx';
 
 // The form is shown one step at a time. Every step stays on the page (only hidden),
@@ -21,6 +22,7 @@ export default function Signup() {
 
   const options = useApi('/signup-options', { live: false });
   const { busy, error, run } = useAction();
+  const human = useHumanCheck();
   const [readingPhoto, setReadingPhoto] = useState(false);
   const [photo, setPhoto] = useState('');
   const [status, setStatus] = useState('');
@@ -42,27 +44,34 @@ export default function Signup() {
     const { repeat, consent, ...body } = values;
     run(async () => {
       if (body.password !== repeat) throw new Error('The two passwords do not match.');
+      human.check();
       const fields = options.data.education[status];
-      await api('/auth/signup', {
-        method: 'POST',
-        body: {
-          name: body.name,
-          email: body.email,
-          phone: body.phone,
-          gender: body.gender,
-          dateOfBirth: body.dateOfBirth,
-          pincode: body.pincode,
-          city: body.city,
-          state: body.state,
-          heardFrom: body.heardFrom,
-          heardOther: body.heardOther,
-          password: body.password,
-          photo,
-          education: { status, ...Object.fromEntries(fields.map((f) => [f.name, values[`edu-${f.name}`]])) },
-          interests: new FormData(form).getAll('interests'),
-          consent: consent === 'on',
-        },
-      });
+      try {
+        await api('/auth/signup', {
+          method: 'POST',
+          body: {
+            humanToken: human.token,
+            name: body.name,
+            email: body.email,
+            phone: body.phone,
+            gender: body.gender,
+            dateOfBirth: body.dateOfBirth,
+            pincode: body.pincode,
+            city: body.city,
+            state: body.state,
+            heardFrom: body.heardFrom,
+            heardOther: body.heardOther,
+            password: body.password,
+            photo,
+            education: { status, ...Object.fromEntries(fields.map((f) => [f.name, values[`edu-${f.name}`]])) },
+            interests: new FormData(form).getAll('interests'),
+            consent: consent === 'on',
+          },
+        });
+      } catch (e) {
+        human.reset(); // a check can be used only once
+        throw e;
+      }
       setSent(true);
     });
   }
@@ -188,6 +197,7 @@ export default function Signup() {
         </label>
       </div>
 
+      {human.box}
       <ErrorText>{error}</ErrorText>
       <div className="step-buttons">
         {step > 0 && (
