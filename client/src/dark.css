@@ -82,3 +82,4 @@ html.signed-in.dark .rocker-body { --ink: #0a0f0c; box-shadow: 0 3px 0 #05080a, 
 /* soft pastel shapes behind the status page become dim glows */
 html.signed-in.dark .center::before { background: #3b3416; }
 html.signed-in.dark .center::after { background: #143a36; }
+html.signed-in.dark .status-card .status-logo { border-radius: 12px; padding: 4px 10px; background: #fff; box-sizing: border-box; }
