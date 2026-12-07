@@ -114,6 +114,7 @@ export default function Layout() {
         <img src="/logo.png" alt="DHARA" className="brand" />
         <nav aria-label="Main">{groups.flatMap(([, links]) => links).map((link) => navLink(link))}</nav>
         <div className="who">
+          <ThemeSwitch compact />
           <Link to="/account" className="avatar-link" aria-label="My account" title="My account">
             <Avatar person={user} own />
           </Link>
@@ -121,7 +122,6 @@ export default function Layout() {
             {user.name} <small>({ROLE_LABELS[user.role]})</small>
           </span>
           {navLink(accountLink)}
-          <ThemeSwitch compact />
           <button className="ghost" onClick={logout}>
             Log out
           </button>
