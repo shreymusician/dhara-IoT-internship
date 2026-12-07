@@ -142,7 +142,7 @@ append rows at the END of a file so existing ids stay the same.
 **Send it** (Cohort Admin or mentor): **Dhara Quiz** in the menu shows the rules and every waiting
 applicant. Press **Send quiz** for one person, or **Send quiz to all waiting**. A unique quiz is made
 when the applicant presses Start: **25 questions**, 40% Technical (10), 40% DHARA & Environment (10),
-20% Aptitude (5), picked at random, 1 mark each, **45 minutes**. Options are shuffled, and the
+20% Aptitude (5), picked at random, 1 mark each, **25 minutes**. Options are shuffled, and the
 second attempt never repeats a question from the first.
 
 **Take it** (applicant): the quiz appears on the status page once sent. There is no last date;

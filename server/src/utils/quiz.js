@@ -10,7 +10,7 @@ import { notify, staffIds } from './notify.js';
 export const QUIZ = {
   title: 'Dhara Quiz',
   questions: 25,
-  minutes: 45,
+  minutes: 25,
   passPercent: 40,
   // Share of the questions from each part of the pool (adds up to 1).
   mix: [
