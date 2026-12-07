@@ -1,0 +1,33 @@
+/*
+  Extra styling for everything after logging in or signing up: dashboards,
+  My account, DHARA AI, the quiz and the application status page.
+  The landing page, login, sign-up and invitation forms do not use it: every rule
+  starts with html.signed-in, a class App.jsx adds only for logged-in people.
+*/
+
+/* ---------- type: three jobs, three fonts ----------
+   Zilla Slab for headings and names, Outfit (unchanged) for reading and buttons,
+   IBM Plex Mono for small labels and numbers, like the readout of a device. */
+html.signed-in {
+  --slab: 'Zilla Slab', Rockwell, Georgia, serif;
+  --mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+}
+html.signed-in :is(h1, h2, h3, .side-head strong, .status-who strong, .avatar) {
+  font-family: var(--slab);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+html.signed-in h1 { font-size: 2.1rem; }
+html.signed-in h2 { font-size: 1.35rem; }
+html.signed-in :is(th, .topic, .badge, .count, .group-title, .side-group, .active-status, .progress span, .timer, .quiz-progress, .details dt, .status-who span, .tile strong, .points-total, .score) {
+  font-family: var(--mono);
+}
+html.signed-in .tile strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+html.signed-in .points-total { font-weight: 600; }
+html.signed-in :is(.badge, .topic, th, .side-group) { letter-spacing: 0.04em; }
+html.signed-in .badge { font-size: 0.74rem; }
+html.signed-in .group-title { font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.08em; }
+
+@media (max-width: 600px) {
+  html.signed-in h1 { font-size: 1.8rem; }
+}

@@ -8,6 +8,12 @@ import '@fontsource/outfit/latin-400.css';
 import '@fontsource/outfit/latin-600.css';
 import '@fontsource/outfit/latin-800.css';
 import './styles.css';
+// Fonts for the pages after logging in (installed with the app, never loaded from Google).
+// The browser only downloads them when one of those pages uses them.
+import '@fontsource/zilla-slab/latin-700.css';
+import '@fontsource/ibm-plex-mono/latin-400.css';
+import '@fontsource/ibm-plex-mono/latin-600.css';
+import './signed-in.css';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
