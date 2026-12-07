@@ -1,5 +1,5 @@
 // Light or dark look for the logged-in screens. The choice is kept on this device;
-// until someone chooses, the phone's or computer's own setting decides.
+// until someone chooses, the look is light.
 import { useSyncExternalStore } from 'react';
 
 const KEY = 'dhara-theme';
@@ -10,12 +10,11 @@ function saved() {
     const value = localStorage.getItem(KEY);
     return value === 'dark' || value === 'light' ? value : null;
   } catch {
-    return null; // private mode or blocked storage: just follow the system
+    return null; // private mode or blocked storage: stay light
   }
 }
 
-const systemDark = () => window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
-const current = () => saved() ?? (systemDark() ? 'dark' : 'light');
+const current = () => saved() ?? 'light';
 
 function apply() {
   const dark = current() === 'dark';
@@ -35,7 +34,6 @@ export function setTheme(theme) {
 // Called once when the app starts, so the right look is there before the first screen.
 export function startTheme() {
   apply();
-  window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener('change', apply);
 }
 
 export function useTheme() {

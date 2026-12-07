@@ -191,8 +191,8 @@ A brand-new field also needs adding in `models/User.js`, `utils/signup.js` and t
 ### Light and dark look 🌗
 
 After logging in, the **Dark mode** rocker switch (top bar on a computer, menu panel on a phone, and
-the status page for applicants) switches the whole app between a light and a dark look. Until someone
-chooses, their phone or computer's own setting decides, and the choice is remembered on that device.
+the status page for applicants) switches the whole app between a light and a dark look. Everyone starts
+in the light look, and the choice is remembered on that device.
 The landing page, login and sign-up always stay light. Colours are in `client/src/dark.css`.
 
 ### Due-date reminders ⏰
