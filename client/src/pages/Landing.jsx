@@ -103,6 +103,11 @@ export default function Landing() {
 
         <div className="hero-inner">
           <div className="hero-text">
+            {/* The DHARA logo is in the top bar; the foundation's logo is shown as supplied, small */}
+            <p className="initiative">
+              <span>An initiative of</span>
+              <img src="/ahf-logo.jpg" alt="Anita Humanitarian Foundation" width="1600" height="668" />
+            </p>
             <p className="tagline">Restoring Nature. Measuring Impact. Empowering People.</p>
             <p className="kicker">University Initiative</p>
             <h1>
@@ -128,11 +133,6 @@ export default function Landing() {
                 I already have an account
               </Link>
             </div>
-            {/* The DHARA logo is in the top bar; the foundation's logo is shown as supplied, small */}
-            <p className="initiative">
-              <span>An initiative of</span>
-              <img src="/ahf-logo.jpg" alt="Anita Humanitarian Foundation" width="1600" height="668" />
-            </p>
           </div>
         </div>
       </section>
