@@ -23,6 +23,20 @@
   .side-menu nav a { display: flex; justify-content: space-between; align-items: center; padding: 0.7rem 0.9rem; border-radius: 12px; text-decoration: none; font-weight: 600; color: var(--forest); }
   .side-menu nav a.active { background: var(--brand-gradient); color: var(--white); }
 
+  /* each section has its own colour: a dot on its title, a stripe on its pages, a solid fill when open */
+  .side-menu [data-group] { --g: var(--forest); }
+  .side-menu [data-group='people'] { --g: #1d6a8a; }
+  .side-menu [data-group='work'] { --g: #8a5a00; }
+  .side-menu [data-group='updates'] { --g: #7b3f98; }
+  .side-menu [data-group='you'] { --g: #4a5b53; }
+  .side-menu .side-group[data-group] { display: flex; align-items: center; gap: 0.5rem; color: var(--g); }
+  .side-menu .side-group[data-group]::before { content: ''; width: 9px; height: 9px; border-radius: 3px; background: var(--g); }
+  .side-menu nav a[data-group] { position: relative; }
+  .side-menu nav a[data-group]::before { content: ''; position: absolute; left: 0; top: 24%; bottom: 24%; width: 3px; border-radius: 3px; background: color-mix(in srgb, var(--g) 55%, transparent); }
+  .side-menu nav a[data-group].active::before { background: var(--white); }
+  .side-menu nav a[data-group]:hover { background: color-mix(in srgb, var(--g) 9%, white); }
+  .side-menu nav a[data-group].active { background: var(--g); color: var(--white); }
+
   /* stop the page behind from scrolling while the panel is open */
   body:has(.side-menu[open]) { overflow: hidden; }
 }

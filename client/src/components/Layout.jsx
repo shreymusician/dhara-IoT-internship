@@ -62,8 +62,9 @@ export default function Layout() {
   // Close the panel after moving to another page.
   useEffect(() => menu.current?.close(), [pathname]);
 
-  const navLink = ([to, label, count]) => (
-    <NavLink key={to} to={to} end={to === '/'} onClick={() => menu.current?.close()}>
+  // `group` lets the phone panel colour each section (see menu.css).
+  const navLink = ([to, label, count], group) => (
+    <NavLink key={to} to={to} end={to === '/'} data-group={group} onClick={() => menu.current?.close()}>
       {label}
       {counts[count] > 0 && (
         <span className="count" title={`${counts[count]} waiting`}>
@@ -91,7 +92,7 @@ export default function Layout() {
           </svg>
         </button>
         <img src="/logo.png" alt="DHARA" className="brand" />
-        <nav aria-label="Main">{groups.flatMap(([, links]) => links).map(navLink)}</nav>
+        <nav aria-label="Main">{groups.flatMap(([, links]) => links).map((link) => navLink(link))}</nav>
         <div className="who">
           <Link to="/account" className="avatar-link" aria-label="My account" title="My account">
             <Avatar person={user} own />
@@ -108,12 +109,18 @@ export default function Layout() {
       <SideMenu ref={menu} user={user} onLogout={logout}>
         {groups.map(([title, links]) => (
           <Fragment key={title}>
-            {title && <p className="side-group">{title}</p>}
-            {links.map(navLink)}
+            {title && (
+              <p className="side-group" data-group={title.toLowerCase()}>
+                {title}
+              </p>
+            )}
+            {links.map((link) => navLink(link, title.toLowerCase()))}
           </Fragment>
         ))}
-        <p className="side-group">You</p>
-        {navLink(accountLink)}
+        <p className="side-group" data-group="you">
+          You
+        </p>
+        {navLink(accountLink, 'you')}
       </SideMenu>
       <main id="content" tabIndex={-1}>
         <Outlet />
