@@ -93,7 +93,7 @@ export default function QuizOverview() {
         {applicants.length === 0 && <p className="muted">Nobody is waiting for approval right now.</p>}
         <div className="table-wrap">
           {applicants.length > 0 && (
-            <table className="quiz-table">
+            <table className="quiz-table stack">
               <thead>
                 <tr>
                   <th>Applicant</th>
@@ -108,13 +108,20 @@ export default function QuizOverview() {
                   const [colour, text] = status(person);
                   return (
                     <tr key={person.id}>
-                      <td>
+                      <td data-label="Applicant">
+                        <div>
                         <strong>{person.name}</strong>
                         <br />
                         <span className="muted small">{person.email}</span>
-                        {person.sentAt && <span className="muted small"> · sent {dateTimeText(person.sentAt)}</span>}
+                        {person.sentAt && (
+                          <>
+                            <br />
+                            <span className="muted small">Sent {dateTimeText(person.sentAt)}</span>
+                          </>
+                        )}
+                        </div>
                       </td>
-                      <td>
+                      <td data-label="Status">
                         <span className={`badge ${colour}`}>{text}</span>
                         {person.violations > 0 && (
                           <span className="badge overdue">
@@ -122,11 +129,11 @@ export default function QuizOverview() {
                           </span>
                         )}
                       </td>
-                      <td>{person.best ? `${person.best.score}/${person.best.total} (${person.best.percent}%)` : '-'}</td>
-                      <td>
+                      <td data-label="Best score">{person.best ? `${person.best.score}/${person.best.total} (${person.best.percent}%)` : '-'}</td>
+                      <td data-label="Attempts">
                         {person.attempts} of {rules.attempts}
                       </td>
-                      <td>
+                      <td data-label="" className="actions">
                         {!person.sentAt && (
                           <button className="ghost" onClick={() => send(`/quiz/send/${person.id}`)} disabled={action.busy}>
                             Send quiz

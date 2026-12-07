@@ -64,3 +64,4 @@
 .rules-table th, .rules-table td { padding: 0.5rem 0.35rem; }
 .rules-table th:not(:first-child), .rules-table td:not(:first-child) { text-align: right; }
 .rules-table tfoot td { font-weight: 700; border-top: 2px solid var(--line); border-bottom: 0; }
+@media (max-width: 700px) { .quiz-table.stack td:first-child { display: block; } .quiz-table.stack td.actions { justify-content: flex-start; } }
