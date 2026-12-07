@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useApi } from '../api.js';
 import { ErrorText, Loading, formValues, useAction } from './ui.jsx';
+import { Select } from './fields.jsx';
 
 export default function AssignmentForm({ initial, submitLabel, onSave, onCancel }) {
   const topics = useApi('/topics');
@@ -29,17 +30,7 @@ export default function AssignmentForm({ initial, submitLabel, onSave, onCancel 
         <input name="title" defaultValue={initial?.title} maxLength={150} required />
       </label>
       <div className="row">
-        <label>
-          Topic
-          <select name="topic" defaultValue={initial?.topic ?? ''} required>
-            <option value="" disabled>
-              Choose a topic
-            </option>
-            {topics.data.topics.map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
-        </label>
+        <Select label="Topic" name="topic" defaultValue={initial?.topic ?? ''} placeholder="Choose a topic" required options={topics.data.topics} />
         <label>
           Due date (optional)
           <input type="date" name="dueDate" defaultValue={initial?.dueDate} />

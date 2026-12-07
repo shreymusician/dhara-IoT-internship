@@ -7,6 +7,7 @@ import { ActiveStatus } from '../../presence.jsx';
 import JoinRequests from '../../components/JoinRequests.jsx';
 import DeletionHistory from '../../components/DeletionHistory.jsx';
 import { ErrorText, Loading, ProgressBar, TempPassword, formValues, useAction, PageHead } from '../../components/ui.jsx';
+import { Select } from '../../components/fields.jsx';
 import { isCohortAdmin } from '../../roles.js';
 
 export default function Interns() {
@@ -93,15 +94,7 @@ export default function Interns() {
           Search by name, email or institution
           <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
         </label>
-        <label>
-          Batch
-          <select value={batch} onChange={(e) => setBatch(e.target.value)}>
-            <option value="">All batches</option>
-            {batches.map((b) => (
-              <option key={b}>{b}</option>
-            ))}
-          </select>
-        </label>
+        <Select label="Batch" hideOptional emptyLabel="All batches" value={batch} onChange={(e) => setBatch(e.target.value)} options={batches} />
       </div>
       <section className="card table-wrap">
         <table className="stack">

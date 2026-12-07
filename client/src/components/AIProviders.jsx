@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { api, useApi } from '../api.js';
 import { ErrorText, Loading, useAction } from './ui.jsx';
+import { Select } from './fields.jsx';
 
 const KEY_PAGES = {
   openai: 'https://platform.openai.com/api-keys',
@@ -91,25 +92,19 @@ function Providers({ ai, reload, onReady }) {
       </p>
       {!ai.enabled && <p className="notice">DHARA AI is currently switched off on this server.</p>}
       <form className="form" onSubmit={save}>
-        <label>
-          AI company
-          <select
-            value={providerId}
-            onChange={(e) => {
-              setProviderId(e.target.value);
-              setSecret('');
-              setAccountId('');
-              setDone('');
-            }}
-          >
-            {ai.providers.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-                {p.credential ? ' (key saved)' : ''}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Select
+          label="AI company"
+          required
+          hideOptional
+          value={providerId}
+          options={ai.providers.map((p) => ({ value: p.id, label: `${p.name}${p.credential ? ' (key saved)' : ''}` }))}
+          onChange={(e) => {
+            setProviderId(e.target.value);
+            setSecret('');
+            setAccountId('');
+            setDone('');
+          }}
+        />
         <label>
           {credential ? 'New API key (replaces the saved one)' : 'API key'}
           <input type="password" value={secret} onChange={(e) => setSecret(e.target.value)} maxLength={512} autoComplete="off" />
@@ -168,21 +163,17 @@ function Providers({ ai, reload, onReady }) {
             ))}
           </ol>
           {ai.chain.length > 6 && <p className="muted small">and {ai.chain.length - 6} more backups.</p>}
-          <label>
-            Try first
-            <select value={chosen} onChange={(e) => setFirst(e.target.value)}>
-              <option value="">Automatic: the best available (recommended)</option>
-              {connected.map((p) => (
-                <optgroup key={p.id} label={p.name}>
-                  {p.credential.models.map((m) => (
-                    <option key={m} value={`${p.id}|${m}`}>
-                      {m}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </label>
+          <Select
+            label="Try first"
+            hideOptional
+            emptyLabel="Automatic: the best available (recommended)"
+            value={chosen}
+            onChange={(e) => setFirst(e.target.value)}
+            options={connected.map((p) => ({
+              group: p.name,
+              options: p.credential.models.map((m) => ({ value: `${p.id}|${m}`, label: m })),
+            }))}
+          />
           <label className="check consent">
             <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} required />
             <span>

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, useApi } from '../../api.js';
 import { ErrorText, Loading, useAction, PageHead } from '../../components/ui.jsx';
+import { Select } from '../../components/fields.jsx';
 import '../quiz/quiz.css';
 
 const TYPE_LABELS = { single: 'One right answer', multiple: 'Several right answers', text: 'Written answer' };
@@ -50,24 +51,14 @@ function QuestionEditor({ question, number, total, categories, onChange, onMove,
         </div>
       </div>
       <div className="row">
-        <label>
-          Category
-          <select value={question.category} onChange={(e) => set({ category: e.target.value })}>
-            {categories.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Answer type
-          <select value={type} onChange={(e) => setType(e.target.value)}>
-            {Object.entries(TYPE_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Select label="Category" required value={question.category} onChange={(e) => set({ category: e.target.value })} options={categories} />
+        <Select
+          label="Answer type"
+          required
+          value={type}
+          onChange={(e) => setType(e.target.value)}
+          options={Object.entries(TYPE_LABELS).map(([value, label]) => ({ value, label }))}
+        />
         <label>
           Marks
           <input type="number" min={1} max={20} value={question.marks} onChange={(e) => set({ marks: e.target.value })} required />
@@ -149,16 +140,13 @@ function AIDraft({ room, onAdd }) {
           placeholder="For example: easy aptitude questions, and two technical ones about ESP32 pins"
         />
       </label>
-      <label>
-        How many
-        <select value={count} onChange={(e) => setCount(Number(e.target.value))}>
-          {[3, 5, 10, 15].map((n) => (
-            <option key={n} value={n}>
-              {n} questions
-            </option>
-          ))}
-        </select>
-      </label>
+      <Select
+        label="How many"
+        required
+        value={count}
+        onChange={(e) => setCount(Number(e.target.value))}
+        options={[3, 5, 10, 15].map((n) => ({ value: n, label: `${n} questions` }))}
+      />
       <div className="actions">
         <button type="button" onClick={draft} disabled={action.busy || !description.trim() || room <= 0}>
           {action.busy ? 'Writing…' : 'Draft with AI'}

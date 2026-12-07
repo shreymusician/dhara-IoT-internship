@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useApi } from '../../api.js';
 import LoginTable from '../../components/LoginTable.jsx';
 import { Loading, PageHead, StatTile } from '../../components/ui.jsx';
+import { Select } from '../../components/fields.jsx';
 
 const today = (date) => new Date(date).toDateString() === new Date().toDateString();
 const people = (records) => new Set(records.map((r) => r.intern.id)).size;
@@ -23,17 +24,14 @@ export default function Logins() {
         <StatTile label="Interns" value={all.data.interns.length} />
       </div>
       <div className="filters">
-        <label>
-          Intern
-          <select value={intern} onChange={(e) => setIntern(e.target.value)}>
-            <option value="">All interns</option>
-            {all.data.interns.map((i) => (
-              <option key={i.id} value={i.id}>
-                {i.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Select
+          label="Intern"
+          hideOptional
+          emptyLabel="All interns"
+          value={intern}
+          onChange={(e) => setIntern(e.target.value)}
+          options={all.data.interns.map((i) => ({ value: i.id, label: i.name }))}
+        />
       </div>
       <section className="card">
         {data ? <LoginTable records={data.records} withNames={!intern} /> : <Loading error={error} />}

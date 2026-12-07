@@ -1,18 +1,46 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useRef, useState } from 'react';
 
 // Form boxes shared by the intern sign-up form and the mentor invitation form.
 export const Optional = () => <span className="optional">(optional)</span>;
 
-// A consistent app-style dropdown instead of the browser's native mobile picker.
-export function Select({ label, name, options, required = false, value, onChange, defaultValue = '' }) {
+// Options may be plain text, { value, label }, or { group, options: [...] } for headed sections.
+function flatten(options, group = '') {
+  return options.flatMap((option) => {
+    if (typeof option === 'string') return [{ value: option, label: option, group }];
+    if (option.options) return flatten(option.options, option.group);
+    return [{ value: String(option.value), label: option.label, group }];
+  });
+}
+
+// An app-style dropdown used everywhere instead of the browser's own picker (which on a
+// phone opens a system sheet). A hidden real <select> still holds the value for the form.
+//   required     must choose one; "placeholder" shows until then
+//   emptyLabel   adds a choosable "no choice" row, such as "All batches"
+//   hideOptional leaves out the "(optional)" tag, e.g. for filters
+export function Select({
+  label, name, options, required = false, value, onChange, defaultValue = '', placeholder, emptyLabel, hideOptional = false,
+}) {
   const id = useId();
   const root = useRef(null);
   const trigger = useRef(null);
   const native = useRef(null);
   const [open, setOpen] = useState(false);
-  const [internalValue, setInternalValue] = useState(defaultValue);
-  const selected = onChange ? value ?? '' : internalValue;
-  const selectedLabel = selected || (required ? 'Choose one' : 'Not selected');
+  const [missing, setMissing] = useState(false);
+  const [internalValue, setInternalValue] = useState(String(defaultValue));
+  const items = flatten(options);
+  const selected = String(onChange ? value ?? '' : internalValue);
+  const emptyText = required ? placeholder ?? 'Choose one' : emptyLabel ?? 'Not selected';
+  const selectedLabel = items.find((item) => item.value === selected)?.label ?? emptyText;
+  const muted = !selected && (required || !emptyLabel);
+
+  // A form that is reset (after saving, say) should empty its dropdowns too.
+  useEffect(() => {
+    const form = native.current?.form;
+    if (!form || onChange) return undefined;
+    const reset = () => setInternalValue(String(defaultValue));
+    form.addEventListener('reset', reset);
+    return () => form.removeEventListener('reset', reset);
+  }, [onChange, defaultValue]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -42,6 +70,7 @@ export function Select({ label, name, options, required = false, value, onChange
   // Passed on as a real "change" event, so the surrounding form notices it too.
   function choose(option) {
     native.current.value = option;
+    setMissing(false);
     native.current.dispatchEvent(new Event('change', { bubbles: true }));
     setOpen(false);
     trigger.current.focus();
@@ -66,7 +95,7 @@ export function Select({ label, name, options, required = false, value, onChange
       }}
     >
       <span id={`${id}-label`}>
-        {label} {!required && <Optional />}
+        {label} {!required && !hideOptional && <Optional />}
       </span>
       {/* Holds the value for the form and for the "required" check. */}
       <select
@@ -81,12 +110,20 @@ export function Select({ label, name, options, required = false, value, onChange
         }}
         aria-hidden="true"
         tabIndex={-1}
+        // The hidden box cannot show the browser's message, so we show our own at the visible one.
+        onInvalid={(event) => {
+          event.preventDefault();
+          setMissing(true);
+          trigger.current.focus();
+        }}
       >
         <option value="" disabled={required}>
-          {required ? 'Choose one' : 'Not selected'}
+          {emptyText}
         </option>
-        {options.map((option) => (
-          <option key={option}>{option}</option>
+        {items.map((item) => (
+          <option key={item.value} value={item.value}>
+            {item.label}
+          </option>
         ))}
       </select>
       <button
@@ -94,7 +131,7 @@ export function Select({ label, name, options, required = false, value, onChange
         id={`${id}-button`}
         aria-labelledby={`${id}-label ${id}-button`}
         type="button"
-        className={`custom-select-trigger ${open ? 'open' : ''} ${selected ? '' : 'placeholder'}`}
+        className={`custom-select-trigger ${open ? 'open' : ''} ${muted ? 'placeholder' : ''}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={id}
@@ -111,6 +148,11 @@ export function Select({ label, name, options, required = false, value, onChange
           <path d="m7 10 5 5 5-5" />
         </svg>
       </button>
+      {missing && (
+        <span className="custom-select-error" role="alert">
+          Please choose one.
+        </span>
+      )}
       {open && (
         <>
           <button type="button" className="custom-select-backdrop" tabIndex={-1} aria-label="Close dropdown" onClick={() => setOpen(false)} />
@@ -118,21 +160,25 @@ export function Select({ label, name, options, required = false, value, onChange
             {!required && (
               <li role="option" aria-selected={!selected}>
                 <button type="button" className={!selected ? 'selected' : ''} onClick={() => choose('')}>
-                  Not selected
+                  {emptyText}
+                  {!selected && <Tick />}
                 </button>
               </li>
             )}
-            {options.map((option) => (
-              <li role="option" aria-selected={selected === option} key={option}>
-                <button type="button" className={selected === option ? 'selected' : ''} onClick={() => choose(option)}>
-                  {option}
-                  {selected === option && (
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="m5 12 4 4L19 7" />
-                    </svg>
-                  )}
-                </button>
-              </li>
+            {items.map((item, index) => (
+              <Fragment key={item.value}>
+                {item.group && item.group !== items[index - 1]?.group && (
+                  <li role="presentation" className="custom-select-group">
+                    {item.group}
+                  </li>
+                )}
+                <li role="option" aria-selected={selected === item.value}>
+                  <button type="button" className={selected === item.value ? 'selected' : ''} onClick={() => choose(item.value)}>
+                    {item.label}
+                    {selected === item.value && <Tick />}
+                  </button>
+                </li>
+              </Fragment>
             ))}
           </ul>
         </>
@@ -140,6 +186,12 @@ export function Select({ label, name, options, required = false, value, onChange
     </div>
   );
 }
+
+const Tick = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="m5 12 4 4L19 7" />
+  </svg>
+);
 
 export function Input({ label, optional = false, ...props }) {
   return (

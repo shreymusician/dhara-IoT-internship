@@ -307,6 +307,16 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.custom-select-error { font-weight: 400; font-size: 0.85rem; color: var(--red); }
+.custom-select-group {
+  margin: 0.4rem 0 0.1rem;
+  padding: 0.3rem 0.75rem 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
 .custom-select-backdrop {
   display: none;
 }

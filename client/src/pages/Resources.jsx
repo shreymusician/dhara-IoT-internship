@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { api, useApi } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { ErrorText, Loading, formValues, useAction, PageHead } from '../components/ui.jsx';
+import { Select } from '../components/fields.jsx';
 import { isStaff } from '../roles.js';
 
 export default function Resources() {
@@ -49,17 +50,7 @@ export default function Resources() {
               Title
               <input name="title" maxLength={150} required />
             </label>
-            <label>
-              Topic
-              <select name="topic" defaultValue="" required>
-                <option value="" disabled>
-                  Choose a topic
-                </option>
-                {topics.data.topics.map((t) => (
-                  <option key={t}>{t}</option>
-                ))}
-              </select>
-            </label>
+            <Select label="Topic" name="topic" placeholder="Choose a topic" required options={topics.data.topics} />
           </div>
           <label>
             Link

@@ -40,16 +40,16 @@ html.signed-in { --shadow: 0 1px 2px rgb(15 61 46 / 8%); }
    main action = solid dark green, secondary = quiet outline, danger = red outline,
    final delete = solid red, "needs changes" = solid amber. Chips and badges stay pills,
    so a button never looks like a label. Menu, step bar, dropdown and password buttons keep their own look. */
-html.signed-in :is(button, a.button):not(.menu-button, .side-close, .text-button, .photo-button, .custom-select-backdrop, .step-bar button, .custom-select-options button, .password-box button, .quiet) {
+html.signed-in :is(button, a.button):not(.menu-button, .side-close, .text-button, .photo-button, .custom-select-backdrop, .custom-select-trigger, .step-bar button, .custom-select-options button, .password-box button, .quiet) {
   border-radius: 8px;
   box-shadow: none;
   transition: background-color 0.12s, border-color 0.12s;
 }
-html.signed-in :is(button, a.button):not(.ghost, .danger, .destroy, .warn, .menu-button, .side-close, .text-button, .photo-button, .custom-select-backdrop, .step-bar button, .custom-select-options button, .password-box button, .quiet, .sent) {
+html.signed-in :is(button, a.button):not(.ghost, .danger, .destroy, .warn, .menu-button, .side-close, .text-button, .photo-button, .custom-select-backdrop, .custom-select-trigger, .step-bar button, .custom-select-options button, .password-box button, .quiet, .sent) {
   background: var(--forest);
   border-color: var(--forest);
 }
-html.signed-in :is(button, a.button):not(.ghost, .danger, .destroy, .warn, .menu-button, .side-close, .text-button, .photo-button, .custom-select-backdrop, .step-bar button, .custom-select-options button, .password-box button, .quiet, .sent):not(:disabled):hover {
+html.signed-in :is(button, a.button):not(.ghost, .danger, .destroy, .warn, .menu-button, .side-close, .text-button, .photo-button, .custom-select-backdrop, .custom-select-trigger, .step-bar button, .custom-select-options button, .password-box button, .quiet, .sent):not(:disabled):hover {
   background: var(--emerald);
   border-color: var(--emerald);
   box-shadow: none;
