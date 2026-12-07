@@ -35,3 +35,32 @@ html.signed-in .group-title { font-size: 0.82rem; text-transform: uppercase; let
 /* Resting cards and tiles already have a border; a tight edge shadow replaces the big soft glow.
    Floating things (menu, popups, sticky bars, hover) keep their own deeper shadows. */
 html.signed-in { --shadow: 0 1px 2px rgb(15 61 46 / 8%); }
+
+/* Buttons: one clear ladder instead of identical pills.
+   main action = solid dark green, secondary = quiet outline, danger = red outline,
+   final delete = solid red, "needs changes" = solid amber. Chips and badges stay pills,
+   so a button never looks like a label. Menu, step bar, dropdown and password buttons keep their own look. */
+html.signed-in :is(button, a.button):not(.menu-button, .side-close, .text-button, .photo-button, .custom-select-backdrop, .step-bar button, .custom-select-options button, .password-box button, .quiet) {
+  border-radius: 8px;
+  box-shadow: none;
+  transition: background-color 0.12s, border-color 0.12s;
+}
+html.signed-in :is(button, a.button):not(.ghost, .danger, .destroy, .warn, .menu-button, .side-close, .text-button, .photo-button, .custom-select-backdrop, .step-bar button, .custom-select-options button, .password-box button, .quiet, .sent) {
+  background: var(--forest);
+  border-color: var(--forest);
+}
+html.signed-in :is(button, a.button):not(.ghost, .danger, .destroy, .warn, .menu-button, .side-close, .text-button, .photo-button, .custom-select-backdrop, .step-bar button, .custom-select-options button, .password-box button, .quiet, .sent):not(:disabled):hover {
+  background: var(--emerald);
+  border-color: var(--emerald);
+  box-shadow: none;
+}
+html.signed-in :is(button, a.button).ghost {
+  background: transparent;
+  color: var(--forest);
+  border-color: #a9bfb2;
+}
+html.signed-in :is(button, a.button).ghost:not(:disabled):hover { background: var(--mint); border-color: var(--forest); box-shadow: none; }
+html.signed-in button.danger:not(.quiet) { background: transparent; border-color: #d9a89f; }
+html.signed-in button.danger:not(.quiet):not(:disabled):hover { background: #fbe3de; border-color: var(--red); box-shadow: none; }
+html.signed-in button.destroy:not(:disabled):hover { background: #8c2615; box-shadow: none; }
+html.signed-in button.warn:not(:disabled):hover { background: #5f3d00; box-shadow: none; }
