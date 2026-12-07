@@ -175,6 +175,7 @@ export default function Landing() {
       </section>
 
       <footer>
+        <img src="/logo.png" alt="DHARA" className="footer-logo" />
         <strong>DHARA</strong>, an initiative of Anita Humanitarian Foundation
         <br />
         Restoring Nature. Measuring Impact. Empowering People.
