@@ -1,62 +1,45 @@
-// Rules of the Dhara Quiz: checking what staff and applicants send, and marking.
+// Rules of the Dhara Quiz: how a quiz is made from the question pool, how answers are
+// kept, and how attempts are marked.
 import { randomInt } from 'node:crypto';
 import { QuizAttempt } from '../models/QuizAttempt.js';
-import * as check from './http.js';
+import { User } from '../models/User.js';
+import { APTITUDE, ENVIRONMENT, POOL, TECHNICAL } from '../quizPool/index.js';
+import { notify, staffIds } from './notify.js';
 
-export const CATEGORIES = ['Aptitude', 'Technical', 'DHARA & Environment'];
-export const TYPES = ['single', 'multiple', 'text'];
+// The same quiz rules for everybody. Change them here.
+export const QUIZ = {
+  title: 'Dhara Quiz',
+  questions: 50,
+  minutes: 45,
+  passPercent: 40,
+  // Share of the questions from each part of the pool (adds up to 1).
+  mix: [
+    [TECHNICAL, 0.4],
+    [ENVIRONMENT, 0.4],
+    [APTITUDE, 0.2],
+  ],
+  instructions:
+    'Every question has four answers and exactly one is right. Each right answer is worth 1 mark and a wrong or empty answer is worth 0, so it is fine to guess. You need 40% to pass.',
+};
+export const CATEGORIES = QUIZ.mix.map(([category]) => category);
 export const MAX_ATTEMPTS = 2;
 export const MAX_VIOLATIONS = 2; // the second one ends the test
 export const VIOLATIONS = ['left', 'copy', 'cut', 'paste'];
+// After a test, the applicant sees which answers were right. The second attempt never
+// repeats a question from the first, so seeing them does not help.
+export const SHOW_ANSWERS = true;
 // Answers that are already on their way when the time runs out are still accepted.
 const GRACE_MS = 15000;
-const MAX_QUESTIONS = 60;
 
-const fail = (message) => {
-  throw new check.HttpError(400, message);
-};
-
-function wholeNumber(value, label, min, max) {
-  const number = Number(value);
-  if (!Number.isInteger(number) || number < min || number > max) {
-    fail(`${label} must be a whole number from ${min} to ${max}.`);
-  }
-  return number;
+// How many questions come from each part, adding up to exactly QUIZ.questions.
+export function countsPerCategory() {
+  const counts = QUIZ.mix.map(([category, share]) => [category, Math.floor(QUIZ.questions * share)]);
+  let missing = QUIZ.questions - counts.reduce((sum, [, n]) => sum + n, 0);
+  for (let i = 0; missing > 0; i = (i + 1) % counts.length, missing -= 1) counts[i][1] += 1;
+  return counts;
 }
 
-function readQuestion(raw, position) {
-  const label = `Question ${position + 1}`;
-  const category = CATEGORIES.includes(raw?.category) ? raw.category : fail(`${label}: choose a category.`);
-  const type = TYPES.includes(raw.type) ? raw.type : fail(`${label}: choose an answer type.`);
-  const prompt = check.text(raw.prompt, label, { max: 600 });
-  const marks = wholeNumber(raw.marks, `${label}: marks`, 1, 20);
-  if (type === 'text') return { category, type, prompt, marks, options: [], correct: [] };
-
-  if (!Array.isArray(raw.options) || raw.options.length < 2 || raw.options.length > 6) {
-    fail(`${label}: give 2 to 6 options.`);
-  }
-  const options = raw.options.map((option) => check.text(option, `${label}: each option`, { max: 200 }));
-  if (new Set(options).size !== options.length) fail(`${label}: two options are the same.`);
-  const correct = [...new Set(Array.isArray(raw.correct) ? raw.correct : [])];
-  if (correct.some((i) => !Number.isInteger(i) || i < 0 || i >= options.length)) {
-    fail(`${label}: mark the right answer again.`);
-  }
-  if (correct.length === 0) fail(`${label}: mark the right answer.`);
-  if (type === 'single' && correct.length > 1) fail(`${label}: only one right answer is allowed.`);
-  return { category, type, prompt, marks, options, correct };
-}
-
-export function readQuiz(body) {
-  const title = check.text(body?.title, 'Quiz title', { max: 150 });
-  const instructions = check.text(body.instructions, 'Instructions', { required: false, max: 4000 });
-  const minutes = wholeNumber(body.minutes, 'Time limit in minutes', 1, 180);
-  if (!Array.isArray(body.questions) || body.questions.length === 0) fail('Add at least one question.');
-  if (body.questions.length > MAX_QUESTIONS) fail(`A quiz can have at most ${MAX_QUESTIONS} questions.`);
-  const shuffle = body.shuffle !== false;
-  return { title, instructions, minutes, shuffle, questions: body.questions.map(readQuestion) };
-}
-
-function mixed(list) {
+export function mixed(list) {
   const copy = [...list];
   for (let i = copy.length - 1; i > 0; i -= 1) {
     const j = randomInt(i + 1);
@@ -65,23 +48,30 @@ function mixed(list) {
   return copy;
 }
 
-// A new order for one attempt: questions move only within their category, and the
-// options of each question move too, with the right answers following them.
-export function shuffleQuestions(questions) {
-  const categories = [...new Set(questions.map((q) => q.category))];
-  return categories
-    .flatMap((category) => mixed(questions.filter((q) => q.category === category)))
-    .map(({ category, type, prompt, options = [], correct = [], marks }) => {
-      const order = mixed(options.map((_, i) => i));
+// A brand new quiz: random questions from each part, in a random order within the part,
+// with the answers mixed up too. Questions in "avoid" (used in an earlier attempt) are
+// left out as long as the pool has enough others.
+export function makeQuestions(avoid = new Set()) {
+  return countsPerCategory().flatMap(([category, count]) => {
+    const all = POOL[category];
+    const fresh = all.filter((q) => !avoid.has(q.id));
+    const chosen = mixed(fresh).slice(0, count);
+    if (chosen.length < count) {
+      chosen.push(...mixed(all.filter((q) => avoid.has(q.id))).slice(0, count - chosen.length));
+    }
+    return chosen.map((q) => {
+      const order = mixed(q.options.map((_, i) => i));
       return {
+        pool: q.id,
         category,
-        type,
-        prompt,
-        marks,
-        options: order.map((i) => options[i]),
-        correct: correct.map((i) => order.indexOf(i)).sort((a, b) => a - b),
+        type: 'single',
+        prompt: q.prompt,
+        options: order.map((i) => q.options[i]),
+        correct: [order.indexOf(0)], // the right answer was written first
+        marks: 1,
       };
     });
+  });
 }
 
 // Keeps only sensible answers to questions that exist.
@@ -101,12 +91,13 @@ export function readAnswers(raw, questions) {
   return answers;
 }
 
-// Choice questions are marked automatically (all or nothing). Written answers wait
-// for a staff member.
+// Choice questions are marked automatically (all or nothing). Written answers (only in
+// attempts made before the quiz became automatic) wait for a staff member.
 export function grade(attempt) {
   let score = 0;
   let total = 0;
   let toMark = 0;
+  const parts = {};
   const earned = attempt.questions.map((question, i) => {
     total += question.marks;
     const answer = attempt.answers?.[i];
@@ -117,11 +108,22 @@ export function grade(attempt) {
       const right = [...question.correct].sort((a, b) => a - b).join();
       if (answer && answer.join() === right) points = question.marks;
     }
+    const part = (parts[question.category] ??= { score: 0, total: 0 });
+    part.total += question.marks;
     if (points === null) toMark += 1;
-    else score += points;
+    else {
+      score += points;
+      part.score += points;
+    }
     return points;
   });
-  return { score, total, toMark, earned };
+  const percent = total ? Math.round((score / total) * 1000) / 10 : 0;
+  // Nobody passes while some answers are still waiting for marks.
+  const passed = toMark === 0 && total > 0 && (score / total) * 100 >= QUIZ.passPercent;
+  return {
+    score, total, toMark, earned, percent, passed,
+    byCategory: Object.entries(parts).map(([category, part]) => ({ category, ...part })),
+  };
 }
 
 // Saves answers only while the attempt is still running.
@@ -135,9 +137,26 @@ export async function saveAnswers(attempt, raw) {
   return saved ?? attempt;
 }
 
+// Tells the staff that someone has finished, with the result.
+async function announce(attempt) {
+  try {
+    const [person, done] = await Promise.all([User.findById(attempt.user).select('name'), QuizAttempt.findById(attempt._id)]);
+    if (!person || !done) return;
+    const result = grade(done);
+    notify(await staffIds(), {
+      title: `${person.name} finished the quiz`,
+      message: `Attempt ${done.number}: ${result.score}/${result.total} (${result.percent}%), ${result.passed ? 'passed' : 'not passed'}`,
+      link: `/quiz/results/${person.id}`,
+    });
+  } catch (error) {
+    console.error('Could not announce a quiz result:', error.message);
+  }
+}
+
 export async function finish(attempt, endedBy, at = new Date()) {
   // Nothing happens if it was already submitted.
-  await QuizAttempt.updateOne({ _id: attempt._id, submittedAt: null }, { submittedAt: at, endedBy });
+  const { modifiedCount } = await QuizAttempt.updateOne({ _id: attempt._id, submittedAt: null }, { submittedAt: at, endedBy });
+  if (modifiedCount) announce(attempt);
 }
 
 // Attempts in order. Any whose time has run out is submitted first.
@@ -166,12 +185,13 @@ export async function attemptsOfAll(userIds) {
 export function summaryOf(attempts) {
   const done = attempts.filter((a) => a.submittedAt);
   const results = done.map(grade);
-  const best = results.reduce((top, r) => (!top || r.score > top.score ? r : top), null);
+  const best = results.reduce((top, r) => (!top || r.score / r.total > top.score / top.total ? r : top), null);
   return {
     attempts: attempts.length,
     completed: done.length,
     inProgress: attempts.length > done.length,
-    best: best && { score: best.score, total: best.total },
+    best: best && { score: best.score, total: best.total, percent: best.percent },
+    passed: results.some((r) => r.passed),
     toMark: results.reduce((sum, r) => sum + r.toMark, 0),
     violations: attempts.reduce((sum, a) => sum + a.violations.length, 0),
   };

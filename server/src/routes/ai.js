@@ -15,7 +15,7 @@ import { AIMessage } from '../models/AIMessage.js';
 import { AIUsageBucket } from '../models/AIUsageBucket.js';
 import { encryptSecret } from '../utils/aiVault.js';
 import { peopleInsights } from '../utils/insights.js';
-import { attemptsOf, CATEGORIES, readQuiz, summaryOf } from '../utils/quiz.js';
+import { attemptsOf, summaryOf } from '../utils/quiz.js';
 import { HttpError, objectId, text } from '../utils/http.js';
 
 export const aiRoutes = Router();
@@ -306,38 +306,6 @@ async function ask(req, system, prompt, check) {
     unregister();
   }
 }
-
-// Staff describe a quiz; the AI drafts questions. Nothing is saved: the staff
-// member reads and edits them in the quiz designer first.
-aiRoutes.post('/quiz-draft', requireRole('admin', 'mentor'), async (req, res) => {
-  const description = text(req.body?.description, 'Description', { max: 1000 });
-  const count = Math.min(15, Math.max(1, Number.parseInt(req.body?.count, 10) || 5));
-  const names = await pseudonyms();
-  let questions;
-  // An answer that is not a proper quiz counts as a failure, so another model tries.
-  const check = (answer) => {
-    try {
-      const json = answer.slice(answer.indexOf('{'), answer.lastIndexOf('}') + 1);
-      questions = readQuiz({ title: 'Draft', instructions: '', minutes: 1, questions: JSON.parse(json).questions }).questions;
-    } catch {
-      const error = new AIProviderError('malformed_response', 'Not a usable quiz.');
-      error.unusable = 'The AI reply was not a usable quiz. Try again, or describe it more simply.';
-      throw error;
-    }
-  };
-  const result = await ask(
-    req,
-    `You write quiz questions for applicants to DHARA's IoT and Embedded Systems Internship.
-Reply with JSON only, no other text: {"questions":[{"category":"...","type":"...","prompt":"...","options":["..."],"correct":[0],"marks":1}]}
-category: one of ${CATEGORIES.join(' | ')}.
-type: "single" (exactly one right option), "multiple" (one or more) or "text" (written answer, with empty options and correct).
-Choice questions have 2 to 6 different options; "correct" holds their positions starting at 0. marks: whole number 1 to 20.
-Check every answer carefully. Do not invent facts about DHARA.`,
-    `Write exactly ${count} questions. ${names.scrub(description)}`,
-    check,
-  );
-  res.json({ questions, answeredBy: describe(result.candidate) });
-});
 
 // The Cohort Admin's written analysis of the whole cohort.
 aiRoutes.post('/analysis', requireRole('admin'), async (req, res) => {

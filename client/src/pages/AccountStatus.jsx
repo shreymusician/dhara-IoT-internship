@@ -41,7 +41,11 @@ function stage(quiz) {
   if (quiz.attemptsUsed === 0) {
     return { step: 1, badge: 'Quiz ready', title: 'Your Dhara Quiz is ready', text: 'Read the instructions below and start whenever you like.' };
   }
-  return { step: 2, badge: 'Mentor review', title: 'Your application is under review', text: 'A mentor will check your quiz and application. This page updates by itself.' };
+  if (quiz.history?.length) {
+    const passed = quiz.passed ? 'You reached the pass mark.' : `Best score so far: ${quiz.best.score}/${quiz.best.total} (${quiz.best.percent}%).`;
+    return { step: 2, badge: 'Mentor review', title: 'Your application is under review', text: `${passed} A mentor will check your result and application. This page updates by itself.` };
+  }
+  return { step: 1, badge: 'Quiz ready', title: 'Your Dhara Quiz is ready', text: 'Your attempt has not been finished yet. Start again from the instructions below.' };
 }
 
 export default function AccountStatus() {

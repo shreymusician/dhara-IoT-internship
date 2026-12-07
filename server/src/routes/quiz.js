@@ -1,23 +1,27 @@
 // The Dhara Quiz.
-// Staff (Cohort Admin and mentors) design it, send it and read the results.
-// Applicants who are waiting for approval take it, at most twice.
+// A new quiz is made automatically from the question pool for each applicant who is
+// waiting for approval (see utils/quiz.js). Staff only send it and read the results.
+// Applicants take it at most twice, and see their score after each attempt.
 import { Router } from 'express';
 import { requireLogin, requireRole } from '../middleware/auth.js';
-import { Quiz } from '../models/Quiz.js';
 import { QuizAttempt } from '../models/QuizAttempt.js';
 import { User } from '../models/User.js';
+import { POOL } from '../quizPool/index.js';
 import * as check from '../utils/http.js';
 import {
-  CATEGORIES,
   MAX_ATTEMPTS,
   MAX_VIOLATIONS,
+  QUIZ,
+  SHOW_ANSWERS,
   VIOLATIONS,
   attemptsOf,
+  countsPerCategory,
   finish,
   grade,
-  readQuiz,
+  makeQuestions,
   saveAnswers,
-  shuffleQuestions,
+  attemptsOfAll,
+  summaryOf,
 } from '../utils/quiz.js';
 
 export const quizRoutes = Router();
@@ -32,24 +36,55 @@ function applicant(req, res, next) {
   next();
 }
 
-// Everything the applicant's screen needs. Right answers and scores are never included.
-async function stateFor(user) {
-  const [attempts, quiz] = await Promise.all([
-    attemptsOf(user._id),
-    user.quizSentAt ? Quiz.findOne({ key: 'main' }) : null,
-  ]);
-  const running = attempts.find((a) => !a.submittedAt);
+// The result of one finished attempt, as the applicant may see it.
+function resultFor(attempt) {
+  const result = grade(attempt);
   return {
-    sent: Boolean(quiz),
+    number: attempt.number,
+    submittedAt: attempt.submittedAt,
+    endedBy: attempt.endedBy,
+    violations: attempt.violations.length,
+    score: result.score,
+    total: result.total,
+    percent: result.percent,
+    passed: result.passed,
+    byCategory: result.byCategory,
+    // Which answers were right, so people can learn from them.
+    ...(SHOW_ANSWERS && {
+      review: attempt.questions.map((q, i) => ({
+        category: q.category,
+        prompt: q.prompt,
+        options: q.options,
+        correct: q.correct,
+        chosen: attempt.answers?.[i] ?? [],
+        right: result.earned[i] === q.marks,
+      })),
+    }),
+  };
+}
+
+// Everything the applicant's screen needs. Right answers are never included while a
+// test is running.
+async function stateFor(user) {
+  const attempts = await attemptsOf(user._id);
+  const running = attempts.find((a) => !a.submittedAt);
+  const sent = Boolean(user.quizSentAt);
+  const history = attempts.filter((a) => a.submittedAt).map(resultFor);
+  const best = history.reduce((top, r) => (!top || r.percent > top.percent ? r : top), null);
+  return {
+    sent,
     maxAttempts: MAX_ATTEMPTS,
     maxViolations: MAX_VIOLATIONS,
     attemptsUsed: attempts.length,
-    ...(quiz && {
-      title: quiz.title,
-      instructions: quiz.instructions,
-      minutes: quiz.minutes,
-      questionCount: quiz.questions.length,
-      totalMarks: quiz.questions.reduce((sum, q) => sum + q.marks, 0),
+    ...(sent && {
+      title: QUIZ.title,
+      instructions: QUIZ.instructions,
+      minutes: QUIZ.minutes,
+      questionCount: QUIZ.questions,
+      totalMarks: QUIZ.questions,
+      passPercent: QUIZ.passPercent,
+      passMarks: Math.ceil((QUIZ.questions * QUIZ.passPercent) / 100),
+      parts: countsPerCategory().map(([category, count]) => ({ category, count })),
     }),
     current: running
       ? {
@@ -64,9 +99,9 @@ async function stateFor(user) {
           violations: running.violations.length,
         }
       : null,
-    history: attempts
-      .filter((a) => a.submittedAt)
-      .map((a) => ({ number: a.number, submittedAt: a.submittedAt, endedBy: a.endedBy })),
+    history,
+    best: best && { score: best.score, total: best.total, percent: best.percent, passed: best.passed },
+    passed: history.some((r) => r.passed),
   };
 }
 
@@ -83,20 +118,20 @@ quizRoutes.get('/mine', applicant, async (req, res) => {
 });
 
 quizRoutes.post('/mine/start', applicant, async (req, res) => {
-  const quiz = req.user.quizSentAt ? await Quiz.findOne({ key: 'main' }) : null;
-  if (!quiz) throw new check.HttpError(409, 'The quiz has not been sent to you yet.');
+  if (!req.user.quizSentAt) throw new check.HttpError(409, 'The quiz has not been sent to you yet.');
   const attempts = await attemptsOf(req.user._id);
   // Pressing "Start" again while a test is running simply returns to it.
   if (!attempts.some((a) => !a.submittedAt)) {
     if (attempts.length >= MAX_ATTEMPTS) throw new check.HttpError(409, 'You have used both attempts.');
+    // A new quiz for this person, without the questions they have already seen.
+    const seen = new Set(attempts.flatMap((a) => a.questions.map((q) => q.pool).filter(Boolean)));
     try {
       await QuizAttempt.create({
         user: req.user._id,
         number: attempts.length + 1,
-        title: quiz.title,
-        // The attempt keeps this copy, so marking follows the same order.
-        questions: quiz.shuffle ? shuffleQuestions(quiz.toObject().questions) : quiz.questions,
-        deadline: new Date(Date.now() + quiz.minutes * 60000),
+        title: QUIZ.title,
+        questions: makeQuestions(seen),
+        deadline: new Date(Date.now() + QUIZ.minutes * 60000),
       });
     } catch (error) {
       if (error.code !== 11000) throw error;
@@ -151,37 +186,9 @@ quizRoutes.post('/mine/submit', applicant, async (req, res) => {
   res.json(await stateFor(req.user));
 });
 
-/* ---------- Staff: design, send, results ---------- */
+/* ---------- Staff: send and read results ---------- */
 
 const staff = requireRole('admin', 'mentor');
-
-const forStaff = (quiz) =>
-  quiz && {
-    title: quiz.title,
-    instructions: quiz.instructions,
-    minutes: quiz.minutes,
-    shuffle: quiz.shuffle,
-    questions: quiz.questions,
-    updatedAt: quiz.updatedAt,
-  };
-
-quizRoutes.get('/', staff, async (req, res) => {
-  res.json({ quiz: forStaff(await Quiz.findOne({ key: 'main' })), categories: CATEGORIES });
-});
-
-quizRoutes.put('/', staff, async (req, res) => {
-  const details = readQuiz(req.body);
-  const existing = await Quiz.findOne({ key: 'main' });
-  // "version" is the saved time the editor started from, so nobody overwrites
-  // another person's changes without knowing.
-  if ((existing?.updatedAt.toISOString() ?? null) !== (req.body.version ?? null)) {
-    throw new check.HttpError(409, 'Someone else saved the quiz while you were editing. Reload the page and try again.');
-  }
-  const quiz = existing ?? new Quiz();
-  quiz.set(details);
-  await quiz.save();
-  res.json({ quiz: forStaff(quiz) });
-});
 
 async function findApplicant(id, extra = {}) {
   const user = await User.findOne({ _id: check.objectId(id, 'Applicant'), role: 'intern', ...extra });
@@ -189,14 +196,43 @@ async function findApplicant(id, extra = {}) {
   return user;
 }
 
+const waiting = { role: 'intern', pending: true, rejected: { $ne: true } };
+
+// The rules everybody takes the quiz under, and where each waiting applicant stands.
+quizRoutes.get('/overview', staff, async (req, res) => {
+  const people = await User.find(waiting).sort({ createdAt: 1 });
+  const attempts = await attemptsOfAll(people.map((u) => u._id));
+  res.json({
+    rules: {
+      questions: QUIZ.questions,
+      minutes: QUIZ.minutes,
+      passPercent: QUIZ.passPercent,
+      passMarks: Math.ceil((QUIZ.questions * QUIZ.passPercent) / 100),
+      attempts: MAX_ATTEMPTS,
+      parts: countsPerCategory().map(([category, count]) => ({ category, count, inPool: POOL[category].length })),
+    },
+    applicants: people.map((u) => ({
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      sentAt: u.quizSentAt ?? null,
+      ...summaryOf(attempts.get(u.id) ?? []),
+    })),
+  });
+});
+
+// Sends the quiz to one applicant. A unique quiz is made when they press Start.
 quizRoutes.post('/send/:id', staff, async (req, res) => {
   const user = await findApplicant(req.params.id, { pending: true, rejected: { $ne: true } });
-  if (!(await Quiz.exists({ key: 'main' }))) {
-    throw new check.HttpError(409, 'Design and save the Dhara Quiz first.');
-  }
   user.quizSentAt ??= new Date();
   await user.save();
   res.json({ ok: true });
+});
+
+// Sends it to everybody who is waiting and has not received it yet.
+quizRoutes.post('/send-all', staff, async (req, res) => {
+  const { modifiedCount } = await User.updateMany({ ...waiting, quizSentAt: null }, { quizSentAt: new Date() });
+  res.json({ ok: true, sent: modifiedCount });
 });
 
 quizRoutes.get('/results/:id', staff, async (req, res) => {
@@ -205,6 +241,7 @@ quizRoutes.get('/results/:id', staff, async (req, res) => {
   res.json({
     person: user.toPublic(),
     sentAt: user.quizSentAt ?? null,
+    passPercent: QUIZ.passPercent,
     attempts: attempts.map((a) => ({
       id: a.id,
       number: a.number,

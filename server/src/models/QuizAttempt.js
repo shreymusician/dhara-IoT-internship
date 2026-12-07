@@ -1,7 +1,21 @@
-// One try at the quiz. It keeps its own copy of the questions, so editing the
-// quiz never changes a test that someone is taking or has already taken.
+// One try at the quiz. It keeps its own copy of the questions, so changing the
+// question pool never changes a test that someone is taking or has already taken.
 import mongoose from 'mongoose';
-import { questionSchema } from './Quiz.js';
+
+// One question as it was shown to this person: the answers are already in their mixed
+// order, and "correct" holds the positions of the right answers.
+const questionSchema = new mongoose.Schema(
+  {
+    pool: String, // id of the question in the pool, so a later attempt can avoid it
+    category: String, // Aptitude, Technical or DHARA & Environment
+    type: String, // "single" for every question now; older attempts may also have "multiple" or "text"
+    prompt: String,
+    options: [String],
+    correct: [Number], // never sent to applicants while the test is running
+    marks: Number,
+  },
+  { _id: false },
+);
 
 const attemptSchema = new mongoose.Schema(
   {

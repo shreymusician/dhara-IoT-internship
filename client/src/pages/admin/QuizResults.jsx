@@ -1,7 +1,9 @@
-// One applicant's quiz attempts: score, warnings, answers and marking.
+// One applicant's quiz attempts, open to every mentor and the Cohort Admin: score,
+// percentage, pass or not, every part, warnings, and each answer.
 import { Link, useParams } from 'react-router-dom';
-import { api, useApi } from '../../api.js';
-import { ErrorText, Loading, formValues, useAction, dateTimeText } from '../../components/ui.jsx';
+import { useApi } from '../../api.js';
+import { Review, ScoreSummary } from '../../components/QuizScore.jsx';
+import { Loading, dateTimeText } from '../../components/ui.jsx';
 import '../quiz/quiz.css';
 
 const ENDED = {
@@ -16,37 +18,32 @@ const VIOLATION = {
   paste: 'Tried to paste',
 };
 
-const when = dateTimeText;
+// The staff view of an attempt has the raw answers; turn them into the same review
+// the applicant sees.
+function reviewOf(attempt) {
+  return attempt.questions.map((q, i) => {
+    const chosen = attempt.answers?.[i] ?? [];
+    return {
+      category: q.category,
+      prompt: q.prompt,
+      options: q.options,
+      correct: q.correct,
+      chosen,
+      right: attempt.earned[i] === q.marks,
+    };
+  });
+}
 
-function Attempt({ attempt, reload }) {
-  const action = useAction();
-  const written = attempt.questions.some((q) => q.type === 'text');
-
-  function saveMarks(event) {
-    event.preventDefault();
-    const marks = Object.fromEntries(
-      Object.entries(formValues(event.currentTarget))
-        .filter(([, value]) => value !== '')
-        .map(([position, value]) => [position, Number(value)]),
-    );
-    action.run(async () => {
-      await api(`/quiz/attempts/${attempt.id}/marks`, { method: 'PATCH', body: { marks } });
-      reload();
-    });
-  }
-
+function Attempt({ attempt, passPercent }) {
   return (
-    <form className="card form" onSubmit={saveMarks}>
+    <section className="card score-card">
       <h2>Attempt {attempt.number}</h2>
       {attempt.submittedAt ? (
         <>
-          <p className="score">
-            {attempt.score} / {attempt.total} marks
-            {attempt.toMark > 0 && <span className="badge needs_changes">{attempt.toMark} to mark</span>}
-          </p>
           <p className="muted small">
-            {ENDED[attempt.endedBy]} · {when(attempt.submittedAt)}
+            {ENDED[attempt.endedBy]} · {dateTimeText(attempt.submittedAt)}
           </p>
+          <ScoreSummary result={attempt} passPercent={passPercent} />
         </>
       ) : (
         <p className="notice">This test is running now.</p>
@@ -57,7 +54,7 @@ function Attempt({ attempt, reload }) {
           <ul>
             {attempt.violations.map((v) => (
               <li key={v.at}>
-                {VIOLATION[v.type]} · {when(v.at)}
+                {VIOLATION[v.type]} · {dateTimeText(v.at)}
               </li>
             ))}
           </ul>
@@ -65,76 +62,31 @@ function Attempt({ attempt, reload }) {
       )}
       {attempt.submittedAt && (
         <details>
-          <summary>See answers</summary>
-          <ol className="answers">
-            {attempt.questions.map((q, i) => {
-              const answer = attempt.answers?.[i];
-              return (
-                <li key={i}>
-                  <span className="topic">{q.category}</span>
-                  <p className="pre">
-                    <strong>{q.prompt}</strong>
-                  </p>
-                  {q.type === 'text' ? (
-                    <>
-                      <p className="pre written">{answer || <em className="muted">No answer</em>}</p>
-                      <label className="mark">
-                        Marks (out of {q.marks})
-                        <input
-                          type="number"
-                          name={String(i)}
-                          min={0}
-                          max={q.marks}
-                          defaultValue={attempt.earned[i] ?? ''}
-                          key={attempt.earned[i] ?? 'unmarked'}
-                        />
-                      </label>
-                    </>
-                  ) : (
-                    <>
-                      <ul className="marked">
-                        {q.options.map((option, o) => (
-                          <li key={o} className={q.correct.includes(o) ? 'right' : answer?.includes(o) ? 'wrong' : ''}>
-                            {option}
-                            {answer?.includes(o) && <em> · chosen</em>}
-                            {q.correct.includes(o) && <em> · right answer</em>}
-                          </li>
-                        ))}
-                      </ul>
-                      <p className="muted small">
-                        {attempt.earned[i]} of {q.marks} marks
-                      </p>
-                    </>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-          <ErrorText>{action.error}</ErrorText>
-          {written && <button disabled={action.busy}>Save marks</button>}
+          <summary>See every question and answer</summary>
+          <Review review={reviewOf(attempt)} />
         </details>
       )}
-    </form>
+    </section>
   );
 }
 
 export default function QuizResults() {
   const { id } = useParams();
-  const { data, error, reload } = useApi(`/quiz/results/${id}`);
+  const { data, error } = useApi(`/quiz/results/${id}`);
   if (!data) return <Loading error={error} />;
-  const { person, sentAt, attempts } = data;
+  const { person, sentAt, attempts, passPercent } = data;
 
   return (
     <>
-      <Link to="/interns" className="back">← Interns</Link>
+      <Link to="/quiz" className="back">← Dhara Quiz</Link>
       <h1>Quiz results: {person.name}</h1>
       <p className="muted">
         {person.email}
-        {sentAt ? ` · quiz sent ${when(sentAt)}` : ' · quiz not sent yet'}
+        {sentAt ? ` · quiz sent ${dateTimeText(sentAt)}` : ' · quiz not sent yet'}
       </p>
       {attempts.length === 0 && <p className="card muted">No attempts yet.</p>}
       {attempts.map((attempt) => (
-        <Attempt key={attempt.id} attempt={attempt} reload={reload} />
+        <Attempt key={attempt.id} attempt={attempt} passPercent={passPercent} />
       ))}
     </>
   );

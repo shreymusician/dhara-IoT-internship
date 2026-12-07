@@ -1,11 +1,13 @@
-// On the applicant's status page: instructions, rules and the "Start" button.
+// On the applicant's status page: what the quiz is, the rules, the "Start" button, and
+// the score of every finished attempt.
 import { useState } from 'react';
 import { api } from '../../api.js';
-import { ErrorText, useAction } from '../../components/ui.jsx';
+import { Review, ScoreSummary } from '../../components/QuizScore.jsx';
+import { ErrorText, dateTimeText, useAction } from '../../components/ui.jsx';
 import './quiz.css';
 
 const ENDED = {
-  applicant: 'submitted',
+  applicant: 'submitted by you',
   time: 'submitted when the time ran out',
   violations: 'submitted automatically after two violations',
 };
@@ -22,22 +24,55 @@ export default function QuizIntro({ quiz, onState }) {
   return (
     <section className="quiz-intro">
       <h2>{quiz.title}</h2>
-      {quiz.history.map((a) => (
-        <p className="notice" key={a.number}>
-          Attempt {a.number} was {ENDED[a.endedBy]}.
-        </p>
+
+      {quiz.history.map((result) => (
+        <div className="card score-card" key={result.number}>
+          <h3>Your result, attempt {result.number}</h3>
+          <p className="muted small">
+            {dateTimeText(result.submittedAt)} · {ENDED[result.endedBy]}
+            {result.violations > 0 && ` · ${result.violations} ${result.violations === 1 ? 'violation' : 'violations'}`}
+          </p>
+          <ScoreSummary result={result} passPercent={quiz.passPercent} />
+          {result.review && (
+            <details>
+              <summary>See which answers were right</summary>
+              <Review review={result.review} />
+            </details>
+          )}
+        </div>
       ))}
+
+      {quiz.passed && (
+        <p className="notice">
+          You reached the {quiz.passPercent}% pass mark. A mentor will now review your application.
+          {left > 0 && ' Your second attempt is optional.'}
+        </p>
+      )}
+
       {left === 0 ? (
-        <p>You have used both attempts. Your mentor will review your results.</p>
+        <p>
+          You have used both attempts.{' '}
+          {quiz.passed ? 'Your best result is above.' : `You did not reach the ${quiz.passPercent}% pass mark.`} Your
+          mentor will review your application.
+        </p>
       ) : (
         <>
+          <ul className="facts" aria-label="About the quiz">
+            <li>{quiz.questionCount} questions</li>
+            <li>{quiz.totalMarks} marks</li>
+            <li>{quiz.minutes} minutes</li>
+            <li>Pass mark {quiz.passPercent}% ({quiz.passMarks} marks)</li>
+          </ul>
           <p>
-            <strong>
-              {quiz.questionCount} {quiz.questionCount === 1 ? 'question' : 'questions'} · {quiz.totalMarks} marks ·{' '}
-              {quiz.minutes} {quiz.minutes === 1 ? 'minute' : 'minutes'}
-            </strong>
-            <br />
-            {left} of {quiz.maxAttempts} attempts left. Start whenever you are ready.
+            Questions come from three parts:{' '}
+            {quiz.parts.map((part, i) => (
+              <span key={part.category}>
+                {i > 0 && ', '}
+                <strong>{part.count}</strong> {part.category}
+              </span>
+            ))}
+            . You have {left} of {quiz.maxAttempts} attempts left. Each attempt is a new set of questions, so your second
+            attempt never repeats the first.
           </p>
           {quiz.instructions && <p className="pre">{quiz.instructions}</p>}
           <h3>Test rules</h3>

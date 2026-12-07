@@ -20,7 +20,7 @@ Everyone belongs to **one internship**, so interns are not split between mentors
 | Invite and deactivate mentors | ✅ | - | - |
 | See join requests | ✅ | ✅ | - |
 | Approve or reject sign-ups | ✅ | ✅ | - |
-| Design, send and mark the Dhara Quiz | ✅ | ✅ | applicants take it |
+| Send the Dhara Quiz and read every score | ✅ | ✅ | applicants take it |
 | Add interns and set their batch | ✅ | - | - |
 | Deactivate or reactivate interns | ✅ | ✅ | - |
 | Delete an intern permanently (email and your password) | ✅ | ✅ | - |
@@ -111,12 +111,11 @@ used, and losing it makes saved keys unreadable).
 | Who | What DHARA AI does |
 |-----|--------------------|
 | Intern | Study coach: progress, resources, hints on assignments (it does not write them), skills |
-| Mentor | Teaching assistant: learning schedules, topics, activities, quiz question drafts |
+| Mentor | Teaching assistant: learning schedules, topics, activities |
 | Cohort Admin | Everything a mentor gets, plus a written analysis of interns and mentors |
 
 **Credit points** come from fixed rules in `server/src/utils/points.js`, not from the AI. Interns
-and mentors see their own; the Cohort Admin sees everyone's. Quiz drafts are only suggestions:
-nothing is saved until a staff member reads them and saves the quiz.
+and mentors see their own; the Cohort Admin sees everyone's.
 
 **Privacy:** names are replaced by codes before anything is sent; phone numbers, email addresses,
 birth dates, photos and quiz questions are not sent. This filter cannot recognise every personal
@@ -129,22 +128,31 @@ before switching it on for real people.
 
 ### The Dhara Quiz 📝
 
-**Design it** (Cohort Admin or mentor): **Dhara Quiz** in the menu. Set the title, instructions,
-time limit (1 to 180 minutes) and up to 60 questions in three categories: Aptitude, Technical and
-DHARA & Environment. A question has one right answer, several right answers, or a written answer.
-There is one shared quiz. A test already started keeps its own copy of the questions.
+**Nobody writes the quiz.** The question pool lives in `server/src/quizPool/` (Technical, DHARA &
+Environment, Aptitude: about 100+ four-option questions each, one right answer). To add questions,
+append rows at the END of a file so existing ids stay the same.
+
+**Send it** (Cohort Admin or mentor): **Dhara Quiz** in the menu shows the rules and every waiting
+applicant. Press **Send quiz** for one person, or **Send quiz to all waiting**. A unique quiz is made
+when the applicant presses Start: **50 questions**, 40% Technical (20), 40% DHARA & Environment (20),
+20% Aptitude (10), picked at random, 1 mark each, **45 minutes**. Options are shuffled, and the
+second attempt never repeats a question from the first.
 
 **Take it** (applicant): the quiz appears on the status page once sent. There is no last date;
 the timer starts with **Start**. Each applicant gets **2 attempts**.
+
+**Pass mark: 40%** (20 of 50) on the best attempt.
 
 **Monitoring:** leaving the tab or app, closing or reloading the page, and trying to copy, cut or
 paste are violations. The **second violation submits the test**. Answers are saved while typing,
 and the server keeps the timer, so closing the page does not stop the clock. A violation made while offline is kept on the device
 and sent when the connection returns.
 
-**Results:** choice questions are marked automatically (all or nothing); staff mark written
-answers. Join requests show the best score, attempts used and violations. Applicants never see
-scores or right answers. Staff may approve without a finished quiz after a warning.
+**Results are open to everyone involved.** Right after each attempt the applicant sees the score,
+percentage, passed or not, the score in each part, and every question with the right answer. Staff see
+the same on the quiz page and beside each join request, plus violations, and are notified when an
+attempt finishes. Staff may approve without a finished quiz after a warning. (The flag
+`SHOW_ANSWERS` in `server/src/utils/quiz.js` hides the answer review from applicants.)
 
 **What monitoring cannot do:** a web page cannot lock a phone or computer. It cannot see a second
 device, a person helping, or a screenshot, and some split-screen or floating-window setups may go
@@ -331,8 +339,7 @@ dhara_iot_project/
 |---|---|---|
 | `users` | Cohort Admin, mentors and interns, with sign-up details and a small photo | - |
 | `deletionrecords` | names of permanently deleted interns, who deleted them, when (kept 1 year) | - |
-| `quizzes` | the Dhara Quiz and its right answers | - |
-| `quizattempts` | questions, answers, marks, violations, times (deleted on rejection) | one applicant |
+| `quizattempts` | its own copy of the questions, answers, violations, times (deleted on rejection) | one applicant |
 | `assignments` | title, topic, instructions, optional due date | many interns |
 | `submissions` | answer, link, status, feedback, earlier attempts | one intern + one assignment |
 | `sessions` | name, date, who was present, late or absent | many interns |
@@ -374,8 +381,8 @@ dhara_iot_project/
 | `GET /api/dashboard` | both | progress numbers |
 | `GET /api/activity` | staff | intern logins and logouts |
 | `GET /api/presence` | staff | who is online and last active |
-| `GET, PUT /api/quiz` | staff | read and design the quiz |
-| `POST /api/quiz/send/:id`, `GET /results/:id`, `PATCH /attempts/:id/marks` | staff | send, results, marking |
+| `GET /api/quiz/overview`, `POST /send-all` | staff | rules, applicants, send to everyone waiting |
+| `POST /api/quiz/send/:id`, `GET /results/:id`, `PATCH /attempts/:id/marks` | staff | send, results |
 | `GET /api/quiz/mine`, `POST /mine/start`, `/violation`, `/submit`, `PUT /mine/answers` | waiting applicant | take the quiz |
 | `GET /api/interns/export.csv` | admin | spreadsheet of progress and attendance |
 | `GET /api/announcements`, `/resources`, `/attendance` | both | read (interns see only their own attendance) |

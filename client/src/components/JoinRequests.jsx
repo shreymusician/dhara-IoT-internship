@@ -11,9 +11,8 @@ function quizBadges(quiz) {
   if (quiz.attempts === 0) return [['submitted', 'Quiz sent, not started']];
   const badges = [];
   if (quiz.inProgress) badges.push(['needs_changes', 'Taking the quiz now']);
-  if (quiz.best) badges.push(['approved', `Best score ${quiz.best.score}/${quiz.best.total}`]);
+  if (quiz.best) badges.push([quiz.passed ? 'approved' : 'overdue', `Best ${quiz.best.score}/${quiz.best.total} (${quiz.best.percent}%) · ${quiz.passed ? 'passed' : 'not passed'}`]);
   badges.push(['pending', `${quiz.attempts} of 2 attempts used`]);
-  if (quiz.toMark) badges.push(['needs_changes', `${quiz.toMark} written to mark`]);
   if (quiz.violations) badges.push(['overdue', `${quiz.violations} ${quiz.violations === 1 ? 'violation' : 'violations'}`]);
   return badges;
 }
