@@ -141,14 +141,14 @@ append rows at the END of a file so existing ids stay the same.
 
 **Send it** (Cohort Admin or mentor): **Dhara Quiz** in the menu shows the rules and every waiting
 applicant. Press **Send quiz** for one person, or **Send quiz to all waiting**. A unique quiz is made
-when the applicant presses Start: **50 questions**, 40% Technical (20), 40% DHARA & Environment (20),
-20% Aptitude (10), picked at random, 1 mark each, **45 minutes**. Options are shuffled, and the
+when the applicant presses Start: **25 questions**, 40% Technical (10), 40% DHARA & Environment (10),
+20% Aptitude (5), picked at random, 1 mark each, **45 minutes**. Options are shuffled, and the
 second attempt never repeats a question from the first.
 
 **Take it** (applicant): the quiz appears on the status page once sent. There is no last date;
 the timer starts with **Start**. Each applicant gets **2 attempts**.
 
-**Pass mark: 40%** (20 of 50) on the best attempt.
+**Pass mark: 40%** (10 of 25) on the best attempt.
 
 **Monitoring:** leaving the tab or app, closing or reloading the page, and trying to copy, cut or
 paste are violations. The **second violation submits the test**. Answers are saved while typing,

@@ -873,7 +873,7 @@ async function applicantWith(email) {
   return { applicant: session, user };
 }
 
-test('Dhara Quiz: a unique 50-question quiz is made for each applicant', async () => {
+test('Dhara Quiz: a unique 25-question quiz is made for each applicant', async () => {
   const mentor = await quizMentor();
   const one = await applicantWith('auto1@dhara.test');
   const two = await applicantWith('auto2@dhara.test');
@@ -887,23 +887,23 @@ test('Dhara Quiz: a unique 50-question quiz is made for each applicant', async (
 
   const info = (await one.applicant('GET', '/quiz/mine')).body;
   assert.equal(info.sent, true);
-  assert.equal(info.questionCount, 50);
+  assert.equal(info.questionCount, 25);
   assert.equal(info.passPercent, 40);
-  assert.equal(info.passMarks, 20);
-  assert.deepEqual(info.parts.map((p) => p.count), [20, 20, 10]);
+  assert.equal(info.passMarks, 10);
+  assert.deepEqual(info.parts.map((p) => p.count), [10, 10, 5]);
 
   const first = (await one.applicant('POST', '/quiz/mine/start')).body;
-  assert.equal(first.current.questions.length, 50);
+  assert.equal(first.current.questions.length, 25);
   assert.ok(!JSON.stringify(first).includes('"correct"'), 'right answers are never sent during the test');
   assert.equal((await one.applicant('POST', '/quiz/mine/start')).body.current.id, first.current.id);
 
   const stored = await QuizAttempt.findById(first.current.id);
   const count = (category) => stored.questions.filter((q) => q.category === category).length;
-  assert.equal(count('Technical'), 20);
-  assert.equal(count('DHARA & Environment'), 20);
-  assert.equal(count('Aptitude'), 10);
+  assert.equal(count('Technical'), 10);
+  assert.equal(count('DHARA & Environment'), 10);
+  assert.equal(count('Aptitude'), 5);
   assert.ok(stored.questions.every((q) => q.type === 'single' && q.options.length === 4 && q.correct.length === 1 && q.marks === 1));
-  assert.equal(new Set(stored.questions.map((q) => q.pool)).size, 50, 'no question twice');
+  assert.equal(new Set(stored.questions.map((q) => q.pool)).size, 25, 'no question twice');
 
   // Another applicant gets a different quiz.
   await mentor('POST', `/quiz/send/${two.user.id}`);
@@ -917,47 +917,47 @@ test('Dhara Quiz: scoring, 40% pass mark, transparent results and a fresh second
   await mentor('POST', `/quiz/send/${user.id}`);
   const requestOf = async () => (await mentor('GET', '/interns/requests')).body.requests.find((r) => r.email === user.email);
 
-  // 19 of 50 is 38%: not enough.
+  // 9 of 25 is 36%: not enough.
   const first = (await applicant('POST', '/quiz/mine/start')).body.current;
-  const answers19 = await answersFor(first.id, 19);
-  assert.equal((await applicant('PUT', '/quiz/mine/answers', { attempt: first.id, answers: answers19 })).status, 200);
-  const failed = (await applicant('POST', '/quiz/mine/submit', { attempt: first.id, answers: answers19 })).body;
+  const answers9 = await answersFor(first.id, 9);
+  assert.equal((await applicant('PUT', '/quiz/mine/answers', { attempt: first.id, answers: answers9 })).status, 200);
+  const failed = (await applicant('POST', '/quiz/mine/submit', { attempt: first.id, answers: answers9 })).body;
   assert.equal(failed.current, null);
-  assert.equal(failed.history[0].score, 19);
-  assert.equal(failed.history[0].total, 50);
-  assert.equal(failed.history[0].percent, 38);
+  assert.equal(failed.history[0].score, 9);
+  assert.equal(failed.history[0].total, 25);
+  assert.equal(failed.history[0].percent, 36);
   assert.equal(failed.history[0].passed, false);
   assert.equal(failed.passed, false);
-  assert.equal(failed.history[0].byCategory.reduce((sum, p) => sum + p.score, 0), 19);
-  assert.equal(failed.history[0].review.length, 50);
-  assert.equal(failed.history[0].review.filter((r) => r.right).length, 19);
+  assert.equal(failed.history[0].byCategory.reduce((sum, p) => sum + p.score, 0), 9);
+  assert.equal(failed.history[0].review.length, 25);
+  assert.equal(failed.history[0].review.filter((r) => r.right).length, 9);
   assert.equal((await applicant('PUT', '/quiz/mine/answers', { attempt: first.id, answers: {} })).status, 409);
 
-  // The second attempt has all-new questions. 20 of 50 is exactly 40%: a pass.
+  // The second attempt has all-new questions. 10 of 25 is exactly 40%: a pass.
   const second = (await applicant('POST', '/quiz/mine/start')).body.current;
   const firstIds = (await QuizAttempt.findById(first.id)).questions.map((q) => q.pool);
   const secondIds = (await QuizAttempt.findById(second.id)).questions.map((q) => q.pool);
   assert.equal(secondIds.filter((id) => firstIds.includes(id)).length, 0, 'questions are not repeated');
-  const answers20 = await answersFor(second.id, 20);
-  const passed = (await applicant('POST', '/quiz/mine/submit', { attempt: second.id, answers: answers20 })).body;
-  assert.equal(passed.history[1].score, 20);
+  const answers10 = await answersFor(second.id, 10);
+  const passed = (await applicant('POST', '/quiz/mine/submit', { attempt: second.id, answers: answers10 })).body;
+  assert.equal(passed.history[1].score, 10);
   assert.equal(passed.history[1].passed, true);
   assert.equal(passed.passed, true);
-  assert.equal(passed.best.score, 20);
+  assert.equal(passed.best.score, 10);
   assert.equal((await applicant('POST', '/quiz/mine/start')).status, 409, 'only two attempts');
 
   // Staff see the same numbers, and were told when each attempt finished.
   const summary = (await requestOf()).quiz;
-  assert.deepEqual(summary.best, { score: 20, total: 50, percent: 40 });
+  assert.deepEqual(summary.best, { score: 10, total: 25, percent: 40 });
   assert.equal(summary.passed, true);
   const results = (await mentor('GET', `/quiz/results/${user.id}`)).body;
-  assert.deepEqual(results.attempts.map((a) => [a.score, a.passed]), [[19, false], [20, true]]);
+  assert.deepEqual(results.attempts.map((a) => [a.score, a.passed]), [[9, false], [10, true]]);
   assert.equal(results.attempts[1].byCategory.length, 3);
   assert.equal((await applicant('GET', `/quiz/results/${user.id}`)).status, 403);
   await new Promise((resolve) => setTimeout(resolve, 400)); // alerts are saved just after the reply
   const mentorAccount = await User.findOne({ email: 'quiz.mentor@dhara.test' });
   const alerts = await Notification.find({ user: mentorAccount._id, title: /Scoring|finished the quiz/ }).lean();
-  assert.ok(alerts.some((a) => a.message.includes('20/50') && a.message.includes('passed')));
+  assert.ok(alerts.some((a) => a.message.includes('10/25') && a.message.includes('passed')));
 
   // Approved interns can no longer take it.
   await mentor('POST', `/interns/requests/${user.id}/approve`);
@@ -1428,11 +1428,11 @@ test('the question pool is complete and every question is well formed', () => {
   }
 });
 
-test('a generated attempt has 50 questions in the 40/40/20 mix, and the second never repeats the first', () => {
+test('a generated attempt has 25 questions in the 40/40/20 mix, and the second never repeats the first', () => {
   const first = makeQuestions();
-  assert.equal(first.length, 50);
+  assert.equal(first.length, 25);
   const count = (list, category) => list.filter((q) => q.category === category).length;
-  assert.deepEqual(countsPerCategory().map(([c]) => count(first, c)), [20, 20, 10]);
+  assert.deepEqual(countsPerCategory().map(([c]) => count(first, c)), [10, 10, 5]);
   const second = makeQuestions(new Set(first.map((q) => q.pool)));
   const used = new Set(first.map((q) => q.pool));
   assert.ok(second.every((q) => !used.has(q.pool)));
