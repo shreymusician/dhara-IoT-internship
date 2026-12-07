@@ -57,6 +57,8 @@ const userSchema = new mongoose.Schema(
     mustChangePassword: { type: Boolean, default: false },
     // When this person last had the app open.
     lastSeenAt: Date,
+    // Everything in the notification list newer than this counts as unread.
+    notificationsSeenAt: Date,
     // When staff sent the Dhara Quiz to an applicant.
     quizSentAt: Date,
     // Increasing this number logs the user out everywhere.

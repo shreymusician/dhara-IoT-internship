@@ -7,6 +7,7 @@ import { Submission } from '../models/Submission.js';
 import { User } from '../models/User.js';
 import { TOPICS } from '../topics.js';
 import * as check from '../utils/http.js';
+import { notify } from '../utils/notify.js';
 import { countStatuses, daysUntil, indexSubmissions, pairKey, statusOf } from '../utils/progress.js';
 import { approvedInterns } from '../utils/scope.js';
 
@@ -86,6 +87,11 @@ assignmentRoutes.get('/', anyRole, async (req, res) => {
 assignmentRoutes.post('/', staff, async (req, res) => {
   const details = await readAssignment(req.body);
   const assignment = await Assignment.create({ ...details, createdBy: req.user._id });
+  notify(details.assignedTo, {
+    title: `New assignment: ${assignment.title}`,
+    message: assignment.topic,
+    link: `/assignments/${assignment.id}`,
+  });
   res.status(201).json({ assignment: summary(assignment) });
 });
 
@@ -138,6 +144,15 @@ assignmentRoutes.delete('/:id', staff, async (req, res) => {
   res.json({ ok: true });
 });
 
+// The staff member who set the assignment hears when work comes in.
+const tellCreator = (assignment, intern) =>
+  assignment.createdBy &&
+  notify([assignment.createdBy], {
+    title: `${intern.name} handed in work`,
+    message: assignment.title,
+    link: '/submissions',
+  });
+
 // An intern sends (or re-sends) their work.
 assignmentRoutes.put('/:id/submission', internOnly, async (req, res) => {
   const assignment = await findForUser(req.params.id, req.user);
@@ -149,6 +164,7 @@ assignmentRoutes.put('/:id/submission', internOnly, async (req, res) => {
   const existing = await Submission.findOne({ assignment: assignment._id, intern: req.user._id });
   if (!existing) {
     const created = await Submission.create({ ...work, assignment: assignment._id, intern: req.user._id });
+    tellCreator(assignment, req.user);
     return res.status(201).json({ submission: created });
   }
   if (existing.status === 'approved') {
@@ -161,5 +177,6 @@ assignmentRoutes.put('/:id/submission', internOnly, async (req, res) => {
   }
   existing.set({ ...work, status: 'submitted', feedback: '', reviewedAt: null });
   await existing.save();
+  tellCreator(assignment, req.user);
   res.json({ submission: existing });
 });

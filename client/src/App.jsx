@@ -9,7 +9,7 @@ import Account from './pages/Account.jsx';
 import AdminAttendance from './pages/admin/Attendance.jsx';
 import AdminDashboard from './pages/admin/Dashboard.jsx';
 import Logins from './pages/admin/Logins.jsx';
-import Announcements from './pages/Announcements.jsx';
+import Notifications from './pages/Notifications.jsx';
 import InternAttendance from './pages/intern/Attendance.jsx';
 import Resources from './pages/Resources.jsx';
 import AssignmentDetail from './pages/admin/AssignmentDetail.jsx';
@@ -86,7 +86,8 @@ export default function App() {
         <Route path="attendance" element={isStaff(user) ? <AdminAttendance /> : <InternAttendance />} />
         <Route path="resources" element={<Resources />} />
         <Route path="ai" element={<AI />} />
-        <Route path="announcements" element={<Announcements />} />
+        <Route path="notifications" element={<Notifications />} />
+        <Route path="announcements" element={<Navigate to="/notifications" replace />} />
         <Route path="account" element={<Account />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

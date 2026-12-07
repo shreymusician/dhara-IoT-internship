@@ -783,3 +783,13 @@ td .button.ghost { padding: 0.3rem 1rem; }
   table.stack td .progress { flex: 1; min-width: 0; justify-content: flex-end; }
   table.stack td .actions { justify-content: flex-end; }
 }
+
+/* notifications */
+.entry { border-left: 5px solid var(--leaf); }
+.entry-post { border-left-color: var(--sun); }
+.entry.unread { background: var(--mint); }
+.entry h2 { margin-bottom: 0; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.entry p { margin: 0.3rem 0 0.6rem; }
+.entry .actions { align-items: center; }
+.badge.new { background: var(--sun); color: var(--forest); }
+.device-settings .check { margin-bottom: 0.4rem; }

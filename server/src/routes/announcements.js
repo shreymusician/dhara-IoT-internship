@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { requireLogin, requireRole } from '../middleware/auth.js';
 import { Announcement } from '../models/Announcement.js';
 import * as check from '../utils/http.js';
+import { everyoneIds, pushTo } from '../utils/notify.js';
 import { canRemove } from '../utils/scope.js';
 
 export const announcementRoutes = Router();
@@ -34,6 +35,10 @@ announcementRoutes.post('/', staff, async (req, res) => {
     message: check.text(req.body?.message, 'Message', { max: 3000 }),
     createdBy: req.user._id,
   });
+  // Everyone else gets a push; the post itself is already in their notification list.
+  everyoneIds([req.user._id])
+    .then((ids) => pushTo(ids, { title: announcement.title, message: announcement.message }))
+    .catch((error) => console.error('Push failed:', error.message));
   res.status(201).json({ announcement });
 });
 

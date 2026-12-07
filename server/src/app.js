@@ -13,6 +13,7 @@ import { attendanceRoutes } from './routes/attendance.js';
 import { insightRoutes } from './routes/insights.js';
 import { inviteRoutes } from './routes/invites.js';
 import { mentorRoutes } from './routes/mentors.js';
+import { notificationRoutes } from './routes/notifications.js';
 import { photoRoutes } from './routes/photos.js';
 import { pincodeRoutes } from './routes/pincode.js';
 import { presenceRoutes } from './routes/presence.js';
@@ -65,6 +66,7 @@ export function createApp() {
   app.use('/api/insights', insightRoutes);
   app.use('/api/dashboard', dashboardRoutes);
   app.use('/api/announcements', announcementRoutes);
+  app.use('/api/notifications', notificationRoutes);
   app.use('/api/resources', resourceRoutes);
   app.use('/api/attendance', attendanceRoutes);
   app.use('/api', () => {

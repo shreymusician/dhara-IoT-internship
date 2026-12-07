@@ -7,6 +7,7 @@ import { LoginRecord } from '../models/LoginRecord.js';
 import { User } from '../models/User.js';
 import { endRecords, openRecord } from '../utils/activity.js';
 import * as check from '../utils/http.js';
+import { notify, staffIds } from '../utils/notify.js';
 import { checkPassword, hashPassword } from '../utils/passwords.js';
 import { photo as readPhoto, readDetails, readSignup } from '../utils/signup.js';
 
@@ -66,6 +67,7 @@ authRoutes.post('/signup', signupLimiter, async (req, res) => {
   if (!(await User.exists({ email: details.email }))) {
     try {
       await User.create({ ...details, role: 'intern', pending: true, passwordHash });
+      notify(await staffIds(), { title: 'New join request', message: details.name, link: '/interns' });
     } catch (error) {
       if (error.code !== 11000) throw error;
     }

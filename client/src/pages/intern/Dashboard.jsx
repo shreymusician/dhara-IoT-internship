@@ -74,7 +74,7 @@ export default function InternDashboard() {
         <>
           <div className="section-head">
             <h2>Latest announcements</h2>
-            <Link to="/announcements">See all</Link>
+            <Link to="/notifications">See all</Link>
           </div>
           <AnnouncementList items={news.slice(0, 2)} />
         </>

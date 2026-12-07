@@ -1,8 +1,10 @@
 // Staff (Cohort Admin and mentors) read submitted work and review it.
 import { Router } from 'express';
 import { requireLogin, requireRole } from '../middleware/auth.js';
+import { Assignment } from '../models/Assignment.js';
 import { Submission } from '../models/Submission.js';
 import * as check from '../utils/http.js';
+import { notify } from '../utils/notify.js';
 
 export const submissionRoutes = Router();
 submissionRoutes.use(requireLogin, requireRole('admin', 'mentor'));
@@ -48,5 +50,11 @@ submissionRoutes.patch('/:id/review', async (req, res) => {
     if (!(await Submission.exists({ _id: id }))) throw new check.HttpError(404, 'Submission not found.');
     throw new check.HttpError(409, 'The intern changed this work. Reload to see the latest version.');
   }
+  const work = await Assignment.findById(updated.assignment).select('title').lean();
+  notify([updated.intern], {
+    title: status === 'approved' ? 'Your work was approved' : 'Changes requested on your work',
+    message: work?.title ?? '',
+    link: `/assignments/${updated.assignment}`,
+  });
   res.json({ submission: updated });
 });

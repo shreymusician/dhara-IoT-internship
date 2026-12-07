@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { api } from './api.js';
 import { connectLive, onChange } from './live.js';
+import { forgetDevice } from './push.js';
 
 const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
@@ -42,6 +43,7 @@ export function AuthProvider({ children }) {
   }
 
   async function logout() {
+    await forgetDevice();
     await api('/auth/logout', { method: 'POST' });
     setUser(null);
   }

@@ -6,6 +6,8 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useApi } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { PresenceProvider } from '../presence.jsx';
+import { syncPush } from '../push.js';
+import { playChime } from '../sound.js';
 import { ROLE_LABELS, isCohortAdmin, isStaff } from '../roles.js';
 import Avatar from './Avatar.jsx';
 import SideMenu from './SideMenu.jsx';
@@ -17,7 +19,7 @@ function menuFor(user) {
   if (!isStaff(user)) {
     return [
       ['', [['/', 'My work']]],
-      ['Updates', [['/ai', 'DHARA AI'], ['/attendance', 'Attendance'], ['/announcements', 'Announcements'], ['/resources', 'Resources']]],
+      ['Updates', [['/notifications', 'Notifications', 'unread'], ['/ai', 'DHARA AI'], ['/attendance', 'Attendance'], ['/resources', 'Resources']]],
     ];
   }
   return [
@@ -40,7 +42,7 @@ function menuFor(user) {
         ['/logins', 'Logins'],
       ],
     ],
-    ['Updates', [['/ai', 'DHARA AI'], ['/announcements', 'Announcements'], ['/resources', 'Resources']]],
+    ['Updates', [['/notifications', 'Notifications', 'unread'], ['/ai', 'DHARA AI'], ['/resources', 'Resources']]],
   ];
 }
 
@@ -50,10 +52,27 @@ export default function Layout() {
   const menu = useRef(null);
   // How much is waiting, shown beside the menu items (staff only).
   const dashboard = useApi(isStaff(user) ? '/dashboard' : null);
+  const unread = useApi('/notifications/unread');
   const counts = {
     requests: dashboard.data?.requestCount,
     toReview: dashboard.data?.overall.submitted,
+    unread: unread.data?.unread,
   };
+
+  // A chime when the unread number goes up while the app is on the screen. (When the app
+  // is closed or hidden, the push notification makes its own sound instead.)
+  const waiting = unread.data?.unread;
+  const before = useRef(null);
+  useEffect(() => {
+    if (waiting === undefined) return;
+    if (before.current !== null && waiting > before.current && document.visibilityState === 'visible') playChime();
+    before.current = waiting;
+  }, [waiting]);
+
+  // Attach this device's push notifications to whoever is logged in now.
+  useEffect(() => {
+    syncPush();
+  }, [user.id]);
 
   const groups = menuFor(user);
   // Everyone edits their own details and password here.

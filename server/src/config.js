@@ -38,6 +38,14 @@ export const config = {
     cloudflareModel: process.env.CLOUDFLARE_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
     dailyLimit: Number(process.env.AI_DAILY_LIMIT) || 20,
   },
+  // Push notifications (shown even when the app is closed). Empty keys turn push off;
+  // the in-app list and sound still work.
+  push: {
+    publicKey: process.env.VAPID_PUBLIC_KEY || '',
+    privateKey: process.env.VAPID_PRIVATE_KEY || '',
+    // Push services want a contact address for the sender. Set your own if you like.
+    subject: process.env.VAPID_SUBJECT || 'mailto:push@dhara.example',
+  },
   timezone: process.env.APP_TIMEZONE || 'Asia/Kolkata',
   admin: {
     name: process.env.ADMIN_NAME || 'DHARA Admin',

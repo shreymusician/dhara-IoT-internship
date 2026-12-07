@@ -12,6 +12,7 @@ import { attendanceOf } from '../utils/attendance.js';
 import { toCsv } from '../utils/csv.js';
 import * as check from '../utils/http.js';
 import { checkPassword, hashPassword, temporaryPassword } from '../utils/passwords.js';
+import { notify } from '../utils/notify.js';
 import { removeIntern } from '../utils/removeIntern.js';
 import { indexSubmissions, internProgress, pairKey, statusOf, today } from '../utils/progress.js';
 import { approvedInterns, refusePersonalChanges } from '../utils/scope.js';
@@ -119,6 +120,7 @@ internRoutes.post('/requests/:id/approve', async (req, res) => {
     { returnDocument: 'after' },
   );
   if (!intern) throw new check.HttpError(404, 'Request not found.');
+  notify([intern._id], { title: 'Your application was approved', message: 'Welcome to the internship!', link: '/' });
   res.json({ intern: intern.toPublic() });
 });
 
