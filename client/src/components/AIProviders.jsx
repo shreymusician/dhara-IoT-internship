@@ -21,6 +21,35 @@ const STATUS = {
   unavailable: 'could not be checked (it may be out of quota)',
 };
 
+// Short label and colour family for the little pill on each company card.
+const PILL = {
+  none: ['Not added', 'off'],
+  untested: ['Not tested', 'wait'],
+  valid: ['Working', 'good'],
+  invalid: ['Rejected', 'bad'],
+  unavailable: ['Unchecked', 'wait'],
+};
+const pillFor = (credential) => PILL[credential ? credential.status : 'none'] ?? PILL.untested;
+
+// The three things that have to happen, shown as a progress strip.
+function Steps({ steps }) {
+  return (
+    <ol className="ai-steps" aria-label="Setup progress">
+      {steps.map((s, i) => (
+        <li key={s.label} className={s.done ? 'done' : s.current ? 'current' : ''} aria-current={s.current ? 'step' : undefined}>
+          <span className="ai-step-dot" aria-hidden="true">
+            {s.done ? '✓' : i + 1}
+          </span>
+          <span>
+            <strong>{s.label}</strong>
+            <small>{s.hint}</small>
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function Providers({ ai, reload, onReady }) {
   const [providerId, setProviderId] = useState(ai.active?.provider ?? ai.providers[0].id);
   const [secret, setSecret] = useState('');
@@ -29,6 +58,7 @@ function Providers({ ai, reload, onReady }) {
   const [first, setFirst] = useState(ai.pinned ? `${ai.pinned.provider}|${ai.pinned.model}` : '');
   const [accepted, setAccepted] = useState(ai.noticeAccepted);
   const [done, setDone] = useState('');
+  const [showKey, setShowKey] = useState(false);
   const action = useAction();
 
   const provider = ai.providers.find((p) => p.id === providerId);
@@ -37,6 +67,15 @@ function Providers({ ai, reload, onReady }) {
   const known = connected.some((p) => p.credential.models.some((m) => `${p.id}|${m}` === first));
   const chosen = known ? first : '';
   const path = `/ai/credentials/${providerId}`;
+  const ready = Boolean(ai.enabled && ai.noticeAccepted && ai.active);
+
+  const steps = [
+    { label: 'Add a key', hint: 'From any AI company', done: ai.providers.some((p) => p.credential) },
+    { label: 'Check it works', hint: 'We test it for you', done: connected.length > 0 },
+    { label: 'Turn on', hint: 'Say you agree', done: ready },
+  ];
+  const firstOpen = steps.findIndex((s) => !s.done);
+  if (firstOpen >= 0) steps[firstOpen].current = true;
 
   // Runs one step, then shows the newest state whether it worked or not.
   const step = (task) => {
@@ -54,6 +93,14 @@ function Providers({ ai, reload, onReady }) {
     await api(`${path}/test`, { method: 'POST' });
     setDone(ai.noticeAccepted ? 'The key works and has joined the list below.' : 'The key works. Now turn on DHARA AI below.');
   };
+
+  function pick(id) {
+    setProviderId(id);
+    setSecret('');
+    setAccountId('');
+    setShowKey(false);
+    setDone('');
+  }
 
   function save(event) {
     event.preventDefault();
@@ -84,115 +131,159 @@ function Providers({ ai, reload, onReady }) {
   }
 
   return (
-    <section className="card form ai-providers settings">
-      <h2>Your AI keys</h2>
-      <p className="muted">
-        Add a key from one company or several. More keys mean more backups. Keys are stored encrypted and never shown
-        again. Each company's limits and charges apply.
-      </p>
-      {!ai.enabled && <p className="notice">DHARA AI is currently switched off on this server.</p>}
-      <form className="form" onSubmit={save}>
-        <Select
-          label="AI company"
-          required
-          hideOptional
-          value={providerId}
-          options={ai.providers.map((p) => ({ value: p.id, label: `${p.name}${p.credential ? ' (key saved)' : ''}` }))}
-          onChange={(e) => {
-            setProviderId(e.target.value);
-            setSecret('');
-            setAccountId('');
-            setDone('');
-          }}
-        />
-        <label>
-          {credential ? 'New API key (replaces the saved one)' : 'API key'}
-          <input type="password" value={secret} onChange={(e) => setSecret(e.target.value)} maxLength={512} autoComplete="off" />
-        </label>
-        {provider.needsAccountId && (
-          <label>
-            Cloudflare account ID
-            <input value={accountId} onChange={(e) => setAccountId(e.target.value)} maxLength={100} />
-          </label>
-        )}
-        <p className="small">
-          <a href={KEY_PAGES[providerId]} target="_blank" rel="noreferrer">
-            Get a key from {provider.name} ↗
-          </a>
-        </p>
-        <div className="actions">
-          <button disabled={!secret.trim() || action.busy}>{action.busy ? 'Please wait…' : 'Save and test'}</button>
-          {credential && (
-            <>
-              <button type="button" className="ghost" onClick={() => step(test)} disabled={action.busy || !ai.enabled}>
-                Test again
-              </button>
+    <div className="ai-setup-page">
+      <section className="card ai-hero-card">
+        <div>
+          <h2>{ready ? 'DHARA AI is ready' : 'Set up DHARA AI'}</h2>
+          <p className="muted">
+            Bring your own key from one company or several. More keys mean more backups. Keys are stored encrypted and
+            never shown again. Each company's limits and charges apply.
+          </p>
+        </div>
+        <Steps steps={steps} />
+        {!ai.enabled && <p className="notice">DHARA AI is currently switched off on this server.</p>}
+      </section>
+
+      <section className="card form ai-providers settings">
+        <h2>1 · Your AI keys</h2>
+        <div className="ai-companies" role="group" aria-label="AI company">
+          {ai.providers.map((p) => {
+            const [label, tone] = pillFor(p.credential);
+            return (
               <button
                 type="button"
-                className="danger"
-                onClick={() =>
-                  step(async () => {
-                    await api(path, { method: 'DELETE' });
-                    setDone('Key removed.');
-                  })
-                }
-                disabled={action.busy}
+                key={p.id}
+                className={`quiet ai-company${p.id === providerId ? ' selected' : ''}`}
+                aria-pressed={p.id === providerId}
+                onClick={() => pick(p.id)}
               >
-                Remove key
+                <strong>{p.name}</strong>
+                <span className={`ai-pill ${tone}`}>{label}</span>
+                {p.credential && <small className="muted">{p.credential.fingerprint}</small>}
               </button>
-            </>
-          )}
+            );
+          })}
         </div>
-      </form>
-      {credential && (
-        <p className="small">
-          Saved key <strong>{credential.fingerprint}</strong>: {STATUS[credential.status]}.
-        </p>
-      )}
-      {connected.length > 0 && (
-        <form className="form" onSubmit={use}>
-          <h3>How DHARA AI chooses</h3>
-          <p className="muted small">
-            It starts with the best model. If that one is out of quota or has an error, it moves to the next by itself.
-          </p>
-          <ol className="ai-order small">
-            {ai.chain.slice(0, 6).map((c) => (
-              <li key={`${c.provider}|${c.model}`}>
-                {c.name} · {c.model}
-              </li>
-            ))}
-          </ol>
-          {ai.chain.length > 6 && <p className="muted small">and {ai.chain.length - 6} more backups.</p>}
-          <Select
-            label="Try first"
-            hideOptional
-            emptyLabel="Automatic: the best available (recommended)"
-            value={chosen}
-            onChange={(e) => setFirst(e.target.value)}
-            options={connected.map((p) => ({
-              group: p.name,
-              options: p.credential.models.map((m) => ({ value: `${p.id}|${m}`, label: m })),
-            }))}
-          />
-          <label className="check consent">
-            <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} required />
-            <span>
-              I understand that my messages and a summary of internship records (progress, assignments, attendance, quiz
-              scores) are sent to the companies whose keys I add, including a different one when switching after an
-              error. Names are replaced by codes; phone numbers, emails, birth dates, photos and quiz questions are not
-              sent. Those companies may keep a copy under their own terms.
+
+        <form className="form ai-key-form" onSubmit={save}>
+          <h3>{provider.name}</h3>
+          <label>
+            {credential ? 'New API key (replaces the saved one)' : 'API key'}
+            <span className="ai-secret">
+              <input
+                type={showKey ? 'text' : 'password'}
+                value={secret}
+                onChange={(e) => setSecret(e.target.value)}
+                maxLength={512}
+                autoComplete="off"
+                spellCheck={false}
+                placeholder={credential ? 'Paste a new key to replace it' : 'Paste your key here'}
+              />
+              <button type="button" className="quiet ai-small" onClick={() => setShowKey((v) => !v)} aria-pressed={showKey}>
+                {showKey ? 'Hide' : 'Show'}
+              </button>
             </span>
           </label>
-          <button disabled={action.busy || !accepted}>{ai.noticeAccepted ? 'Save choice' : 'Turn on DHARA AI'}</button>
+          {provider.needsAccountId && (
+            <label>
+              Cloudflare account ID
+              <input value={accountId} onChange={(e) => setAccountId(e.target.value)} maxLength={100} />
+            </label>
+          )}
+          <p className="small">
+            <a href={KEY_PAGES[providerId]} target="_blank" rel="noreferrer">
+              Get a key from {provider.name} ↗
+            </a>
+          </p>
+          <div className="actions">
+            <button disabled={!secret.trim() || action.busy}>{action.busy ? 'Please wait…' : 'Save and test'}</button>
+            {credential && (
+              <>
+                <button type="button" className="ghost" onClick={() => step(test)} disabled={action.busy || !ai.enabled}>
+                  Test again
+                </button>
+                <button
+                  type="button"
+                  className="danger"
+                  onClick={() => {
+                    if (!window.confirm(`Remove the saved ${provider.name} key?`)) return;
+                    step(async () => {
+                      await api(path, { method: 'DELETE' });
+                      setDone('Key removed.');
+                    });
+                  }}
+                  disabled={action.busy}
+                >
+                  Remove key
+                </button>
+              </>
+            )}
+          </div>
+          {credential && (
+            <p className="small">
+              Saved key <strong>{credential.fingerprint}</strong>: {STATUS[credential.status]}.
+              {credential.models.length > 0 && ` ${credential.models.length} models available.`}
+            </p>
+          )}
         </form>
+        <ErrorText>{action.error}</ErrorText>
+        {done && !connected.length && (
+          <p className="success" role="status">
+            {done}
+          </p>
+        )}
+      </section>
+
+      {connected.length > 0 && (
+        <section className="card ai-providers settings">
+          <form className="form" onSubmit={use}>
+            <h2>2 · How DHARA AI chooses</h2>
+            <p className="muted small">
+              It starts with the best model. If that one is out of quota or has an error, it moves to the next by itself.
+            </p>
+            <ol className="ai-chain">
+              {ai.chain.slice(0, 6).map((c, i) => (
+                <li key={`${c.provider}|${c.model}`}>
+                  <span className="ai-rank">{i + 1}</span>
+                  <span>
+                    <strong>{c.model}</strong>
+                    <small className="muted">{c.name}</small>
+                  </span>
+                  {i === 0 && <span className="ai-pill good">tries first</span>}
+                </li>
+              ))}
+            </ol>
+            {ai.chain.length > 6 && <p className="muted small">and {ai.chain.length - 6} more backups.</p>}
+            <Select
+              label="Try first"
+              hideOptional
+              emptyLabel="Automatic: the best available (recommended)"
+              value={chosen}
+              onChange={(e) => setFirst(e.target.value)}
+              options={connected.map((p) => ({
+                group: p.name,
+                options: p.credential.models.map((m) => ({ value: `${p.id}|${m}`, label: m })),
+              }))}
+            />
+            <label className="check consent">
+              <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} required />
+              <span>
+                I understand that my messages and a summary of internship records (progress, assignments, attendance,
+                quiz scores) are sent to the companies whose keys I add, including a different one when switching after
+                an error. Names are replaced by codes; phone numbers, emails, birth dates, photos and quiz questions are
+                not sent. Those companies may keep a copy under their own terms.
+              </span>
+            </label>
+            <button disabled={action.busy || !accepted}>{ai.noticeAccepted ? 'Save choice' : 'Turn on DHARA AI'}</button>
+            {done && (
+              <p className="success" role="status">
+                {done}
+              </p>
+            )}
+          </form>
+        </section>
       )}
-      <ErrorText>{action.error}</ErrorText>
-      {done && (
-        <p className="success" role="status">
-          {done}
-        </p>
-      )}
-    </section>
+    </div>
   );
 }
 
