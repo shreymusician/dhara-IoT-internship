@@ -38,8 +38,6 @@
   .side-menu nav a[data-group]:hover { background: color-mix(in srgb, var(--g) 9%, white); }
   .side-menu nav a[data-group].active { background: var(--g); color: var(--white); }
 
-  .side-theme { padding: 0.7rem 0.9rem; border-top: 1px solid var(--line); }
-
   /* stop the page behind from scrolling while the panel is open */
   body:has(.side-menu[open]) { overflow: hidden; }
 }
