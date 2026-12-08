@@ -1880,3 +1880,47 @@ test('AI keys pasted with quotes, a Bearer prefix or spaces are cleaned, and ref
     await admin('DELETE', '/ai/credentials/cloudflare');
   }
 });
+
+test('certificates: staff issue them, interns see only their own, anyone can verify a code', async () => {
+  assert.equal((await client()('GET', '/certificates')).status, 401);
+
+  const session = client();
+  const login = await session('POST', '/auth/login', { email: DEMO.interns[0].email, password: DEMO.internPassword });
+  const mine = { session, id: login.body.user.id };
+
+  // Interns cannot issue; bad input is refused.
+  assert.equal((await mine.session('POST', '/certificates', { intern: mine.id })).status, 403);
+  assert.equal((await admin('POST', '/certificates', { intern: 'nope' })).status, 404);
+  assert.equal((await admin('POST', '/certificates', { intern: mine.id, issuedOn: '2026-13-40' })).status, 400);
+
+  const issued = await admin('POST', '/certificates', {
+    intern: mine.id,
+    citation: 'Built and tested a soil-moisture sensor node.',
+  });
+  assert.equal(issued.status, 201);
+  const cert = issued.body.certificate;
+  assert.match(cert.code, /^DHARA-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  assert.equal(cert.title, 'Certificate of Completion');
+
+  // The right intern sees it (and was told); another intern does not.
+  assert.ok((await mine.session('GET', '/certificates')).body.certificates.some((c) => c.id === cert.id));
+  assert.ok((await mine.session('GET', '/notifications')).body.items.some((n) => n.link === '/certificates'));
+  // A certificate for someone else never shows in this intern's list.
+  const everyone = (await admin('GET', '/interns')).body.interns;
+  const other = everyone.find((i) => i.id !== mine.id);
+  const forOther = (await admin('POST', '/certificates', { intern: other.id })).body.certificate;
+  const seen = (await mine.session('GET', '/certificates')).body.certificates;
+  assert.ok(seen.every((c) => c.internId === mine.id) && !seen.some((c) => c.id === forOther.id));
+  assert.ok((await admin('GET', '/certificates')).body.certificates.some((c) => c.id === forOther.id));
+
+  // Verification needs no login, ignores letter case, and shows only what is printed.
+  const checked = await client()('GET', `/certificates/verify/${cert.code.toLowerCase()}`);
+  assert.equal(checked.status, 200);
+  assert.equal(checked.body.certificate.internName, cert.internName);
+  assert.equal((await client()('GET', '/certificates/verify/DHARA-XXXX-XXXX-XXXX')).status, 404);
+
+  // Interns cannot withdraw it; staff can, and then the code stops working.
+  assert.equal((await mine.session('DELETE', `/certificates/${cert.id}`)).status, 403);
+  assert.equal((await admin('DELETE', `/certificates/${cert.id}`)).status, 200);
+  assert.equal((await client()('GET', `/certificates/verify/${cert.code}`)).status, 404);
+});

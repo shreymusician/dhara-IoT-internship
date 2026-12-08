@@ -26,6 +26,8 @@ import ChangePassword from './pages/ChangePassword.jsx';
 import InternAssignment from './pages/intern/Assignment.jsx';
 import InternDashboard from './pages/intern/Dashboard.jsx';
 import CheckIn from './pages/CheckIn.jsx';
+import Certificates from './pages/Certificates.jsx';
+import Verify from './pages/Verify.jsx';
 import Invite from './pages/Invite.jsx';
 import Landing from './pages/Landing.jsx';
 import Login from './pages/Login.jsx';
@@ -39,7 +41,8 @@ export default function App() {
   // signed-in.css only styles people who are logged in, so the landing page, login,
   // sign-up and invitation forms keep their own look.
   const checkingIn = pathname.startsWith('/checkin/');
-  const loggedIn = Boolean(user) && pathname !== '/invite' && !checkingIn;
+  const verifying = pathname === '/verify' || pathname.startsWith('/verify/');
+  const loggedIn = Boolean(user) && pathname !== '/invite' && !checkingIn && !verifying;
   useLayoutEffect(() => {
     document.documentElement.classList.toggle('signed-in', loggedIn);
   }, [loggedIn]);
@@ -49,6 +52,8 @@ export default function App() {
   if (pathname === '/invite') return <Invite />;
   // The meeting check-in page works for anyone with the link, signed in or not.
   if (checkingIn) return <CheckIn />;
+  // Anyone can check a certificate code, signed in or not.
+  if (verifying) return <Verify code={decodeURIComponent(pathname.slice('/verify/'.length))} />;
   // Visitors who are not logged in.
   if (!user) {
     return (
@@ -90,6 +95,7 @@ export default function App() {
         )}
         <Route path="attendance" element={isStaff(user) ? <AdminAttendance /> : <InternAttendance />} />
         <Route path="agenda" element={<Agenda />} />
+        <Route path="certificates" element={<Certificates />} />
         <Route path="resources" element={<Resources />} />
         <Route path="ai" element={<AI />} />
         <Route path="notifications" element={<Notifications />} />

@@ -1,0 +1,33 @@
+/* Certificates page, the printable sheet and the public verify page. */
+.certs .cert-list { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .75rem; }
+.certs .cert-list li { display: flex; align-items: center; gap: .9rem; flex-wrap: wrap; }
+.cert-icon { width: 1.6rem; height: 1.6rem; flex: none; }
+.cert-meta { display: grid; gap: .15rem; flex: 1 1 14rem; min-width: 0; }
+.cert-meta span { font-size: .85rem; opacity: .75; overflow-wrap: anywhere; }
+.cert-view { margin: 1rem 0 1.5rem; }
+.cert-actions { margin-top: .75rem; }
+
+/* The sheet is always dark text on paper-white, so it prints the same in dark mode. */
+.cert-sheet { background: #fffdf8; color: #1b1b1b; border-radius: .5rem; padding: .75rem; box-shadow: 0 1px 8px rgba(0, 0, 0, .15); max-width: 52rem; margin-inline: auto; }
+.cert-frame { border: 3px double #8a6d2f; padding: clamp(1rem, 4vw, 2.5rem); text-align: center; display: grid; gap: .6rem; }
+.cert-brand { letter-spacing: .4em; font-weight: 700; color: #8a6d2f; margin: 0; }
+.cert-sheet h2 { margin: 0; font-size: clamp(1.4rem, 4vw, 2.2rem); color: #1b1b1b; }
+.cert-lead { margin: .5rem 0 0; opacity: .8; }
+.cert-name { margin: 0; font-size: clamp(1.5rem, 5vw, 2.6rem); font-weight: 700; overflow-wrap: anywhere; }
+.cert-citation { margin: 0 auto; max-width: 36rem; opacity: .85; }
+.cert-foot { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: 1.25rem; font-size: .8rem; }
+.cert-foot span { display: grid; gap: .15rem; text-align: center; flex: 1 1 10rem; }
+.cert-foot b { font-size: .95rem; overflow-wrap: anywhere; }
+
+.verify { max-width: 54rem; margin: 2rem auto; padding: 0 1rem; display: grid; gap: 1rem; }
+.verify input { flex: 1 1 14rem; }
+.verify-ok, .verify-bad { display: flex; align-items: center; gap: .5rem; font-weight: 600; margin: 0; }
+.verify-ok { color: #1f7a45; }
+.verify-bad { color: #b3261e; }
+
+@media print {
+  body * { visibility: hidden; }
+  .cert-sheet, .cert-sheet * { visibility: visible; }
+  .cert-sheet { position: absolute; inset: 0 auto auto 0; width: 100%; max-width: none; box-shadow: none; }
+  @page { size: A4 landscape; margin: 12mm; }
+}
