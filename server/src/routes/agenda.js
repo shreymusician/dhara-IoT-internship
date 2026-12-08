@@ -4,6 +4,7 @@ import { Router } from 'express';
 import { requireLogin } from '../middleware/auth.js';
 import { AGENDA_KINDS, AgendaEvent } from '../models/AgendaEvent.js';
 import { Assignment } from '../models/Assignment.js';
+import { Session } from '../models/Session.js';
 import { Submission } from '../models/Submission.js';
 import * as check from '../utils/http.js';
 import { statusOf, today } from '../utils/progress.js';
@@ -80,32 +81,40 @@ async function deadlinesIn(user, from, to) {
   }));
 }
 
+// Scheduled meetings are shared with everyone, so they appear for every role.
+async function meetingsIn(from, to) {
+  const found = await Session.find({ date: { $gte: from, $lte: to } }).sort({ date: 1, time: 1 }).lean();
+  return found.map((m) => ({ id: String(m._id), title: m.title, date: m.date, time: m.time, link: m.link, note: m.note }));
+}
+
 agendaRoutes.get('/', async (req, res) => {
   const from = readDate(req.query.from, 'Start date');
   const to = readDate(req.query.to, 'End date');
   const span = (Date.parse(to) - Date.parse(from)) / 86_400_000;
   if (span < 0 || span > MAX_RANGE_DAYS) throw new check.HttpError(400, 'Please ask for a shorter range of dates.');
-  const [events, deadlines] = await Promise.all([
+  const [events, deadlines, meetings] = await Promise.all([
     AgendaEvent.find({ owner: req.user._id, date: { $gte: from, $lte: to } })
       .sort({ date: 1, time: 1, createdAt: 1 })
       .lean(),
     deadlinesIn(req.user, from, to),
+    meetingsIn(from, to),
   ]);
-  res.json({ today: today(), events: events.map(present), deadlines });
+  res.json({ today: today(), events: events.map(present), deadlines, meetings });
 });
 
 // What is coming up next (for the "Next up" list), regardless of the month on screen.
 agendaRoutes.get('/upcoming', async (req, res) => {
   const start = today();
   const end = new Date(Date.parse(start) + 30 * 86_400_000).toISOString().slice(0, 10);
-  const [events, deadlines] = await Promise.all([
+  const [events, deadlines, meetings] = await Promise.all([
     AgendaEvent.find({ owner: req.user._id, date: { $gte: start, $lte: end }, done: false })
       .sort({ date: 1, time: 1 })
       .limit(8)
       .lean(),
     deadlinesIn(req.user, start, end),
+    meetingsIn(start, end),
   ]);
-  res.json({ today: start, events: events.map(present), deadlines: deadlines.slice(0, 8) });
+  res.json({ today: start, events: events.map(present), deadlines: deadlines.slice(0, 8), meetings: meetings.slice(0, 8) });
 });
 
 agendaRoutes.post('/', async (req, res) => {

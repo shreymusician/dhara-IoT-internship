@@ -10,6 +10,7 @@ import { activityRoutes } from './routes/activity.js';
 import { announcementRoutes } from './routes/announcements.js';
 import { assignmentRoutes } from './routes/assignments.js';
 import { agendaRoutes } from './routes/agenda.js';
+import { checkinRoutes } from './routes/checkin.js';
 import { attendanceRoutes } from './routes/attendance.js';
 import { insightRoutes } from './routes/insights.js';
 import { inviteRoutes } from './routes/invites.js';
@@ -82,6 +83,7 @@ export function createApp() {
   app.use('/api/notifications', notificationRoutes);
   app.use('/api/resources', resourceRoutes);
   app.use('/api/attendance', attendanceRoutes);
+  app.use('/api/checkin', checkinRoutes);
   app.use('/api', () => {
     throw new HttpError(404, 'Not found.');
   });

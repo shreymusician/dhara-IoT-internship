@@ -12,7 +12,7 @@ export default function Attendance() {
 
   return (
     <>
-      <PageHead title="My attendance" text="Sessions your mentors have recorded." />
+      <PageHead title="My attendance" text="Meetings you checked in to, or that your mentors marked for you." />
       {summary.marked === 0 ? (
         <p className="muted">No attendance has been recorded for you yet.</p>
       ) : (

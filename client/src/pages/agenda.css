@@ -107,3 +107,4 @@ html.signed-in.dark .agenda-chip.late { background: #3a211e; color: #ff907c; }
 @media (prefers-reduced-motion: reduce) {
   .agenda-day { transition: none; }
 }
+.agenda-join { font-weight: 700; }

@@ -25,6 +25,7 @@ import Submissions from './pages/admin/Submissions.jsx';
 import ChangePassword from './pages/ChangePassword.jsx';
 import InternAssignment from './pages/intern/Assignment.jsx';
 import InternDashboard from './pages/intern/Dashboard.jsx';
+import CheckIn from './pages/CheckIn.jsx';
 import Invite from './pages/Invite.jsx';
 import Landing from './pages/Landing.jsx';
 import Login from './pages/Login.jsx';
@@ -37,7 +38,8 @@ export default function App() {
 
   // signed-in.css only styles people who are logged in, so the landing page, login,
   // sign-up and invitation forms keep their own look.
-  const loggedIn = Boolean(user) && pathname !== '/invite';
+  const checkingIn = pathname.startsWith('/checkin/');
+  const loggedIn = Boolean(user) && pathname !== '/invite' && !checkingIn;
   useLayoutEffect(() => {
     document.documentElement.classList.toggle('signed-in', loggedIn);
   }, [loggedIn]);
@@ -45,6 +47,8 @@ export default function App() {
   if (user === undefined) return <p className="loading">Loading…</p>;
   // The mentor invitation page has its own rules.
   if (pathname === '/invite') return <Invite />;
+  // The meeting check-in page works for anyone with the link, signed in or not.
+  if (checkingIn) return <CheckIn />;
   // Visitors who are not logged in.
   if (!user) {
     return (

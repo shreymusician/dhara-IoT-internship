@@ -595,7 +595,8 @@ test('attendance is recorded, edited and private', async () => {
   const other = await User.findOne({ email: DEMO.interns[2].email });
   const day = { title: 'Session one', date: '2030-01-01', records: { [id]: 'present', [other.id]: 'absent' } };
   assert.equal((await session('POST', '/attendance', day)).status, 403);
-  assert.equal((await admin('POST', '/attendance', { ...day, records: {} })).status, 400);
+  // A meeting can be scheduled before anyone is marked, so empty marks are fine now.
+  assert.equal((await admin('POST', '/attendance', { ...day, records: {} })).status, 201);
   assert.equal((await admin('POST', '/attendance', { ...day, records: { [id]: 'maybe' } })).status, 400);
   assert.equal((await admin('POST', '/attendance', { ...day, date: '' })).status, 400);
   const created = await admin('POST', '/attendance', day);
@@ -1793,4 +1794,59 @@ test('agenda: private events, deadlines and checks', async () => {
   assert.ok(seen && seen.status === 'pending');
   assert.ok((await b('GET', `/agenda?${range}`)).body.deadlines.some((d) => d.id === String(made._id)));
   await made.deleteOne();
+});
+
+test('meetings: schedule, 5-minute check-in link, feedback and automatic absences', async () => {
+  const a = client();
+  await a('POST', '/auth/login', { email: DEMO.interns[0].email, password: DEMO.internPassword });
+
+  // Scheduling is for staff, and the link must be a real web address.
+  assert.equal((await a('POST', '/attendance', { title: 'x', date: today() })).status, 403);
+  assert.equal((await admin('POST', '/attendance', { title: 'Bad', date: today(), link: 'javascript:alert(1)' })).status, 400);
+  assert.equal((await admin('POST', '/attendance', { title: 'Bad', date: today(), time: '99:99' })).status, 400);
+  const made = await admin('POST', '/attendance', { title: 'Weekly sync', date: today(), time: '16:00', link: 'https://meet.example.com/abc' });
+  assert.equal(made.status, 201);
+  const id = made.body.session._id;
+
+  // The meeting shows on everyone's agenda; interns cannot make links.
+  const agenda = await a('GET', `/agenda?from=${today()}&to=${today()}`);
+  assert.ok(agenda.body.meetings.some((m) => m.id === id && m.link === 'https://meet.example.com/abc'));
+  assert.equal((await a('POST', `/attendance/${id}/checkin-link`)).status, 403);
+
+  // Nothing opens before staff make a link.
+  assert.equal((await client()('GET', '/checkin/not-a-real-token')).status, 404);
+  const link = await admin('POST', `/attendance/${id}/checkin-link`);
+  assert.equal(link.status, 201);
+  const token = link.body.path.split('/').pop();
+  const visitor = client();
+  assert.equal((await visitor('GET', `/checkin/${token}`)).body.title, 'Weekly sync');
+
+  // Checking in needs real credentials and a rating.
+  const good = { email: DEMO.interns[0].email, password: DEMO.internPassword, rating: 4, feedback: 'Clear and useful' };
+  assert.equal((await visitor('POST', `/checkin/${token}`, { ...good, password: 'wrong-password-1' })).status, 401);
+  assert.equal((await visitor('POST', `/checkin/${token}`, { ...good, rating: 0 })).status, 400);
+  assert.equal((await visitor('POST', `/checkin/${token}`, { ...good, rating: 6 })).status, 400);
+  assert.equal((await visitor('POST', `/checkin/${token}`, { ...good, email: DEMO.admin.email })).status, 401, 'staff are not interns');
+  assert.equal((await visitor('POST', `/checkin/${token}`, good)).status, 201);
+  assert.equal((await visitor('POST', `/checkin/${token}`, good)).status, 409, 'only once');
+  assert.equal((await visitor('GET', '/auth/me')).status, 401, 'checking in does not log anyone in');
+
+  // Attendance updated by itself; staff see the rating and the words.
+  const mine = await a('GET', '/attendance');
+  assert.equal(mine.body.sessions.find((s) => s._id === id).status, 'present');
+  const feedback = await admin('GET', `/attendance/${id}/feedback`);
+  assert.deepEqual(feedback.body.feedback.map((f) => [f.rating, f.feedback]), [[4, 'Clear and useful']]);
+  assert.equal((await a('GET', `/attendance/${id}/feedback`)).status, 403);
+
+  // When the link runs out, nobody can use it and everyone else becomes absent.
+  await Session.updateOne({ _id: id }, { $set: { 'checkIn.expiresAt': new Date(Date.now() - 1000) } });
+  assert.equal((await visitor('GET', `/checkin/${token}`)).status, 410);
+  const list = await admin('GET', '/attendance');
+  const session = list.body.sessions.find((s) => s._id === id);
+  assert.equal(session.averageRating, 4);
+  const others = await User.find({ role: 'intern', pending: { $ne: true }, active: { $ne: false }, email: { $ne: DEMO.interns[0].email } }).select('_id').lean();
+  for (const o of others) {
+    assert.equal(session.records.find((r) => String(r.intern) === String(o._id))?.status, 'absent');
+  }
+  await Session.deleteOne({ _id: id });
 });

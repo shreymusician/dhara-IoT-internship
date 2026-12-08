@@ -17,7 +17,7 @@ export async function api(url, { method = 'GET', body, keepalive } = {}) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     // The login expired: tell the app to show the login page.
-    if (res.status === 401 && !url.startsWith('/auth/')) window.dispatchEvent(new Event('logged-out'));
+    if (res.status === 401 && !url.startsWith('/auth/') && !url.startsWith('/checkin/')) window.dispatchEvent(new Event('logged-out'));
     const error = new Error(data.error || 'Cannot reach the server. Is it running?');
     error.status = res.status;
     throw error;

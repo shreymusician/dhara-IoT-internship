@@ -2,7 +2,7 @@
 // deadlines that concern you. Everything here is private to the person who is logged in.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardList, Pencil, Trash2 } from 'lucide-react';
+import { CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardList, ExternalLink, Pencil, Trash2, Video } from 'lucide-react';
 import { api, useApi } from '../api.js';
 import { Select } from '../components/fields.jsx';
 import { ErrorText, Loading, PageHead, StatusBadge, useAction } from '../components/ui.jsx';
@@ -47,8 +47,9 @@ function gridFor(monthStart) {
 }
 
 // Turns events and deadlines into one list with the same shape.
-function entries({ events = [], deadlines = [] }) {
+function entries({ events = [], deadlines = [], meetings = [] }) {
   return [
+    ...meetings.map((m) => ({ ...m, type: 'meeting', kind: 'meeting', key: `m${m.id}`, done: false })),
     ...deadlines.map((d) => ({ ...d, type: 'assignment', kind: 'assignment', key: `a${d.id}`, time: '', done: d.status === 'approved' || d.status === 'submitted' })),
     ...events.map((e) => ({ ...e, type: 'event', key: `e${e.id}` })),
   ];
@@ -140,22 +141,27 @@ function Item({ item, onEdit, onChanged }) {
         </button>
       ) : (
         <span className="agenda-tick static" aria-hidden="true">
-          <ClipboardList size={15} />
+          {item.type === 'meeting' ? <Video size={15} /> : <ClipboardList size={15} />}
         </span>
       )}
       <div className="agenda-main">
         <strong>{item.title}</strong>
         <span className="small muted">
-          {isEvent ? clock(item.time) : item.topic}
-          <span className="agenda-kind"> · {KIND_LABEL[item.kind]}</span>
-          {!isEvent && item.people > 0 && ` · ${item.people} ${item.people === 1 ? 'intern' : 'interns'}`}
+          {isEvent || item.type === 'meeting' ? clock(item.time) : item.topic}
+          <span className="agenda-kind"> · {item.type === 'meeting' ? 'Class meeting' : KIND_LABEL[item.kind]}</span>
+          {item.type === 'assignment' && item.people > 0 && ` · ${item.people} ${item.people === 1 ? 'intern' : 'interns'}`}
         </span>
         {item.note && <p className="small agenda-note">{item.note}</p>}
         {action.error && <ErrorText>{action.error}</ErrorText>}
       </div>
       <div className="agenda-side">
         {!isEvent && item.status && <StatusBadge status={item.status} />}
-        {!isEvent && (
+        {item.type === 'meeting' && item.link && (
+          <a href={item.link} target="_blank" rel="noreferrer" className="small agenda-join">
+            Join <ExternalLink size={13} className="ico" aria-hidden="true" />
+          </a>
+        )}
+        {item.type === 'assignment' && (
           <Link to={item.link} className="small">
             Open
           </Link>
