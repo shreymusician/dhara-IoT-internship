@@ -1745,3 +1745,56 @@ test('AI replies get real names back, even with odd dashes and short lists', asy
   assert.equal(restoreNames('mentor–8d53', names), 'Guide');
   assert.equal(restoreNames('Intern-FFFF stays', names), 'Intern-FFFF stays');
 });
+
+test('agenda: private events, deadlines and checks', async () => {
+  const tomorrow = new Date(Date.parse(today()) + 86_400_000).toISOString().slice(0, 10);
+  const range = `from=${today()}&to=${tomorrow}`;
+  assert.equal((await client()('GET', `/agenda?${range}`)).status, 401);
+
+  const a = client();
+  const b = client(); // a different person: the Cohort Admin
+  await a('POST', '/auth/login', { email: DEMO.interns[0].email, password: DEMO.internPassword });
+  assert.equal((await b('POST', '/auth/login', DEMO.admin)).status, 200);
+
+  const created = await a('POST', '/agenda', { title: 'Soldering lab', kind: 'meeting', date: tomorrow, time: '14:30' });
+  assert.equal(created.status, 201);
+  const id = created.body.event.id;
+
+  // Bad input is refused.
+  assert.equal((await a('POST', '/agenda', { title: '', date: tomorrow })).status, 400);
+  assert.equal((await a('POST', '/agenda', { title: 'x', date: 'not-a-date' })).status, 400);
+  assert.equal((await a('POST', '/agenda', { title: 'x', date: tomorrow, time: '25:99' })).status, 400);
+  assert.equal((await a('POST', '/agenda', { title: 'x', date: tomorrow, kind: 'party' })).status, 400);
+  assert.equal((await a('GET', `/agenda?from=2020-01-01&to=2024-01-01`)).status, 400);
+
+  // Only the owner sees or changes it.
+  const mine = await a('GET', `/agenda?${range}`);
+  assert.equal(mine.status, 200, JSON.stringify(mine.body));
+  assert.ok(mine.body.events.some((e) => e.id === id));
+  assert.ok(!(await b('GET', `/agenda?${range}`)).body.events.some((e) => e.id === id));
+  assert.equal((await b('PATCH', `/agenda/${id}`, { done: true })).status, 404);
+  assert.equal((await b('DELETE', `/agenda/${id}`)).status, 404);
+
+  // Tick it off, edit it, then remove it.
+  assert.equal((await a('PATCH', `/agenda/${id}`, { done: true })).body.event.done, true);
+  const edited = await a('PATCH', `/agenda/${id}`, { title: 'Soldering lab 2', date: tomorrow, kind: 'event' });
+  assert.equal(edited.body.event.title, 'Soldering lab 2');
+  assert.equal((await a('GET', '/agenda/upcoming')).status, 200);
+  assert.equal((await a('DELETE', `/agenda/${id}`)).status, 200);
+  assert.ok(!(await a('GET', `/agenda?${range}`)).body.events.some((e) => e.id === id));
+
+  // An assignment due in range shows up as a deadline for the assigned intern only.
+  const internRecord = await User.findOne({ email: DEMO.interns[0].email });
+  const made = await Assignment.create({
+    title: 'Agenda test task',
+    topic: (await Assignment.findOne()).topic,
+    description: 'x',
+    dueDate: tomorrow,
+    assignedTo: [internRecord._id],
+    createdBy: internRecord._id,
+  });
+  const seen = (await a('GET', `/agenda?${range}`)).body.deadlines.find((d) => d.id === String(made._id));
+  assert.ok(seen && seen.status === 'pending');
+  assert.ok((await b('GET', `/agenda?${range}`)).body.deadlines.some((d) => d.id === String(made._id)));
+  await made.deleteOne();
+});

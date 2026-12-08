@@ -4,6 +4,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth.jsx';
 import { isCohortAdmin, isStaff } from './roles.js';
 import Layout from './components/Layout.jsx';
+import Agenda from './pages/Agenda.jsx';
 import AccountStatus from './pages/AccountStatus.jsx';
 import Account from './pages/Account.jsx';
 import AdminAttendance from './pages/admin/Attendance.jsx';
@@ -84,6 +85,7 @@ export default function App() {
           </>
         )}
         <Route path="attendance" element={isStaff(user) ? <AdminAttendance /> : <InternAttendance />} />
+        <Route path="agenda" element={<Agenda />} />
         <Route path="resources" element={<Resources />} />
         <Route path="ai" element={<AI />} />
         <Route path="notifications" element={<Notifications />} />

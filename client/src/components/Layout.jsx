@@ -21,7 +21,7 @@ function menuFor(user) {
   if (!isStaff(user)) {
     return [
       ['', [['/', 'My work']]],
-      ['Updates', [['/notifications', 'Notifications', 'unread'], ['/attendance', 'Attendance'], ['/resources', 'Resources']]],
+      ['Updates', [['/agenda', 'Agenda'], ['/notifications', 'Notifications', 'unread'], ['/attendance', 'Attendance'], ['/resources', 'Resources']]],
     ];
   }
   return [
@@ -44,7 +44,7 @@ function menuFor(user) {
         ['/logins', 'Logins'],
       ],
     ],
-    ['Updates', [['/notifications', 'Notifications', 'unread'], ['/resources', 'Resources']]],
+    ['Updates', [['/agenda', 'Agenda'], ['/notifications', 'Notifications', 'unread'], ['/resources', 'Resources']]],
   ];
 }
 

@@ -9,6 +9,7 @@ import { announceChanges } from './live.js';
 import { activityRoutes } from './routes/activity.js';
 import { announcementRoutes } from './routes/announcements.js';
 import { assignmentRoutes } from './routes/assignments.js';
+import { agendaRoutes } from './routes/agenda.js';
 import { attendanceRoutes } from './routes/attendance.js';
 import { insightRoutes } from './routes/insights.js';
 import { inviteRoutes } from './routes/invites.js';
@@ -71,6 +72,7 @@ export function createApp() {
   app.use('/api/presence', presenceRoutes);
   app.use('/api/mentors', mentorRoutes);
   app.use('/api/invites', inviteRoutes);
+  app.use('/api/agenda', agendaRoutes);
   app.use('/api/assignments', assignmentRoutes);
   app.use('/api/submissions', submissionRoutes);
   app.use('/api/ai', aiRoutes);

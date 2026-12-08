@@ -1,5 +1,6 @@
 // Removes an intern for good, with everything the app holds about them.
 // Deactivating (routes/interns.js) is the temporary choice; this cannot be undone.
+import { AgendaEvent } from '../models/AgendaEvent.js';
 import { AIConversation } from '../models/AIConversation.js';
 import { AIMessage } from '../models/AIMessage.js';
 import { AIProviderCredential } from '../models/AIProviderCredential.js';
@@ -28,6 +29,7 @@ export async function removeIntern(intern) {
     AIProviderCredential.deleteMany({ user: id }),
     AIUsageBucket.deleteMany({ user: id }),
     AIUserPreference.deleteMany({ user: id }),
+    AgendaEvent.deleteMany({ owner: id }),
   ]);
   await AIConversation.deleteMany({ owner: id });
 
