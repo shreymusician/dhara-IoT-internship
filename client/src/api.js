@@ -25,6 +25,31 @@ export async function api(url, { method = 'GET', body, keepalive } = {}) {
   return data;
 }
 
+// Sends a file as it is (not as JSON). The details travel in a header, see routes/resources.js.
+export async function apiUploadFile(url, file, details) {
+  let res;
+  try {
+    res = await fetch(`/api${url}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'X-Resource': encodeURIComponent(JSON.stringify({ ...details, filename: file.name })),
+      },
+      body: file,
+    });
+  } catch {
+    throw new Error('Cannot reach the server. Is it running?');
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 401) window.dispatchEvent(new Event('logged-out'));
+    const error = new Error(data.error || 'The upload did not work. Please try again.');
+    error.status = res.status;
+    throw error;
+  }
+  return data;
+}
+
 // Loads data when a page opens, and again whenever anything changes on the server
 // (see live.js). Call reload() to fetch again yourself.
 // Use { live: false } where fresh data would disturb someone who is typing.

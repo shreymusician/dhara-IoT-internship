@@ -360,7 +360,8 @@ dhara_iot_project/
 | `invites` | mentor invitation links (deleted automatically a day after expiry) | the admin who made it |
 | `announcements` | title and message | - |
 | `loginrecords` | intern login, logout and last active times (kept 180 days) | one intern |
-| `resources` | title, topic, link, note | - |
+| `resources` | title, topic, link, note, file (name, kind, type, size) | - |
+| `resourcefiles` | resource, data (the file's bytes) | `resource` unique |
 
 **Status of work:** Not started → Waiting for review → Approved, or Needs changes → resubmit.
 "Overdue" means the due date has passed and nothing was submitted.
@@ -401,6 +402,7 @@ dhara_iot_project/
 | `GET /api/interns/export.csv` | admin | spreadsheet of progress and attendance |
 | `GET /api/announcements`, `/resources`, `/attendance` | both | read (interns see only their own attendance) |
 | `POST, DELETE /api/announcements`, `/resources` | admin | publish and remove |
+| `POST /api/resources/file`, `GET /api/resources/:id/file` | admin, mentor / everyone | upload a file (raw bytes, details in the `X-Resource` header) / open or download it (`?download=1`) |
 | `POST, PUT, DELETE /api/attendance` | admin | record and correct attendance |
 
 ## 4. Safety built in 🔐
@@ -560,3 +562,15 @@ turn on database backups, and use real HTTPS only. Hosting has **not** been test
 | Local database will not start | Close other copies; if needed run `npm run reset-demo` (erases practice data) |
 | Atlas connection fails | Check the IP allow-list, user, password and connection string |
 | Forgot the demo password | See `server/src/seed.js` |
+
+## Resource files
+
+Cohort Admins and mentors can attach files to the learning resources, not only links: PDFs,
+pictures (png, jpg, gif, webp), Word, Excel and PowerPoint files, text, csv and zip. Each file
+may be up to **10 MB** and the library holds **300 MB** in total. Files are stored in MongoDB
+(like profile photos), because the hosting disk is wiped on every deploy. Everyone signed in can
+open them: pictures and PDFs open in the page, the rest download.
+
+Safety: the type comes from the file's ending and its first bytes must match it, so a renamed
+page cannot pass as a PDF. HTML, SVG and scripts are not allowed, and files are served with
+`X-Content-Type-Options: nosniff`. To allow another type, add it to `server/src/utils/files.js`.

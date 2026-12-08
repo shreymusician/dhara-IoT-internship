@@ -10,6 +10,7 @@ import { config } from '../src/config.js';
 import { startLocalMongo } from '../src/db.js';
 import { Invite } from '../src/models/Invite.js';
 import { Submission } from '../src/models/Submission.js';
+import { ResourceFile } from '../src/models/ResourceFile.js';
 import { User } from '../src/models/User.js';
 import { WebSocket } from 'ws';
 import { attachLive } from '../src/live.js';
@@ -409,6 +410,79 @@ test('announcements and resources: mentors write, interns read', async () => {
   assert.equal(announcements[0].title, 'Kit day');
   assert.equal((await session('DELETE', `/announcements/${announcements[0]._id}`)).status, 403);
   assert.equal((await admin('DELETE', `/announcements/${announcements[0]._id}`)).status, 200);
+});
+
+// Logs in and returns a function for raw requests (file uploads and downloads).
+async function rawSession(email, password) {
+  const login = await fetch(`${base}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  const cookie = login.headers.get('set-cookie').split(';')[0];
+  return (url, options = {}) => fetch(base + url, { ...options, headers: { Cookie: cookie, ...options.headers } });
+}
+
+const PDF_BYTES = Buffer.from('%PDF-1.4 minimal test file');
+const upload = (raw, filename, bytes, extra = {}) =>
+  raw('/resources/file', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/octet-stream',
+      'X-Resource': encodeURIComponent(JSON.stringify({ title: 'Datasheet', topic: 'Circuit Design', filename, ...extra })),
+    },
+    body: bytes,
+  });
+
+test('resources: staff attach files, everyone can open them, and unsafe files are refused', async () => {
+  const boss = await rawSession(DEMO.admin.email, DEMO.admin.password);
+  const learner = await rawSession(DEMO.interns[1].email, DEMO.internPassword);
+
+  // Interns cannot upload; strangers are not even listened to.
+  assert.equal((await upload(learner, 'a.pdf', PDF_BYTES)).status, 403);
+  assert.equal((await fetch(`${base}/resources/file`, { method: 'POST', body: PDF_BYTES })).status, 401);
+
+  // A real PDF is accepted and listed with its details but no bytes.
+  const made = await upload(boss, 'Sensor datasheet.pdf', PDF_BYTES, { note: 'Page 4 matters' });
+  assert.equal(made.status, 201);
+  const { resource } = await made.json();
+  const { resources } = await (await boss('/resources')).json();
+  const listed = resources.find((r) => r._id === resource._id);
+  assert.deepEqual(listed.file, { name: 'Sensor datasheet.pdf', kind: 'PDF', size: PDF_BYTES.length, inline: true, isImage: false });
+  assert.equal(listed.link, '');
+  assert.equal(listed.canDelete, true);
+
+  // Interns can open it; it is served safely and can be downloaded instead.
+  const opened = await learner(`/resources/${resource._id}/file`);
+  assert.equal(opened.status, 200);
+  assert.equal(opened.headers.get('content-type'), 'application/pdf');
+  assert.equal(opened.headers.get('x-content-type-options'), 'nosniff');
+  assert.match(opened.headers.get('content-disposition'), /^inline;/);
+  assert.deepEqual(Buffer.from(await opened.arrayBuffer()), PDF_BYTES);
+  const saved = await learner(`/resources/${resource._id}/file?download=1`);
+  assert.match(saved.headers.get('content-disposition'), /^attachment;/);
+  assert.equal((await fetch(`${base}/resources/${resource._id}/file`)).status, 401);
+
+  // Pictures work; the file's real bytes must match its ending.
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+  const picture = await (await upload(boss, 'wiring.PNG', png)).json();
+  assert.equal((await (await boss('/resources')).json()).resources.find((r) => r._id === picture.resource._id).file.isImage, true);
+  assert.equal((await upload(boss, 'fake.pdf', Buffer.from('<html><script>alert(1)</script></html>'))).status, 400);
+  assert.equal((await upload(boss, 'page.html', Buffer.from('<h1>hi</h1>'))).status, 400);
+  assert.equal((await upload(boss, 'logo.svg', Buffer.from('<svg onload="alert(1)"/>'))).status, 400);
+  assert.equal((await upload(boss, 'notes.txt', Buffer.from('plain words'))).status, 201);
+  assert.equal((await upload(boss, 'binary.txt', Buffer.from([65, 0, 66]))).status, 400);
+  assert.equal((await upload(boss, '../../evil.pdf', PDF_BYTES)).status, 201, 'folders in a name are dropped');
+  assert.equal((await upload(boss, 'empty.pdf', Buffer.alloc(0))).status, 400);
+  assert.equal((await upload(boss, 'a.pdf', PDF_BYTES, { topic: 'Nonsense' })).status, 400);
+  assert.equal((await upload(boss, 'a.pdf', PDF_BYTES, { title: '' })).status, 400);
+  const big = Buffer.concat([PDF_BYTES, Buffer.alloc(10 * 1024 * 1024)]);
+  assert.equal((await upload(boss, 'big.pdf', big)).status, 413);
+
+  // Deleting a resource removes its file too.
+  assert.equal((await boss(`/resources/${resource._id}`, { method: 'DELETE' })).status, 200);
+  assert.equal((await boss(`/resources/${resource._id}/file`)).status, 404);
+  assert.equal(await ResourceFile.countDocuments({ resource: resource._id }), 0);
 });
 
 test('attendance is recorded, edited and private', async () => {

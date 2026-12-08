@@ -38,8 +38,11 @@ const figures = (person) =>
     .join(', ');
 
 async function resourceLines(names) {
-  const resources = await Resource.find().select('title topic note link').limit(60).lean();
-  return resources.map((r) => `- [${r.topic}] ${names.scrub(r.title)}: ${names.scrub(r.note)} ${r.link}`);
+  const resources = await Resource.find().select('title topic note link file.kind').limit(60).lean();
+  // An uploaded file has no web address; the AI only needs to know that it exists.
+  return resources.map(
+    (r) => `- [${r.topic}] ${names.scrub(r.title)}: ${names.scrub(r.note)} ${r.link || `(uploaded ${r.file?.kind ?? 'file'})`}`,
+  );
 }
 
 async function internRecords(user, names) {
