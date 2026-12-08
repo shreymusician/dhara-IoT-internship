@@ -66,14 +66,6 @@ function groupOf(value) {
 
 const touchScreen = () => window.matchMedia?.('(pointer: coarse)').matches;
 
-function Badge({ you }) {
-  return (
-    <span className={you ? 'ai-badge you' : 'ai-badge'} aria-hidden="true">
-      {you ? 'You' : 'AI'}
-    </span>
-  );
-}
-
 function CopyButton({ text, label = 'Copy' }) {
   const [done, setDone] = useState(false);
   async function copy() {
@@ -106,6 +98,8 @@ export default function AIChat({ config, help, onSetup }) {
   const [listOpen, setListOpen] = useState(false);
   const [renaming, setRenaming] = useState(null); // the new title while editing, else null
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const moreRef = useRef(null);
   const [controller, setController] = useState(null);
   const [jump, setJump] = useState(false);
   const action = useAction();
@@ -311,6 +305,26 @@ export default function AIChat({ config, help, onSetup }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // The ⋯ menu closes when you click elsewhere or press Esc (and Esc then stops there).
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const away = (event) => {
+      if (!moreRef.current?.contains(event.target)) setMenuOpen(false);
+    };
+    const escape = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', escape, true);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('keydown', escape, true);
+    };
+  }, [menuOpen]);
+
   // ---- the conversation list ----
   const groups = useMemo(() => {
     const wanted = search.trim().toLowerCase();
@@ -327,44 +341,59 @@ export default function AIChat({ config, help, onSetup }) {
   const answering = Boolean(controller);
   const lastIsWaiting = answering && messages.at(-1)?.role === 'user';
 
-  return (
-    <div className="ai-shell">
-      <aside className={listOpen ? 'card ai-side open' : 'card ai-side'}>
-        <button type="button" className="quiet ai-listing" aria-expanded={listOpen} onClick={() => setListOpen(!listOpen)}>
-          Chats <span className="count">{conversations.length}</span>
-        </button>
-        <div className="ai-side-body">
-          <button type="button" className="quiet ai-new" onClick={startNew}>
-            + New chat
-          </button>
-          {conversations.length > 4 && (
-            <input type="search" placeholder="Search chats" aria-label="Search chats" value={search} onChange={(e) => setSearch(e.target.value)} />
-          )}
-          <nav className="ai-list" aria-label="Your chats">
-            {groups.map(([label, items]) => (
-              <div key={label}>
-                <p className="ai-group">{label}</p>
-                {items.map((item) => (
-                  <button
-                    type="button"
-                    key={item.id}
-                    className={item.id === conversationId ? 'quiet ai-chat-row active' : 'quiet ai-chat-row'}
-                    aria-current={item.id === conversationId ? 'true' : undefined}
-                    onClick={() => openConversation(item.id)}
-                  >
-                    {item.title}
-                  </button>
-                ))}
-              </div>
-            ))}
-            {!groups.length && <p className="muted small">{search ? 'No chats match.' : 'Your chats will appear here.'}</p>}
-          </nav>
-        </div>
-      </aside>
+  const IDEA_ICONS = ['📈', '🧭', '💡', '🚀'];
 
-      <section className="card ai-main">
+  return (
+    <div className={listOpen ? 'ai-shell drawer-open' : 'ai-shell'}>
+      <aside className="ai-side" aria-label="Your chats">
+        <div className="ai-side-top">
+          <span className="ai-side-title">
+            Chats <span className="count">{conversations.length}</span>
+          </span>
+          <button type="button" className="quiet ai-side-close" onClick={() => setListOpen(false)} aria-label="Close chat list">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
+        <button type="button" className="quiet ai-new" onClick={startNew}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          New chat
+        </button>
+        {conversations.length > 4 && (
+          <input type="search" placeholder="Search chats" aria-label="Search chats" value={search} onChange={(e) => setSearch(e.target.value)} />
+        )}
+        <nav className="ai-list" aria-label="Your chats">
+          {groups.map(([label, items]) => (
+            <div key={label}>
+              <p className="ai-group">{label}</p>
+              {items.map((item) => (
+                <button
+                  type="button"
+                  key={item.id}
+                  className={item.id === conversationId ? 'quiet ai-chat-row active' : 'quiet ai-chat-row'}
+                  aria-current={item.id === conversationId ? 'true' : undefined}
+                  onClick={() => openConversation(item.id)}
+                >
+                  {item.title}
+                </button>
+              ))}
+            </div>
+          ))}
+          {!groups.length && <p className="muted small">{search ? 'No chats match.' : 'Your chats will appear here.'}</p>}
+        </nav>
+      </aside>
+      {listOpen && <button type="button" className="quiet ai-scrim" aria-label="Close chat list" onClick={() => setListOpen(false)} />}
+
+      <section className="ai-main">
         <header className="ai-head">
-          <Badge />
+          <button type="button" className="quiet ai-menu-btn" onClick={() => setListOpen(true)} aria-label="Open your chats">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 7h16M4 12h10M4 17h16" />
+            </svg>
+          </button>
           <div className="ai-head-text">
             {renaming !== null ? (
               <input
@@ -377,57 +406,72 @@ export default function AIChat({ config, help, onSetup }) {
                 onBlur={saveTitle}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') saveTitle();
-                  if (e.key === 'Escape') setRenaming(null);
+                  if (e.key === 'Escape') {
+                    e.preventDefault(); // so Esc only stops renaming, not the whole window
+                    setRenaming(null);
+                  }
                 }}
               />
             ) : (
               <h2>{current?.title ?? 'New chat'}</h2>
             )}
-            {isReady && (
-              <p className="ai-status">
-                <span className="ai-dot" aria-hidden="true" />
-                {ai.active.name} · {ai.active.model}
-                {ai.chain.length > 1 && ` +${ai.chain.length - 1} backup${ai.chain.length === 2 ? '' : 's'}`}
-              </p>
-            )}
           </div>
-          {current && !confirmDelete && (
-            <div className="ai-head-actions">
-              <button type="button" className="quiet ai-small" onClick={() => setRenaming(current.title)}>
-                Rename
-              </button>
-              {messages.length > 0 && (
-                <button type="button" className="quiet ai-small" onClick={exportChat}>
-                  Save as text
-                </button>
-              )}
-              <button type="button" className="quiet ai-small danger" onClick={() => setConfirmDelete(true)}>
-                Delete
-              </button>
-            </div>
+          {isReady && (
+            <span className="ai-status" title={`${ai.active.name} · ${ai.active.model}`}>
+              <span className="ai-dot" aria-hidden="true" />
+              <span className="ai-status-text">
+                {ai.active.name} · {ai.active.model}
+                {ai.chain.length > 1 && ` +${ai.chain.length - 1}`}
+              </span>
+            </span>
           )}
-          {confirmDelete && (
-            <div className="ai-head-actions" role="alert">
-              <span className="small">Delete this chat?</span>
-              <button type="button" className="destroy ai-small" onClick={removeConversation} disabled={action.busy}>
-                Delete
+          {current && (
+            <div className="ai-more" ref={moreRef}>
+              <button type="button" className="quiet ai-more-btn" aria-haspopup="menu" aria-expanded={menuOpen} aria-label="Chat options" onClick={() => setMenuOpen(!menuOpen)}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="5" cy="12" r="1.6" />
+                  <circle cx="12" cy="12" r="1.6" />
+                  <circle cx="19" cy="12" r="1.6" />
+                </svg>
               </button>
-              <button type="button" className="ghost ai-small" onClick={() => setConfirmDelete(false)}>
-                Keep
-              </button>
+              {menuOpen && (
+                <div className="ai-menu" role="menu">
+                  <button type="button" role="menuitem" className="quiet" onClick={() => { setMenuOpen(false); setRenaming(current.title); }}>
+                    Rename
+                  </button>
+                  {messages.length > 0 && (
+                    <button type="button" role="menuitem" className="quiet" onClick={() => { setMenuOpen(false); exportChat(); }}>
+                      Save as text
+                    </button>
+                  )}
+                  <button type="button" role="menuitem" className="quiet danger" onClick={() => { setMenuOpen(false); setConfirmDelete(true); }}>
+                    Delete chat
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </header>
+        {confirmDelete && (
+          <div className="ai-confirm" role="alert">
+            <span>Delete this chat for good?</span>
+            <button type="button" className="destroy ai-small" onClick={removeConversation} disabled={action.busy}>
+              Delete
+            </button>
+            <button type="button" className="ghost ai-small" onClick={() => setConfirmDelete(false)}>
+              Keep
+            </button>
+          </div>
+        )}
 
         {!isReady && (
-          <div className="notice ai-setup">
-            <p>
-              {ai.enabled
-                ? 'Connect your own AI key to start chatting. It takes about a minute.'
-                : 'DHARA AI is currently switched off on this server.'}
-            </p>
+          <div className="ai-setup">
+            <div>
+              <strong>{ai.enabled ? 'Connect your AI to start' : 'DHARA AI is switched off'}</strong>
+              <p>{ai.enabled ? 'Add your own AI key. It takes about a minute.' : 'The server has DHARA AI turned off right now.'}</p>
+            </div>
             {ai.enabled && (
-              <button type="button" onClick={onSetup}>
+              <button type="button" className="quiet ai-cta" onClick={onSetup}>
                 Set up my AI
               </button>
             )}
@@ -441,7 +485,7 @@ export default function AIChat({ config, help, onSetup }) {
               <h2>{firstName ? `Hi ${firstName}, how can I help?` : 'How can I help?'}</h2>
               <p className="muted">{help.text}</p>
               <div className="ai-ideas">
-                {help.ideas.map((idea) => (
+                {help.ideas.map((idea, index) => (
                   <button
                     type="button"
                     className="quiet ai-idea"
@@ -452,7 +496,8 @@ export default function AIChat({ config, help, onSetup }) {
                       composer.current?.focus();
                     }}
                   >
-                    {idea}
+                    <span className="ai-idea-icon" aria-hidden="true">{IDEA_ICONS[index % IDEA_ICONS.length]}</span>
+                    <span>{idea}</span>
                   </button>
                 ))}
               </div>
@@ -460,7 +505,7 @@ export default function AIChat({ config, help, onSetup }) {
           )}
           {messages.map((item, index) => (
             <article className={`ai-message ${item.role} ${item.state === 'failed' ? 'failed' : ''}`} key={item.id}>
-              <Badge you={item.role === 'user'} />
+              {item.role === 'assistant' && <img className="ai-avatar" src="/dhara-ai.webp" alt="" width="34" height="34" />}
               <div className="ai-bubble">
                 <p className="ai-meta">
                   <strong>{item.role === 'user' ? 'You' : 'DHARA AI'}</strong>
@@ -469,17 +514,17 @@ export default function AIChat({ config, help, onSetup }) {
                 {item.role === 'user' ? <p className="ai-text">{item.content}</p> : <Markdown text={withNames(item.content, names)} />}
                 {item.role === 'assistant' && item.state !== 'partial' && (
                   <div className="ai-foot-line">
-                    {item.state === 'complete' && item.model && (
-                      <small className="muted">
-                        {nameOf(item.provider)} · {item.model}
-                        {item.skipped > 0 && ` (switched after ${item.skipped} ${item.skipped === 1 ? 'model' : 'models'} failed)`}
-                      </small>
-                    )}
                     <CopyButton text={withNames(item.content, names)} />
                     {item.state === 'failed' && index > 0 && messages[index - 1].role === 'user' && (
                       <button type="button" className="quiet ai-small" disabled={answering} onClick={() => send(messages[index - 1].content)}>
                         Try again
                       </button>
+                    )}
+                    {item.state === 'complete' && item.model && (
+                      <small className="muted">
+                        {nameOf(item.provider)} · {item.model}
+                        {item.skipped > 0 && ` (switched after ${item.skipped} ${item.skipped === 1 ? 'model' : 'models'} failed)`}
+                      </small>
                     )}
                   </div>
                 )}
@@ -488,7 +533,7 @@ export default function AIChat({ config, help, onSetup }) {
           ))}
           {(lastIsWaiting || (answering && messages.at(-1)?.role === 'assistant' && !messages.at(-1).content)) && (
             <article className="ai-message assistant" aria-label="DHARA AI is answering">
-              <Badge />
+              <img className="ai-avatar thinking" src="/dhara-ai.webp" alt="" width="34" height="34" />
               <div className="ai-bubble">
                 <span className="ai-typing" aria-hidden="true">
                   <i />
@@ -509,44 +554,50 @@ export default function AIChat({ config, help, onSetup }) {
               transcript.current.scrollTo({ top: transcript.current.scrollHeight, behavior: 'smooth' });
             }}
           >
-            Jump to latest
+            ↓ Latest
           </button>
         )}
 
-        <ErrorText>{action.error}</ErrorText>
-        <form className="ai-composer" onSubmit={submit}>
-          <textarea
-            ref={composer}
-            aria-label="Message DHARA AI"
-            value={message}
-            onChange={(event) => setMessage(event.target.value)}
-            onKeyDown={onKey}
-            placeholder={isReady ? 'Ask DHARA AI…' : 'Set up your AI to start chatting'}
-            rows="1"
-            maxLength="4000"
-            disabled={!isReady}
-          />
-          {answering ? (
-            <button type="button" className="ghost" onClick={() => controller.abort()}>
-              Stop
-            </button>
-          ) : (
-            <button disabled={!isReady || action.busy || !message.trim()}>Send</button>
-          )}
-        </form>
-        <div className="ai-foot">
-          <span className="muted small">
-            {touchScreen() ? 'AI can be wrong; check important details.' : 'Enter to send · Shift+Enter for a new line · AI can be wrong; check important details.'}
-          </span>
-          {message.length > 3400 && <span className={message.length > 3900 ? 'small ai-limit hot' : 'small ai-limit'}>{message.length}/4000</span>}
-          {isReady && limit > 0 && (
-            <span className="ai-usage small" title="Questions you can still ask today">
-              <span className="track" aria-hidden="true">
-                <span className="fill" style={{ width: `${Math.min(100, (used / limit) * 100)}%` }} />
+        <div className="ai-dock">
+          <ErrorText>{action.error}</ErrorText>
+          <form className="ai-composer" onSubmit={submit}>
+            <textarea
+              ref={composer}
+              aria-label="Message DHARA AI"
+              value={message}
+              onChange={(event) => setMessage(event.target.value)}
+              onKeyDown={onKey}
+              placeholder={isReady ? 'Ask DHARA AI…' : 'Set up your AI to start chatting'}
+              rows="1"
+              maxLength="4000"
+              disabled={!isReady}
+            />
+            {answering ? (
+              <button type="button" className="ai-send stop" onClick={() => controller.abort()} aria-label="Stop answering" title="Stop">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="7" y="7" width="10" height="10" rx="2" />
+                </svg>
+              </button>
+            ) : (
+              <button className="ai-send" disabled={!isReady || action.busy || !message.trim()} aria-label="Send" title="Send">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 19V6M6 11l6-6 6 6" />
+                </svg>
+              </button>
+            )}
+          </form>
+          <div className="ai-foot">
+            <span className="muted small">{touchScreen() ? 'AI can be wrong; check important details.' : 'Enter to send · Shift+Enter for a new line · AI can be wrong'}</span>
+            {message.length > 3400 && <span className={message.length > 3900 ? 'small ai-limit hot' : 'small ai-limit'}>{message.length}/4000</span>}
+            {isReady && limit > 0 && (
+              <span className="ai-usage small" title="Questions you can still ask today">
+                <span className="track" aria-hidden="true">
+                  <span className="fill" style={{ width: `${Math.min(100, (used / limit) * 100)}%` }} />
+                </span>
+                {left} of {limit} left today
               </span>
-              {left} of {limit} left today
-            </span>
-          )}
+            )}
+          </div>
         </div>
       </section>
     </div>

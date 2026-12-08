@@ -7,6 +7,10 @@ import { Analytics, MyPoints } from './AIPoints.jsx';
 import AIChat from './AIChat.jsx';
 import AIProviders from './AIProviders.jsx';
 import { Loading } from './ui.jsx';
+import '@fontsource/plus-jakarta-sans/latin-400.css';
+import '@fontsource/plus-jakarta-sans/latin-500.css';
+import '@fontsource/plus-jakarta-sans/latin-600.css';
+import '@fontsource/plus-jakarta-sans/latin-700.css';
 import './ai.css';
 
 // What the assistant offers each kind of account.
@@ -39,6 +43,30 @@ const HELP = {
     ],
   },
 };
+
+
+// Where the person left the floating button. Kept as a share of the free space, so it
+// stays in a sensible place when the window changes size (phone turned sideways, etc.).
+const SPOT_KEY = 'dhara-ai-button';
+const EDGE = 8;
+const readSpot = () => {
+  try {
+    const spot = JSON.parse(localStorage.getItem(SPOT_KEY));
+    return Number.isFinite(spot?.fx) && Number.isFinite(spot?.fy) ? spot : null;
+  } catch {
+    return null;
+  }
+};
+const clamp = (value, low, high) => Math.min(Math.max(value, low), Math.max(low, high));
+
+function putButton(button, x, y) {
+  const wide = document.documentElement.clientWidth;
+  const high = document.documentElement.clientHeight;
+  const left = clamp(x, EDGE, wide - button.offsetWidth - EDGE);
+  const top = clamp(y, EDGE, high - button.offsetHeight - EDGE);
+  Object.assign(button.style, { left: `${left}px`, top: `${top}px`, right: 'auto', bottom: 'auto' });
+  return { left, top, wide, high };
+}
 
 const AssistantContext = createContext({ open: () => {} });
 export const useAssistant = () => useContext(AssistantContext);
@@ -110,6 +138,8 @@ export function AssistantProvider({ children }) {
   const [started, setStarted] = useState(false); // once opened, it stays loaded so a chat is not lost
   const button = useRef(null);
   const panel = useRef(null);
+  const grab = useRef(null);
+  const justDragged = useRef(false);
 
   const open = useCallback((which = 'chat') => {
     setTab(which);
@@ -135,13 +165,95 @@ export function AssistantProvider({ children }) {
     };
   }, [isOpen, close]);
 
+
+  // Put the button back where it was left, and keep it on the screen.
+  const settle = useCallback(() => {
+    const node = button.current;
+    const spot = readSpot();
+    if (!node || !spot || !node.offsetWidth) return;
+    const wide = document.documentElement.clientWidth - node.offsetWidth - EDGE * 2;
+    const high = document.documentElement.clientHeight - node.offsetHeight - EDGE * 2;
+    putButton(node, EDGE + spot.fx * wide, EDGE + spot.fy * high);
+  }, []);
+  useEffect(() => {
+    settle();
+    window.addEventListener('resize', settle);
+    return () => window.removeEventListener('resize', settle);
+  }, [settle, isOpen]);
+
+  // Drag it with a finger or mouse: move a little, or press and hold, then move.
+  function onDown(event) {
+    if (event.button !== 0) return;
+    const node = button.current;
+    const box = node.getBoundingClientRect();
+    try {
+      node.setPointerCapture(event.pointerId); // keeps the drag going if the finger slips off
+    } catch {
+      /* some devices refuse; dragging still works while the pointer is over the button */
+    }
+    const state = { x: event.clientX, y: event.clientY, dx: event.clientX - box.left, dy: event.clientY - box.top, held: false, moved: false };
+    state.timer = setTimeout(() => {
+      state.held = true;
+      node.classList.add('held');
+    }, 220);
+    grab.current = state;
+  }
+  function onMove(event) {
+    const state = grab.current;
+    if (!state) return;
+    if (!state.moved && Math.hypot(event.clientX - state.x, event.clientY - state.y) > (state.held ? 2 : 8)) {
+      state.moved = true;
+      clearTimeout(state.timer);
+      button.current.classList.add('held', 'dragging');
+    }
+    if (state.moved) putButton(button.current, event.clientX - state.dx, event.clientY - state.dy);
+  }
+  function onUp() {
+    const state = grab.current;
+    if (!state) return;
+    grab.current = null;
+    clearTimeout(state.timer);
+    const node = button.current;
+    node.classList.remove('held', 'dragging');
+    if (!state.moved) return;
+    justDragged.current = true; // the click that follows a drag must not open the chat
+    const box = node.getBoundingClientRect();
+    const wide = document.documentElement.clientWidth - node.offsetWidth - EDGE * 2;
+    const high = document.documentElement.clientHeight - node.offsetHeight - EDGE * 2;
+    try {
+      localStorage.setItem(SPOT_KEY, JSON.stringify({ fx: clamp((box.left - EDGE) / wide, 0, 1), fy: clamp((box.top - EDGE) / high, 0, 1) }));
+    } catch {
+      /* the spot is simply not remembered */
+    }
+  }
+  function onClick() {
+    if (justDragged.current) {
+      justDragged.current = false;
+      return;
+    }
+    open();
+  }
+
   const value = useMemo(() => ({ open }), [open]);
 
   return (
     <AssistantContext.Provider value={value}>
       {children}
-      <button type="button" ref={button} className="quiet ai-fab" hidden={isOpen} onClick={() => open()} aria-label="Open DHARA AI" title="Ask DHARA AI">
-        <img src="/dhara-ai.webp" alt="" width="72" height="72" />
+      <button
+        type="button"
+        ref={button}
+        className="quiet ai-fab"
+        hidden={isOpen}
+        onClick={onClick}
+        onPointerDown={onDown}
+        onPointerMove={onMove}
+        onPointerUp={onUp}
+        onPointerCancel={onUp}
+        onContextMenu={(event) => event.preventDefault()}
+        aria-label="Open DHARA AI"
+        title="Ask DHARA AI (drag to move)"
+      >
+        <img src="/dhara-ai.webp" alt="" width="72" height="72" draggable="false" />
       </button>
       {started && (
         <div className="ai-app" role="dialog" aria-modal="true" aria-label="DHARA AI" ref={panel} tabIndex={-1} hidden={!isOpen}>
