@@ -5,6 +5,7 @@ dhara_backups/
 *.dhbak
 *.dhbak.partial
 server/.local-db/
+server/.local-db.*/
 server/.local-secret
 server/.ai-local-key
 server/.env*.local
