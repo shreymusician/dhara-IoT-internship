@@ -1752,9 +1752,8 @@ test('agenda: private events, deadlines and checks', async () => {
   assert.equal((await client()('GET', `/agenda?${range}`)).status, 401);
 
   const a = client();
-  const b = client(); // a different person: the Cohort Admin
+  const b = admin; // a different person: the Cohort Admin, already logged in above
   await a('POST', '/auth/login', { email: DEMO.interns[0].email, password: DEMO.internPassword });
-  assert.equal((await b('POST', '/auth/login', DEMO.admin)).status, 200);
 
   const created = await a('POST', '/agenda', { title: 'Soldering lab', kind: 'meeting', date: tomorrow, time: '14:30' });
   assert.equal(created.status, 201);
