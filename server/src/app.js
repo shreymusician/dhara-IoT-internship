@@ -52,6 +52,13 @@ export function createApp() {
       },
     }),
   );
+  // Personal data must not stay in a shared computer's cache or "back" button. (Files set
+  // their own, equally private, caching.) The browser may not use the camera, microphone or location.
+  app.use((req, res, next) => {
+    res.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+    if (req.path.startsWith('/api/')) res.set('Cache-Control', 'no-store');
+    next();
+  });
   // Sign-up and the account page may include a small photo, and a long quiz is
   // large too, so only they accept more data.
   app.use(['/api/auth/signup', '/api/auth/profile', '/api/invites/accept', '/api/quiz'], express.json({ limit: '300kb' }));

@@ -2,6 +2,7 @@
 // Also where a phone or browser signs up for (or leaves) push notifications.
 import { Router } from 'express';
 import { requireLogin } from '../middleware/auth.js';
+import { isPushEndpoint } from '../utils/pushHosts.js';
 import { Announcement } from '../models/Announcement.js';
 import { Notification } from '../models/Notification.js';
 import { PushSubscription } from '../models/PushSubscription.js';
@@ -21,6 +22,7 @@ notificationRoutes.use(requireLogin, (req, res, next) => {
 });
 
 const LIMIT = 50;
+const MAX_DEVICES = 10;
 
 // The first time someone opens this, everything older counts as already seen,
 // so a long-time user is not greeted by hundreds of "unread" items.
@@ -81,11 +83,15 @@ notificationRoutes.get('/push', async (req, res) => {
 notificationRoutes.post('/push', async (req, res) => {
   if (!pushEnabled) throw new check.HttpError(503, 'Push notifications are not set up on this server.');
   const { endpoint, keys } = req.body ?? {};
-  if (typeof endpoint !== 'string' || !/^https:\/\//.test(endpoint) || endpoint.length > 1000) {
+  if (!isPushEndpoint(endpoint)) {
     throw new check.HttpError(400, 'That device cannot receive push notifications.');
   }
   if (typeof keys?.p256dh !== 'string' || typeof keys?.auth !== 'string') {
     throw new check.HttpError(400, 'That device cannot receive push notifications.');
+  }
+  // One person only needs a few devices; this stops the list from growing without limit.
+  if (!(await PushSubscription.exists({ endpoint })) && (await PushSubscription.countDocuments({ user: req.user._id })) >= MAX_DEVICES) {
+    throw new check.HttpError(400, 'You have registered too many devices. Remove one first.');
   }
   // A device belongs to whoever signed in on it last.
   await PushSubscription.findOneAndUpdate(

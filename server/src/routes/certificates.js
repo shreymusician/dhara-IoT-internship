@@ -41,7 +41,7 @@ certificateRoutes.get('/verify/:code', lookups, async (req, res) => {
   res.json({ certificate: present(found) });
 });
 
-certificateRoutes.use(requireLogin);
+certificateRoutes.use(requireLogin, requireRole('admin', 'mentor', 'intern'));
 
 certificateRoutes.get('/', async (req, res) => {
   const filter = req.user.role === 'intern' ? { intern: req.user._id } : {};

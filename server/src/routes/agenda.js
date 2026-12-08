@@ -1,7 +1,7 @@
 // The Agenda: a calendar of your own events plus the assignment deadlines that concern you.
 // Everyone (Cohort Admin, mentors and interns) sees only their own entries.
 import { Router } from 'express';
-import { requireLogin } from '../middleware/auth.js';
+import { requireLogin, requireRole } from '../middleware/auth.js';
 import { AGENDA_KINDS, AgendaEvent } from '../models/AgendaEvent.js';
 import { Assignment } from '../models/Assignment.js';
 import { Session } from '../models/Session.js';
@@ -10,7 +10,8 @@ import * as check from '../utils/http.js';
 import { statusOf, today } from '../utils/progress.js';
 
 export const agendaRoutes = Router();
-agendaRoutes.use(requireLogin);
+// Only approved members: meeting links are not for applicants or deactivated accounts.
+agendaRoutes.use(requireLogin, requireRole('admin', 'mentor', 'intern'));
 
 // One person may keep this many entries, so the calendar can never grow without limit.
 const MAX_EVENTS = 1000;

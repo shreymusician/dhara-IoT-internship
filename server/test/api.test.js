@@ -1924,3 +1924,67 @@ test('certificates: staff issue them, interns see only their own, anyone can ver
   assert.equal((await admin('DELETE', `/certificates/${cert.id}`)).status, 200);
   assert.equal((await client()('GET', `/certificates/verify/${cert.code}`)).status, 404);
 });
+
+test('security: accounts that are not approved cannot see meetings or certificates', async () => {
+  const day = today();
+  const range = `from=${day}&to=${day}`;
+  // A meeting with a join link exists.
+  const made = await admin('POST', '/attendance', { title: 'Private sync', date: day, link: 'https://meet.example.com/secret-room' });
+  assert.equal(made.status, 201);
+
+  const waiting = await person('intern', 'Waiting Person', 'sec-waiting@dhara.test', { pending: true });
+  const rejected = await person('intern', 'Rejected Person', 'sec-rejected@dhara.test', { pending: true, rejected: true });
+  const gone = await person('mentor', 'Former Mentor', 'sec-former@dhara.test', { active: false });
+  for (const who of [waiting, rejected, gone]) {
+    const name = who.user.name;
+    assert.equal((await who.session('GET', `/agenda?${range}`)).status, 403, `${name} must not read the agenda`);
+    assert.equal((await who.session('GET', '/agenda/upcoming')).status, 403, `${name} must not read upcoming`);
+    assert.equal((await who.session('POST', '/agenda', { title: 'x', date: day })).status, 403, `${name} must not write`);
+    assert.equal((await who.session('GET', '/certificates')).status, 403, `${name} must not list certificates`);
+  }
+  // An approved intern still can.
+  const ok = await loginAs({ email: DEMO.interns[0].email, password: DEMO.internPassword });
+  assert.equal((await ok('GET', `/agenda?${range}`)).status, 200);
+  await admin('DELETE', `/attendance/${made.body.session?._id ?? made.body._id}`);
+});
+
+test('security: only real push-service addresses are accepted for notifications', async () => {
+  const { isPushEndpoint } = await import('../src/utils/pushHosts.js');
+  for (const good of [
+    'https://fcm.googleapis.com/fcm/send/abc',
+    'https://updates.push.services.mozilla.com/wpush/v2/abc',
+    'https://wns2-par02p.notify.windows.com/w/?token=abc',
+    'https://web.push.apple.com/abc',
+  ]) {
+    assert.equal(isPushEndpoint(good), true, good);
+  }
+  for (const bad of [
+    'http://fcm.googleapis.com/x', // not https
+    'https://127.0.0.1/x',
+    'https://localhost/x',
+    'https://169.254.169.254/latest/meta-data',
+    'https://internal.example.com/hook',
+    'https://fcm.googleapis.com.evil.example/x', // look-alike
+    'https://evilfcm.googleapis.com@evil.example/x', // credentials trick
+    'https://fcm.googleapis.com:8443/x', // odd port
+    'not a url',
+  ]) {
+    assert.equal(isPushEndpoint(bad), false, bad);
+  }
+});
+
+test('security: easy-to-guess passwords are refused', async () => {
+  const { password } = await import('../src/utils/http.js');
+  for (const weak of ['password123', '1234567890', 'aaaaaaaaaaaa', 'qwertyuiop', 'Password1234']) {
+    assert.throws(() => password(weak), /too easy to guess|at least 10/, weak);
+  }
+  assert.equal(password('Rain-Falls-On-Hills-7'), 'Rain-Falls-On-Hills-7');
+});
+
+test('security: answers are never cached and risky browser features are switched off', async () => {
+  const res = await fetch(`http://127.0.0.1:${server.address().port}/api/health`);
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+  assert.match(res.headers.get('permissions-policy'), /camera=\(\)/);
+  assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(res.headers.get('access-control-allow-origin'), null, 'no other website may read the API');
+});

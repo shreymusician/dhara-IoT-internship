@@ -29,9 +29,19 @@ export function email(value) {
   return clean;
 }
 
+// Passwords that attackers try first. Matching is on lower case.
+const COMMON = new Set([
+  '1234567890', '0123456789', '12345678910', '1q2w3e4r5t', 'qwertyuiop', 'asdfghjkl', 'abcdefghij', 'iloveyou123',
+]);
+const COMMON_WORD = /^(password|passw0rd|qwerty|letmein|welcome|admin|iloveyou|dhara|internship|changeme)[\d\W_]*$/;
+
 export function password(value, label = 'Password') {
   if (typeof value !== 'string' || value.length < 10) {
     throw new HttpError(400, `${label} must be at least 10 characters.`);
+  }
+  const lower = value.toLowerCase();
+  if (COMMON.has(lower) || COMMON_WORD.test(lower) || new Set(lower).size <= 3) {
+    throw new HttpError(400, `${label} is too easy to guess. Use a few unrelated words, with numbers or symbols.`);
   }
   // bcrypt only reads the first 72 bytes of a password.
   if (Buffer.byteLength(value) > 72) throw new HttpError(400, `${label} is too long.`);

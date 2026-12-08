@@ -11,6 +11,7 @@ import { seen } from './utils/presence.js';
 const PATH = '/api/live';
 const HEARTBEAT_MS = 30000; // finds connections that silently died (phone asleep)
 const GATHER_MS = 10; // several changes at once become one message
+const MAX_PER_USER = 10; // open pages per person; stops one account from holding thousands of connections
 const PRESENCE_MS = 500; // people switching apps quickly become one message
 const readCookies = cookieParser();
 const sockets = new Set();
@@ -90,6 +91,7 @@ export function attachLive(server) {
       if (!sameWebsite(req)) return refuse('403 Forbidden');
       const session = await loggedIn(req);
       if (!session) return refuse('401 Unauthorized');
+      if ([...sockets].filter((s) => s.userId === session.user.id).length >= MAX_PER_USER) return refuse('429 Too Many Requests');
       live.handleUpgrade(req, connection, head, (socket) => {
         socket.alive = true;
         socket.staff = session.user.role !== 'intern';
