@@ -1,7 +1,7 @@
 // OpenAI, Google Gemini, OpenRouter, Groq and NVIDIA accept the same kind of
 // request, so one adapter serves them all. Only the address and a few details differ.
 import { decryptSecret } from '../utils/aiVault.js';
-import { AIProviderError } from './providerContract.js';
+import { AIProviderError, readDetail } from './providerContract.js';
 import { rankModels } from './ranking.js';
 
 const MAX_TOKENS = 1500;
@@ -9,16 +9,17 @@ const MAX_TOKENS = 1500;
 // Turns an unsuccessful answer into one of our error categories.
 async function failure(name, response) {
   let status = response.status;
+  const body = await response.text().catch(() => '');
   // Google answers a wrong key with 400 instead of 401.
-  if (status === 400 && /api[ _]key/i.test(await response.text().catch(() => ''))) status = 401;
+  if (status === 400 && /api[ _]key/i.test(body)) status = 401;
   const retryAfter = Number(response.headers?.get?.('retry-after'));
   const wait = { status, retryAfterMs: retryAfter > 0 ? retryAfter * 1000 : null };
-  if (status === 401) return new AIProviderError('authentication_failure', `The ${name} key is invalid.`, { status });
+  if (status === 401) return new AIProviderError('authentication_failure', `The ${name} key is invalid.`, { status, detail: readDetail(body) });
   if (status === 402) return new AIProviderError('quota_exhaustion', `${name} has no credit left.`, wait);
   if (status === 429) return new AIProviderError('rate_limit', `${name} is rate-limited or out of quota.`, wait);
   if (status >= 500) return new AIProviderError('provider_unavailable', `${name} is unavailable.`, { status });
   // Includes 403, 404 and 410: often just this one model, so another may work.
-  return new AIProviderError('invalid_request', `${name} rejected the request.`, { status });
+  return new AIProviderError('invalid_request', `${name} rejected the request.`, { status, detail: readDetail(body) });
 }
 
 function parseLine(line) {
@@ -120,6 +121,6 @@ export async function confirm(models, ask) {
       last = error;
     }
   }
-  if (last?.status === 403) throw new AIProviderError('authentication_failure', 'The key was refused.');
+  if (last?.status === 403) throw new AIProviderError('authentication_failure', 'The key was refused.', { status: 403, detail: last.detail });
   throw last;
 }

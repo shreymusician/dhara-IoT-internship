@@ -89,7 +89,11 @@ function safeProviderError(error) {
       safety_refusal: 'The provider declined the request.',
       malformed_response: 'The provider returned an unreadable response.',
     };
-    return { code: error.category, message: messages[error.category] || 'The provider request failed.' };
+    let message = messages[error.category] || 'The provider request failed.';
+    if (error.category === 'authentication_failure') {
+      message += `${error.detail ? ` ${error.detail.replace(/\.?$/, '.')}` : ''} Copy the key again without spaces and save it again.`;
+    }
+    return { code: error.category, message };
   }
   return { code: 'provider_unavailable', message: 'The provider request failed.' };
 }
@@ -131,7 +135,12 @@ aiRoutes.get('/config', async (req, res) => {
 
 aiRoutes.put('/credentials/:provider', async (req, res) => {
   const provider = providerFrom(req.params.provider);
-  const secret = text(req.body?.secret, 'API key', { max: 512 });
+  // People often paste a key with quotes, a "Bearer " prefix or a line break; none belongs to the key.
+  const secret = text(req.body?.secret, 'API key', { max: 600 })
+    .replace(/^bearer\s+/i, '')
+    .replace(/^["'`]+|["'`]+$/g, '')
+    .replace(/[\s​-‍﻿]+/g, '');
+  if (!secret) throw new HttpError(400, 'API key is required.');
   let accountId = '';
   if (provider.needsAccountId) {
     accountId = text(req.body?.accountId || config.ai.cloudflareAccountId, 'Cloudflare account ID', {

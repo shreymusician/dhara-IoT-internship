@@ -1,6 +1,6 @@
 import { config } from '../config.js';
 import { decryptSecret } from '../utils/aiVault.js';
-import { AIProviderError } from './providerContract.js';
+import { AIProviderError, readDetail } from './providerContract.js';
 
 export const cloudflareProvider = {
   id: 'cloudflare',
@@ -50,8 +50,14 @@ export const cloudflareProvider = {
 
     const retryAfterHeader = response.headers?.get?.('retry-after');
     if (response.status === 401 || response.status === 403) {
+      const said = readDetail(await response.text().catch(() => ''));
+      const hint =
+        response.status === 401
+          ? 'Cloudflare did not accept this API token. Create an API token (not the Global API Key) from the "Workers AI" template.'
+          : 'The token may be missing the Workers AI permission, or the account ID may be wrong.';
       throw new AIProviderError('authentication_failure', 'The Cloudflare credential is invalid.', {
         status: response.status,
+        detail: said ? `${said}. ${hint}` : hint,
       });
     }
     if (response.status === 429) {

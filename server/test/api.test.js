@@ -1850,3 +1850,32 @@ test('meetings: schedule, 5-minute check-in link, feedback and automatic absence
   }
   await Session.deleteOne({ _id: id });
 });
+
+test('AI keys pasted with quotes, a Bearer prefix or spaces are cleaned, and refusals say why', async () => {
+  const sha = (text) => crypto.createHash('sha256').update(text).digest('hex').slice(-8);
+  const saved = await admin('PUT', '/ai/credentials/groq', { secret: '  "Bearer gsk_abc 123\n456"  ' });
+  assert.equal(saved.status, 200);
+  assert.equal(saved.body.credential.fingerprint, `...${sha('gsk_abc123456')}`);
+  await admin('DELETE', '/ai/credentials/groq');
+
+  const before = { ...config.ai };
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    if (!String(url).startsWith('https://api.cloudflare.com/')) return realFetch(url, options);
+    return new Response(JSON.stringify({ errors: [{ message: 'Authentication error' }] }), { status: 403 });
+  };
+  try {
+    Object.assign(config.ai, { enabled: true });
+    await admin('PUT', '/ai/credentials/cloudflare', { secret: 'fake', accountId: 'fake-account' });
+    const refused = await admin('POST', '/ai/credentials/cloudflare/test');
+    assert.equal(refused.status, 400);
+    assert.match(refused.body.error, /invalid or revoked/);
+    assert.match(refused.body.error, /Authentication error/);
+    assert.match(refused.body.error, /Workers AI permission/);
+    assert.doesNotMatch(refused.body.error, /fake/);
+  } finally {
+    globalThis.fetch = realFetch;
+    Object.assign(config.ai, before);
+    await admin('DELETE', '/ai/credentials/cloudflare');
+  }
+});
