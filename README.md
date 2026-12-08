@@ -32,6 +32,18 @@ Built for DHARA, an initiative of Anita Humanitarian Foundation.
 </tr>
 </table>
 
+## 📸 Screenshots
+
+Made-up demo data from the local practice database.
+
+| | |
+|---|---|
+| ![Landing page](docs/screenshots/01-landing.png)<br>**Landing page** | ![Cohort Admin dashboard](docs/screenshots/02-admin-dashboard.png)<br>**Cohort Admin dashboard** |
+| ![Interns and join requests](docs/screenshots/03-interns.png)<br>**Interns and join requests** | ![Reviewing a submission](docs/screenshots/04-review.png)<br>**Reviewing a submission** |
+| ![Intern dashboard](docs/screenshots/05-intern-dashboard.png)<br>**Intern dashboard** | ![Dhara Quiz in progress](docs/screenshots/06-quiz.png)<br>**Dhara Quiz in progress** |
+| ![Agenda calendar](docs/screenshots/07-agenda.png)<br>**Agenda calendar** | ![Dark mode](docs/screenshots/08-dark-mode.png)<br>**Dark mode** |
+| ![On a phone (intern view)](docs/screenshots/09-mobile.png)<br>**On a phone (intern view)** |  |
+
 ## 👥 Who does what
 
 | 👑 Cohort Admin | 🧭 Mentor | 🎓 Intern |
