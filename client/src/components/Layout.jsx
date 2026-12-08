@@ -80,6 +80,12 @@ export default function Layout() {
   // Everyone edits their own details and password here.
   const accountLink = ['/account', 'My account'];
 
+  // Which part of the app this page belongs to decides its accent colour (see signed-in.css).
+  const onPage = (to) => pathname === to || pathname.startsWith(`${to}/`);
+  const section = pathname.startsWith('/account')
+    ? 'you'
+    : groups.find(([, links]) => links.some(([to]) => to !== '/' && onPage(to)))?.[0].toLowerCase() || 'home';
+
   // Close the panel after moving to another page.
   useEffect(() => menu.current?.close(), [pathname]);
 
@@ -114,7 +120,7 @@ export default function Layout() {
           </svg>
         </button>
         <img src="/logo.png" alt="DHARA" className="brand" />
-        <nav aria-label="Main">{groups.flatMap(([, links]) => links).map((link) => navLink(link))}</nav>
+        <nav aria-label="Main">{groups.flatMap(([title, links]) => links.map((link) => navLink(link, title.toLowerCase())))}</nav>
         <div className="who">
           <ThemeSwitch compact />
           <Link to="/account" className="avatar-link" aria-label="My account" title="My account">
@@ -145,7 +151,7 @@ export default function Layout() {
         </p>
         {navLink(accountLink, 'you')}
       </SideMenu>
-      <main id="content" tabIndex={-1}>
+      <main id="content" tabIndex={-1} data-section={section}>
         <Outlet />
       </main>
       <footer>

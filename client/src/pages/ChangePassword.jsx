@@ -44,7 +44,7 @@ export default function ChangePassword({ forced = false }) {
         <PasswordField label="Repeat new password" name="repeat" autoComplete="new-password" minLength={10} />
         <ErrorText>{error}</ErrorText>
         {saved && <p className="success">Password changed.</p>}
-        <button disabled={busy}>{busy ? 'Saving…' : 'Save password'}</button>
+        <button className="btn-save" disabled={busy}>{busy ? 'Saving…' : 'Save password'}</button>
         {forced && (
           <button type="button" className="ghost" onClick={logout}>
             Log out

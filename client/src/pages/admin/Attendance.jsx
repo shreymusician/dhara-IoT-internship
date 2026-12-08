@@ -64,7 +64,7 @@ function SessionForm({ session, interns, onDone, onCancel }) {
       ))}
       <ErrorText>{action.error}</ErrorText>
       <div className="actions">
-        <button disabled={action.busy || people.length === 0}>Save attendance</button>
+        <button className="btn-save" disabled={action.busy || people.length === 0}>Save attendance</button>
         <button type="button" className="ghost" onClick={onCancel}>
           Cancel
         </button>
@@ -100,7 +100,7 @@ export default function Attendance() {
   return (
     <>
       <PageHead title="Attendance" text="Record who came to each session. The newest is listed first.">
-        {!editing && <button onClick={() => setEditing('new')}>+ New session</button>}
+        {!editing && <button className="btn-add" onClick={() => setEditing('new')}>New session</button>}
       </PageHead>
       {editing && (
         <SessionForm
@@ -137,7 +137,7 @@ export default function Attendance() {
                   <td data-label="Absent">{count(s, 'absent')}</td>
                   <td data-label="">
                     <div className="actions">
-                      <button className="ghost" onClick={() => setEditing(s)}>
+                      <button className="btn-edit" onClick={() => setEditing(s)}>
                         Edit
                       </button>
                       <button className="danger" onClick={() => remove(s)} disabled={action.busy}>

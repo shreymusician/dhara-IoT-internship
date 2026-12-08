@@ -32,35 +32,124 @@ html.signed-in .group-title { font-size: 0.82rem; text-transform: uppercase; let
   html.signed-in h1 { font-size: 1.8rem; }
 }
 
-/* Resting cards and tiles already have a border; a tight edge shadow replaces the big soft glow.
-   Floating things (menu, popups, sticky bars, hover) keep their own deeper shadows. */
-html.signed-in { --shadow: 0 1px 2px rgb(15 61 46 / 8%); }
+/* ---------- colour: green is the brand, not the whole page ----------
+   Green stays for the logo, progress and "go" actions. Everything else borrows a friend:
+   sky blue, sunny amber, plum and coral, each tied to what the thing means. Each part of
+   the app also has its own colour (the same ones the phone menu already used):
+   Home green, People blue, Work amber, Updates plum, You slate. */
+html.signed-in {
+  --forest: #1c2e3b;   /* ink: text and headlines (deep slate-blue, not dark green) */
+  --paper: #f8f4ec;    /* warm cream page */
+  --line: #e6dfd1;
+  --muted: #5b6a75;
+  --shadow: 0 1px 2px rgb(40 50 60 / 8%);
+  --sky: #1f78bd;  --sky-soft: #e4f0fa;
+  --plum: #6f4fb8; --plum-soft: #eee9fa;
+  --coral: #d65a42; --coral-soft: #fbe8e3;
+  --sun-soft: #fdf1d3;
+  --slate: #5b6b78; --slate-soft: #eceff2;
+  --section: #1f9a62; --section-deep: #0f6b43; --section-soft: #e3f4e6; --section-ink: #fff;
+}
+html.signed-in main[data-section='people'] { --section: #2b86d0; --section-deep: #1d5f99; --section-soft: #e4f0fa; }
+html.signed-in main[data-section='work'] { --section: #f0b13a; --section-deep: #8a5a00; --section-soft: #fdf1d3; --section-ink: #2f1e00; }
+html.signed-in main[data-section='updates'] { --section: #7c5cc4; --section-deep: #5b3fa3; --section-soft: #eee9fa; }
+html.signed-in main[data-section='you'] { --section: #6b7b88; --section-deep: #3d4b57; --section-soft: #eceff2; }
 
-/* Buttons: one clear ladder instead of identical pills.
-   main action = solid dark green, secondary = quiet outline, danger = red outline,
-   final delete = solid red, "needs changes" = solid amber. Chips and badges stay pills,
-   so a button never looks like a label. Menu, step bar, dropdown and password buttons keep their own look. */
+/* a soft blue and amber glow in the corners keeps the cream page from feeling flat */
+html.signed-in body {
+  background:
+    radial-gradient(900px 420px at 92% -8%, rgb(43 134 208 / 9%), transparent 65%),
+    radial-gradient(800px 420px at -8% 4%, rgb(240 177 58 / 10%), transparent 65%),
+    var(--paper);
+  background-attachment: fixed;
+}
+html.signed-in main :where(a:not([class])) { color: var(--sky); }
+html.signed-in .notice { background: var(--sky-soft); border-left-color: var(--sky); }
+html.signed-in .who a.active { background: var(--slate-soft); }
+
+/* the top bar: the open page lights up in its own colour */
+html.signed-in .topbar nav a.active { background: var(--brand-gradient); color: #fff; }
+html.signed-in .topbar nav a[data-group='people'].active { background: linear-gradient(135deg, #3b97dd, #1d6aa8); }
+html.signed-in .topbar nav a[data-group='work'].active { background: linear-gradient(135deg, #f5c04f, #e09a1c); color: #2f1e00; }
+html.signed-in .topbar nav a[data-group='updates'].active { background: linear-gradient(135deg, #8a6ad0, #5b3fa3); }
+
+/* page titles get a little bar in the colour of their section */
+html.signed-in .page-head h1::after { content: ''; display: block; width: 46px; height: 5px; margin-top: 0.4rem; border-radius: 5px; background: var(--section); }
+html.signed-in .group-title, html.signed-in .topic { color: var(--section-deep); }
+
+/* stat tiles: the colour says what the number means */
+html.signed-in .tile { border-top-color: var(--tone, var(--section)); }
+html.signed-in .tile strong { color: var(--tone-deep, var(--forest)); }
+html.signed-in .tile[data-tone='green'] { --tone: #22a064; --tone-deep: #0f6b43; }
+html.signed-in .tile[data-tone='sky'] { --tone: #2b86d0; --tone-deep: #1d5f99; }
+html.signed-in .tile[data-tone='amber'] { --tone: #f0b13a; --tone-deep: #8a5a00; }
+html.signed-in .tile[data-tone='coral'] { --tone: #e0614a; --tone-deep: #b23c27; }
+html.signed-in .tile[data-tone='plum'] { --tone: #7c5cc4; --tone-deep: #5b3fa3; }
+html.signed-in .tile[data-tone='slate'] { --tone: #8794a0; --tone-deep: #46545f; }
+html.signed-in .tile.attention, html.signed-in .inside .tile.attention { --tone: #f0b13a; --tone-deep: #8a5a00; background: var(--sun-soft); }
+html.signed-in .tile.urgent, html.signed-in .inside .tile.urgent { --tone: #e0614a; --tone-deep: #b23c27; background: var(--coral-soft); }
+html.signed-in .tile.link:hover { border-color: var(--tone, var(--section)); }
+
+/* ---------- buttons: every kind of action has its own look ----------
+   The base button reads its colours from small variables (--b1/--b2 gradient, --bb background,
+   --bi text, --be edge, --bs shadow, --br corner), so each kind below only changes those.
+     plain / add  green     the main "go" action          save     blue       keeping something
+     approve      leaf      saying yes                    review   plum       opening something to judge
+     send         teal      sending to someone            start    plum pill  beginning the quiz
+     edit         sand      changing something            download blue tint  getting a file
+     warn         amber     asking for changes            danger   coral tint careful, outline
+     destroy      coral     the final delete              ghost    outline    cancel and the rest
+   Menu, step bar, dropdown, password and quiet buttons keep their own look. */
 html.signed-in :is(button, a.button):not(.menu-button, .side-close, .text-button, .photo-button, .custom-select-backdrop, .custom-select-trigger, .step-bar button, .custom-select-options button, .password-box button, .quiet) {
-  border-radius: 8px;
-  box-shadow: none;
-  transition: background-color 0.12s, border-color 0.12s;
+  background: var(--bb, linear-gradient(135deg, var(--b1, #22a064), var(--b2, #12756f)));
+  color: var(--bi, #fff);
+  border: 1px solid var(--be, transparent);
+  border-radius: var(--br, 12px);
+  box-shadow: var(--bs, 0 3px 0 color-mix(in srgb, var(--b2, #12756f) 78%, #000), 0 9px 16px -8px color-mix(in srgb, var(--b2, #12756f) 60%, transparent));
+  transition: transform 0.12s, box-shadow 0.12s, filter 0.12s, background-color 0.12s;
 }
-html.signed-in :is(button, a.button):not(.ghost, .danger, .destroy, .warn, .menu-button, .side-close, .text-button, .photo-button, .custom-select-backdrop, .custom-select-trigger, .step-bar button, .custom-select-options button, .password-box button, .quiet, .sent) {
-  background: var(--forest);
-  border-color: var(--forest);
+html.signed-in :is(button, a.button):not(.menu-button, .side-close, .text-button, .photo-button, .custom-select-backdrop, .custom-select-trigger, .step-bar button, .custom-select-options button, .password-box button, .quiet):not(:disabled):hover { transform: translateY(-1px); filter: brightness(1.07); }
+html.signed-in :is(button, a.button):not(.menu-button, .side-close, .text-button, .photo-button, .custom-select-backdrop, .custom-select-trigger, .step-bar button, .custom-select-options button, .password-box button, .quiet):not(:disabled):active { transform: translateY(2px); filter: none; box-shadow: var(--bs, 0 1px 0 color-mix(in srgb, var(--b2, #12756f) 78%, #000)); }
+html.signed-in :is(button, a.button):disabled { box-shadow: none; }
+
+html.signed-in .ghost { --bb: transparent; --bi: var(--forest); --be: #b8c2ca; --bs: none; }
+html.signed-in .ghost:not(:disabled):hover { --bb: var(--slate-soft); }
+html.signed-in .danger:not(.quiet) { --bb: var(--coral-soft); --bi: #b23c27; --be: #efb9ae; --bs: none; }
+html.signed-in .danger:not(.quiet):not(:disabled):hover { --bb: #f8d6ce; }
+html.signed-in .destroy { --b1: #e8705a; --b2: #b8402b; }
+html.signed-in .warn { --b1: #f6bf4a; --b2: #d98a12; --bi: #2f1e00; }
+html.signed-in .sent { --bb: var(--slate-soft); --bi: var(--slate); --be: transparent; --bs: none; }
+
+html.signed-in .btn-add { --br: 999px; }
+html.signed-in .btn-save, html.signed-in .btn-info { --b1: #3b97dd; --b2: #1d6aa8; }
+html.signed-in .btn-approve { --b1: #43bd78; --b2: #1d8a4f; }
+html.signed-in .btn-review { --b1: #8a6ad0; --b2: #5b3fa3; }
+html.signed-in .btn-send { --b1: #1fb3a8; --b2: #0e7c86; }
+html.signed-in .btn-start { --b1: #8a6ad0; --b2: #5b3fa3; --br: 999px; padding: 0.7rem 1.6rem; font-size: 1.05rem; }
+html.signed-in .btn-edit { --bb: var(--sun-soft); --bi: #7a4f00; --be: #f0d28a; --bs: none; }
+html.signed-in .btn-edit:not(:disabled):hover { --bb: #fbe7b0; }
+html.signed-in .btn-download { --bb: var(--sky-soft); --bi: #1b5f98; --be: #b9d7ee; --bs: none; }
+html.signed-in .btn-download:not(:disabled):hover { --bb: #d3e8f7; }
+
+/* the little icon in front of each kind of button */
+html.signed-in :is(button, a.button)[class*='btn-']:not(.btn-info)::before {
+  content: ''; display: inline-block; width: 1.05em; height: 1.05em; margin-right: 0.45em; vertical-align: -0.16em;
+  background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat;
 }
-html.signed-in :is(button, a.button):not(.ghost, .danger, .destroy, .warn, .menu-button, .side-close, .text-button, .photo-button, .custom-select-backdrop, .custom-select-trigger, .step-bar button, .custom-select-options button, .password-box button, .quiet, .sent):not(:disabled):hover {
-  background: var(--emerald);
-  border-color: var(--emerald);
-  box-shadow: none;
+html.signed-in .btn-add { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 5v14M5 12h14' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+html.signed-in .btn-save { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+html.signed-in .btn-approve { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+html.signed-in .btn-review { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+html.signed-in .btn-send { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M21 3L10 14M21 3l-7 18-4-8-8-4 19-6z' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+html.signed-in .btn-start { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5l11 7-11 7z' fill='black'/%3E%3C/svg%3E"); }
+html.signed-in .btn-edit { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+html.signed-in .btn-download { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 4v11M7 11l5 5 5-5M5 20h14' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+
+/* filter tabs (Reviews): the chosen one takes the colour of its section */
+html.signed-in .tabs > button:not(.ghost) { --bb: var(--section); --bi: var(--section-ink); --br: 999px; --bs: 0 4px 10px -4px var(--section); }
+html.signed-in .tabs > button { --br: 999px; }
+
+@media (prefers-reduced-motion: reduce) {
+  html.signed-in :is(button, a.button):not(.menu-button, .side-close, .text-button, .photo-button, .custom-select-backdrop, .custom-select-trigger, .step-bar button, .custom-select-options button, .password-box button, .quiet) { transition: none; }
+  html.signed-in :is(button, a.button):not(.menu-button, .side-close, .text-button, .photo-button, .custom-select-backdrop, .custom-select-trigger, .step-bar button, .custom-select-options button, .password-box button, .quiet):not(:disabled):hover, html.signed-in :is(button, a.button):not(.menu-button, .side-close, .text-button, .photo-button, .custom-select-backdrop, .custom-select-trigger, .step-bar button, .custom-select-options button, .password-box button, .quiet):not(:disabled):active { transform: none; }
 }
-html.signed-in :is(button, a.button).ghost {
-  background: transparent;
-  color: var(--forest);
-  border-color: #a9bfb2;
-}
-html.signed-in :is(button, a.button).ghost:not(:disabled):hover { background: var(--mint); border-color: var(--forest); box-shadow: none; }
-html.signed-in button.danger:not(.quiet) { background: transparent; border-color: #d9a89f; }
-html.signed-in button.danger:not(.quiet):not(:disabled):hover { background: #fbe3de; border-color: var(--red); box-shadow: none; }
-html.signed-in button.destroy:not(:disabled):hover { background: #8c2615; box-shadow: none; }
-html.signed-in button.warn:not(:disabled):hover { background: #5f3d00; box-shadow: none; }

@@ -67,13 +67,13 @@ export default function JoinRequests({ onApproved }) {
               </div>
               <div className="actions request-actions">
                 <button
-                  className={person.quiz.sentAt ? 'ghost sent' : 'send'}
+                  className={person.quiz.sentAt ? 'btn-send sent' : 'btn-send'}
                   onClick={() => sendQuiz(person)}
                   disabled={action.busy || Boolean(person.quiz.sentAt)}
                 >
                   {person.quiz.sentAt ? '✓ Quiz sent' : 'Send Dhara Quiz'}
                 </button>
-                <button className={person.quiz.completed ? '' : 'ghost'} onClick={() => approve(person)} disabled={action.busy}>
+                <button className={person.quiz.completed ? 'btn-approve' : 'btn-approve ghost'} onClick={() => approve(person)} disabled={action.busy}>
                   Approve
                 </button>
                 <button className="danger" onClick={() => reject(person)} disabled={action.busy}>

@@ -52,7 +52,7 @@ function DeviceSettings() {
       <p className="muted small">{PUSH_TEXT[push]}</p>
       {(push === 'on' || push === 'off') && (
         <div className="actions">
-          <button type="button" className={push === 'on' ? 'ghost' : ''} onClick={togglePush} disabled={action.busy}>
+          <button type="button" className={push === 'on' ? 'ghost' : 'btn-info'} onClick={togglePush} disabled={action.busy}>
             {push === 'on' ? 'Turn off push' : 'Turn on push'}
           </button>
         </div>
@@ -100,7 +100,7 @@ export default function Notifications() {
   return (
     <>
       <PageHead title="Notifications" text="New posts, assignments and reviews, newest first.">
-        {isStaff(user) && !adding && <button onClick={() => setAdding(true)}>+ New announcement</button>}
+        {isStaff(user) && !adding && <button className="btn-add" onClick={() => setAdding(true)}>New announcement</button>}
       </PageHead>
       {adding && (
         <form className="card form" onSubmit={post}>
@@ -113,7 +113,7 @@ export default function Notifications() {
             <textarea name="message" rows={4} maxLength={3000} required />
           </label>
           <div className="actions">
-            <button disabled={action.busy}>Post to everyone</button>
+            <button className="btn-send" disabled={action.busy}>Post to everyone</button>
             <button type="button" className="ghost" onClick={() => setAdding(false)}>
               Cancel
             </button>

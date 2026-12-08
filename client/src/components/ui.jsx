@@ -25,6 +25,26 @@ export const ProgressBar = ({ counts }) => (
 
 // With "to", the tile is also a link. With "alert", it turns amber when the number
 // is above zero, or red with alert="urgent".
+// The colour of a tile says what its number means.
+const TONES = {
+  Approved: 'green',
+  'Waiting for review': 'sky',
+  'Needs changes': 'amber',
+  'Not started': 'slate',
+  Overdue: 'coral',
+  'Join requests': 'plum',
+  Mentors: 'sky',
+  'Active interns': 'green',
+  Assignments: 'amber',
+  Interns: 'plum',
+  'Online now': 'green',
+  'Logged in today': 'sky',
+  'Attendance %': 'sky',
+  Present: 'green',
+  Late: 'amber',
+  Absent: 'coral',
+};
+
 export function StatTile({ label, value, to, alert = false }) {
   const content = (
     <>
@@ -33,9 +53,10 @@ export function StatTile({ label, value, to, alert = false }) {
     </>
   );
   const tone = alert && value > 0 ? (alert === 'urgent' ? ' urgent' : ' attention') : '';
-  if (!to) return <div className={`tile${tone}`}>{content}</div>;
+  const colour = TONES[label];
+  if (!to) return <div className={`tile${tone}`} data-tone={colour}>{content}</div>;
   return (
-    <Link to={to} className={`tile link${tone}`}>
+    <Link to={to} className={`tile link${tone}`} data-tone={colour}>
       {content}
     </Link>
   );

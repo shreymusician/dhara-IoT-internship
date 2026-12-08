@@ -296,7 +296,7 @@ export default function TakeQuiz({ attempt, maxViolations, onState }) {
         {/* Our own question box: the browser's pop-up could look like leaving the test. */}
         {confirming ? (
           <div className="actions">
-            <button type="button" onClick={submit} disabled={sending}>
+            <button type="button" className="btn-approve" onClick={submit} disabled={sending}>
               {sending ? 'Submitting…' : 'Yes, submit now'}
             </button>
             <button type="button" className="ghost" onClick={() => setConfirming(false)} disabled={sending}>

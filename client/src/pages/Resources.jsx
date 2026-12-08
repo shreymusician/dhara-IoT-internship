@@ -80,7 +80,7 @@ function AddForm({ topics, onDone, onCancel }) {
       </label>
       <ErrorText>{action.error}</ErrorText>
       <div className="actions">
-        <button disabled={action.busy}>{action.busy ? (mode === 'file' ? 'Uploading…' : 'Adding…') : 'Add resource'}</button>
+        <button className="btn-save" disabled={action.busy}>{action.busy ? (mode === 'file' ? 'Uploading…' : 'Adding…') : 'Add resource'}</button>
         <button type="button" className="ghost" onClick={onCancel} disabled={action.busy}>
           Cancel
         </button>
@@ -165,7 +165,7 @@ export default function Resources() {
   return (
     <>
       <PageHead title="Learning resources" text="Links, PDFs, pictures and documents, grouped by topic.">
-        {canAdd && !adding && <button onClick={() => setAdding(true)}>+ Add resource</button>}
+        {canAdd && !adding && <button className="btn-add" onClick={() => setAdding(true)}>Add resource</button>}
       </PageHead>
       {adding && (
         <AddForm

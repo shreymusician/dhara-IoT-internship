@@ -44,9 +44,9 @@ export default function Interns() {
   return (
     <>
       <PageHead title="Interns" text="People asking to join come first, then everyone in the internship.">
-        {cohortAdmin && !adding && <button onClick={() => setAdding(true)}>+ Add intern</button>}
+        {cohortAdmin && !adding && <button className="btn-add" onClick={() => setAdding(true)}>Add intern</button>}
         {/* A normal link: the browser downloads the file using your login */}
-        <a className="button ghost" href="/api/interns/export.csv" download>
+        <a className="button btn-download" href="/api/interns/export.csv" download>
           Download spreadsheet (CSV)
         </a>
       </PageHead>
@@ -80,7 +80,7 @@ export default function Interns() {
           </div>
           <ErrorText>{action.error}</ErrorText>
           <div className="actions">
-            <button disabled={action.busy}>{action.busy ? 'Adding…' : 'Add intern'}</button>
+            <button className="btn-save" disabled={action.busy}>{action.busy ? 'Adding…' : 'Add intern'}</button>
             <button type="button" className="ghost" onClick={() => setAdding(false)}>
               Cancel
             </button>

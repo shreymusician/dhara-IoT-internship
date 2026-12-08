@@ -204,6 +204,8 @@ the status page for applicants) switches the whole app between a light and a dar
 in the light look, and the choice is remembered on that device.
 The landing page, login and sign-up always stay light. Colours are in `client/src/dark.css`.
 
+**Colours and buttons (signed-in screens).** Green is the brand colour, not the whole page: pages are warm cream with slate-blue text, and each part of the app has its own accent (Home green, People blue, Work amber, Updates plum, You slate; set by `data-section` on `<main>`). Stat tiles are coloured by meaning (`data-tone`). Buttons are chosen by role with a class: `btn-add`, `btn-save`, `btn-approve`, `btn-review`, `btn-send`, `btn-start`, `btn-edit`, `btn-download`, plus `warn`, `danger`, `destroy` and `ghost`. All of it lives in `client/src/signed-in.css` (and the dark versions in `dark.css`).
+
 ### Due-date reminders ⏰
 
 An intern’s home page lists unfinished work that is due within 3 days. This is shown in the app only;

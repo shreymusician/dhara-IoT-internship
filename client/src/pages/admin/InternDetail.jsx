@@ -134,7 +134,7 @@ export default function InternDetail() {
         <ErrorText>{action.error}</ErrorText>
         {saved && <p className="success">Saved.</p>}
         <div className="actions">
-          <button disabled={action.busy}>Save batch</button>
+          <button className="btn-save" disabled={action.busy}>Save batch</button>
         </div>
       </form>
       )}
@@ -149,7 +149,7 @@ export default function InternDetail() {
         </p>
         <ErrorText>{action.error}</ErrorText>
         <div className="actions">
-          <button type="button" className={intern.active ? 'danger' : ''} onClick={toggleActive} disabled={action.busy}>
+          <button type="button" className={intern.active ? 'danger' : 'btn-approve'} onClick={toggleActive} disabled={action.busy}>
             {intern.active ? 'Deactivate intern' : 'Reactivate intern'}
           </button>
         </div>

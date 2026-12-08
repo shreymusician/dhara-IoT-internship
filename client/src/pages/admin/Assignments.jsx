@@ -32,7 +32,7 @@ export default function Assignments() {
   return (
     <>
       <PageHead title="Assignments" text="Open an assignment to see who has handed it in.">
-        {!adding && <button onClick={() => setAdding(true)}>+ New assignment</button>}
+        {!adding && <button className="btn-add" onClick={() => setAdding(true)}>New assignment</button>}
       </PageHead>
       {adding && <AssignmentForm submitLabel="Create and assign" onSave={create} onCancel={() => setAdding(false)} />}
       {notice && <p className="notice" role="status">{notice}</p>}

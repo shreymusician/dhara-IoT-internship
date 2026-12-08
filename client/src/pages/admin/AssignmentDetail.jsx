@@ -50,7 +50,7 @@ export default function AssignmentDetail() {
           <ErrorText>{action.error}</ErrorText>
           {canEdit ? (
             <div className="actions">
-              <button onClick={() => setEditing(true)}>Edit</button>
+              <button className="btn-edit" onClick={() => setEditing(true)}>Edit</button>
               <button className="danger" onClick={remove} disabled={action.busy}>
                 Delete
               </button>

@@ -67,7 +67,7 @@ export default function Review() {
         <ErrorText>{action.error}</ErrorText>
         {saved && <p className="success">Review saved. The intern can see it now.</p>}
         <div className="actions">
-          <button value="approved" disabled={action.busy || resubmitted}>
+          <button className="btn-approve" value="approved" disabled={action.busy || resubmitted}>
             Approve
           </button>
           <button value="needs_changes" className="warn" disabled={action.busy || resubmitted}>

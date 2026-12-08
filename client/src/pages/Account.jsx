@@ -93,7 +93,7 @@ function DetailsForm({ saved: account, options }) {
           Saved.
         </p>
       )}
-      <button disabled={action.busy || readingPhoto}>{action.busy ? 'Saving…' : 'Save details'}</button>
+      <button className="btn-save" disabled={action.busy || readingPhoto}>{action.busy ? 'Saving…' : 'Save details'}</button>
     </form>
   );
 }

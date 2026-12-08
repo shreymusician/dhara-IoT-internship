@@ -58,7 +58,7 @@ export default function Submissions() {
                       <StatusBadge status={s.status} />
                     </td>
                     <td data-label="">
-                      <Link to={`/submissions/${s._id}`} className="button ghost">
+                      <Link to={`/submissions/${s._id}`} className="button btn-review">
                         {status === 'submitted' ? 'Review' : 'Open'}
                       </Link>
                     </td>

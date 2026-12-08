@@ -85,7 +85,7 @@ export default function QuizOverview() {
       <section className="card">
         <div className="row-between">
           <h2>Applicants</h2>
-          <button onClick={() => send('/quiz/send-all')} disabled={action.busy || unsent.length === 0}>
+          <button className="btn-send" onClick={() => send('/quiz/send-all')} disabled={action.busy || unsent.length === 0}>
             {unsent.length ? `Send quiz to ${unsent.length} waiting` : 'Everyone has the quiz'}
           </button>
         </div>
@@ -135,7 +135,7 @@ export default function QuizOverview() {
                       </td>
                       <td data-label="" className="actions">
                         {!person.sentAt && (
-                          <button className="ghost" onClick={() => send(`/quiz/send/${person.id}`)} disabled={action.busy}>
+                          <button className="ghost btn-send" onClick={() => send(`/quiz/send/${person.id}`)} disabled={action.busy}>
                             Send quiz
                           </button>
                         )}

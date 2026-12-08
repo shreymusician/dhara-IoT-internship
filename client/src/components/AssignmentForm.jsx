@@ -96,7 +96,7 @@ export default function AssignmentForm({ initial, submitLabel, onSave, onCancel 
       </fieldset>
       <ErrorText>{error}</ErrorText>
       <div className="actions">
-        <button disabled={busy}>{busy ? 'Saving…' : submitLabel}</button>
+        <button className="btn-save" disabled={busy}>{busy ? 'Saving…' : submitLabel}</button>
         <button type="button" className="ghost" onClick={onCancel}>
           Cancel
         </button>

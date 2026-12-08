@@ -5,20 +5,32 @@
 */
 html.signed-in.dark {
   color-scheme: dark;  /* scrollbars, date pickers and checkboxes match */
-  --forest: #e4f2e9;   /* text and headlines (light on dark) */
+  --forest: #e6edf3;   /* text and headlines (light on dark) */
   --emerald: #5dd29b;  /* links and accents */
   --teal: #55c2ba;
   --leaf: #3fb676;
   --mint: #1d3128;     /* soft tinted surfaces */
-  --paper: #0d1612;    /* page */
-  --white: #15221b;    /* cards, bars and inputs */
-  --muted: #9db8aa;
-  --line: #2b4136;
+  --paper: #0e141b;    /* page */
+  --white: #161f29;    /* cards, bars and inputs */
+  --muted: #9aabb8;
+  --line: #283543;
   --red: #ff8f7c;
   --amber: #f2bb59;
   --shadow: 0 1px 2px rgb(0 0 0 / 40%);
   --brand-gradient: linear-gradient(100deg, #0e5a3f, #138a57 55%, #118a84);
+  --sky: #6cb8f0;  --sky-soft: #152a3d;
+  --plum: #b497ee; --plum-soft: #251d3d;
+  --coral: #ff907c; --coral-soft: #3a211e;
+  --sun-soft: #33290f;
+  --slate: #9aabb8; --slate-soft: #212b36;
+  --section: #3fb676; --section-deep: #7fe3ae; --section-soft: #1b3a2b; --section-ink: #06140d;
 }
+html.signed-in.dark main[data-section='people'] { --section: #4aa3e8; --section-deep: #7cc0f2; --section-soft: #152a3d; }
+html.signed-in.dark main[data-section='work'] { --section: #e8b04a; --section-deep: #f0c36e; --section-soft: #33290f; --section-ink: #2f1e00; }
+html.signed-in.dark main[data-section='updates'] { --section: #a086e6; --section-deep: #bfa8f0; --section-soft: #251d3d; }
+html.signed-in.dark main[data-section='you'] { --section: #8a9aa8; --section-deep: #b6c3cd; --section-soft: #212b36; }
+html.signed-in.dark body { background: radial-gradient(900px 420px at 92% -8%, rgb(43 134 208 / 12%), transparent 65%), radial-gradient(800px 420px at -8% 4%, rgb(232 176 74 / 8%), transparent 65%), var(--paper); background-attachment: fixed; }
+html.signed-in.dark .tile strong { color: var(--tone, var(--forest)); }
 
 /* text that sits on the green gradient stays white */
 html.signed-in.dark :is(.topbar nav a.active, .side-menu nav a.active, .side-menu nav a[data-group].active, .who a.button, .step-bar .done span, .journey li.done::before, .fill) { color: #fff; }
@@ -27,23 +39,23 @@ html.signed-in.dark .step-bar .done span, html.signed-in.dark .journey li.done::
 
 /* the logo file has a white background: give it a neat white tile */
 html.signed-in.dark .topbar .brand { background: #fff; padding: 4px 10px; border-radius: 10px; height: 52px; box-sizing: border-box; }
-html.signed-in.dark footer { background: #07100c; color: #cfe5d8; border-top: 1px solid var(--line); }
+html.signed-in.dark footer { background: #0a0f15; color: #cfdbe5; border-top: 1px solid var(--line); }
 
-/* buttons: main = light mint with dark text, secondary = outline */
-html.signed-in.dark :is(button, a.button):not(.ghost, .danger, .destroy, .warn, .menu-button, .side-close, .text-button, .photo-button, .custom-select-backdrop, .custom-select-trigger, .step-bar button, .custom-select-options button, .password-box button, .quiet, .sent) { color: #0b1f16; }
-html.signed-in.dark :is(button, a.button):not(.ghost, .danger, .destroy, .warn, .menu-button, .side-close, .text-button, .photo-button, .custom-select-backdrop, .custom-select-trigger, .step-bar button, .custom-select-options button, .password-box button, .quiet, .sent):not(:disabled):hover { background: #fff; border-color: #fff; }
-html.signed-in.dark :is(button, a.button).ghost { background: transparent; color: var(--forest); border-color: #5a7a6a; }
-html.signed-in.dark :is(button, a.button).ghost:not(:disabled):hover { background: var(--mint); border-color: var(--forest); }
-html.signed-in.dark button.danger:not(.quiet) { background: transparent; color: var(--red); border-color: #8a4a40; }
-html.signed-in.dark button.danger:not(.quiet):not(:disabled):hover { background: #3a1d18; border-color: var(--red); }
-html.signed-in.dark button.destroy { background: #c0442e; color: #fff; }
-html.signed-in.dark button.destroy:not(:disabled):hover { background: #d9553d; }
-html.signed-in.dark button.warn { background: #b9801a; color: #fff; }
-html.signed-in.dark button.warn:not(:disabled):hover { background: #cf9328; }
+/* buttons: the colour variables in signed-in.css do the work; only a few tints need a dark version */
+html.signed-in.dark .ghost { --be: #4b5b6b; }
+html.signed-in.dark .ghost:not(:disabled):hover { --bb: var(--slate-soft); }
+html.signed-in.dark .danger:not(.quiet) { --bi: #ff9b88; --be: #7a4339; }
+html.signed-in.dark .danger:not(.quiet):not(:disabled):hover { --bb: #4a2722; }
+html.signed-in.dark .btn-edit { --bi: #f2c35a; --be: #6b5a24; }
+html.signed-in.dark .btn-edit:not(:disabled):hover { --bb: #443814; }
+html.signed-in.dark .btn-download { --bi: #8cc7f4; --be: #2c5379; }
+html.signed-in.dark .btn-download:not(:disabled):hover { --bb: #1c3a57; }
+html.signed-in.dark .tile.attention, html.signed-in.dark .inside .tile.attention { background: var(--sun-soft); }
+html.signed-in.dark .tile.urgent, html.signed-in.dark .inside .tile.urgent { background: var(--coral-soft); }
 
 /* form boxes */
-html.signed-in.dark :is(input, select, textarea) { border-color: #4f6d5f; }
-html.signed-in.dark ::placeholder { color: #7f9a8c; }
+html.signed-in.dark :is(input, select, textarea) { border-color: #3d4d5e; }
+html.signed-in.dark ::placeholder { color: #7f92a2; }
 
 /* status chips and tinted panels */
 html.signed-in.dark .badge.pending { background: #263229; color: #b9cdc1; }

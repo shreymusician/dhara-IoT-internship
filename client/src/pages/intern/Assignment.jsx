@@ -67,7 +67,7 @@ export default function InternAssignment() {
             <input type="url" name="link" defaultValue={submission?.link} placeholder="https://" maxLength={500} />
           </label>
           <ErrorText>{action.error}</ErrorText>
-          <button disabled={action.busy}>{action.busy ? 'Sending…' : submission ? 'Resubmit' : 'Submit'}</button>
+          <button className="btn-send" disabled={action.busy}>{action.busy ? 'Sending…' : submission ? 'Resubmit' : 'Submit'}</button>
         </form>
       )}
     </>
