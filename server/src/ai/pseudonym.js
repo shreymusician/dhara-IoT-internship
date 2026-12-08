@@ -51,6 +51,29 @@ export async function pseudonyms() {
   };
 }
 
+// Puts real names back into a reply. The AI sometimes writes the dash in a code
+// as a non-breaking hyphen or an en dash, writes it in lower case, or shortens a
+// list ("Intern-5C09, 1907, 7834"), so all of those are understood.
+const DASH = '[-\\u2010-\\u2015\\u2212]';
+const CODE = new RegExp(`\\b(Intern|Mentor|Admin)${DASH}([0-9A-F]{4,24})\\b`, 'gi');
+const SHORT_LIST = new RegExp(
+  `\\b(Intern|Mentor|Admin)${DASH}[0-9A-F]{4,24}(?:\\s*(?:,|and|&)\\s*(?:and\\s+)?(?=[0-9A-F]*\\d)[0-9A-F]{4,24}\\b)+`,
+  'gi',
+);
+
 export function restoreNames(text, names) {
-  return String(text).replace(/(Intern|Mentor|Admin)-[0-9A-F]{4,24}/g, (code) => names[code] ?? code);
+  const label = (role) => role[0].toUpperCase() + role.slice(1).toLowerCase();
+  const named = (role, hex) => names[`${label(role)}-${hex.toUpperCase()}`];
+  const expand = (run, role) =>
+    run.replace(new RegExp(`\\b${role}${DASH}([0-9A-F]{4,24})\\b|\\b(?=[0-9A-F]*\\d)([0-9A-F]{4,24})\\b`, 'gi'), (found, first, bare) => {
+      const hex = (first ?? bare).toUpperCase();
+      const exact = named(role, hex);
+      if (exact) return exact;
+      // A shortened code: match on the end of a longer code.
+      const tail = Object.keys(names).find((code) => code.startsWith(`${label(role)}-`) && code.endsWith(hex));
+      return tail ? names[tail] : found;
+    });
+  return String(text)
+    .replace(SHORT_LIST, (run, role) => expand(run, role))
+    .replace(CODE, (found, role, hex) => named(role, hex) ?? found);
 }

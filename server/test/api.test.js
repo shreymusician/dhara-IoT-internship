@@ -1736,3 +1736,12 @@ test('mentors can permanently delete an intern, only after both confirmations', 
   );
   assert.ok(!JSON.stringify(entry).includes(email), 'the history keeps no contact details');
 });
+
+test('AI replies get real names back, even with odd dashes and short lists', async () => {
+  const { restoreNames } = await import('../src/ai/pseudonym.js');
+  const names = { 'Intern-5C09': 'Asha', 'Intern-1907': 'Ravi', 'Intern-7834': 'Meera', 'Mentor-8D53': 'Guide' };
+  assert.equal(restoreNames('Intern‑5C09 did well', names), 'Asha did well');
+  assert.equal(restoreNames('Intern-5C09, 1907 and 7834', names), 'Asha, Ravi and Meera');
+  assert.equal(restoreNames('mentor–8d53', names), 'Guide');
+  assert.equal(restoreNames('Intern-FFFF stays', names), 'Intern-FFFF stays');
+});

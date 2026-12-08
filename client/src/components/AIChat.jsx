@@ -33,7 +33,26 @@ const newRequestId = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
 
 // Replies use codes such as "Intern-4F2A"; put back the names we may show.
-const withNames = (text, names) => text.replace(/(Intern|Mentor|Admin)-[0-9A-F]{4,24}/g, (code) => names[code] ?? code);
+// Also copes with other dash characters, lower case, and short lists ("Intern-5C09, 1907").
+const DASH = '[-\\u2010-\\u2015\\u2212]';
+const SHORT_LIST = new RegExp(
+  `\\b(Intern|Mentor|Admin)${DASH}[0-9A-F]{4,24}(?:\\s*(?:,|and|&)\\s*(?:and\\s+)?(?=[0-9A-F]*\\d)[0-9A-F]{4,24}\\b)+`,
+  'gi',
+);
+const withNames = (text, names) => {
+  const label = (role) => role[0].toUpperCase() + role.slice(1).toLowerCase();
+  const find = (role, hex) => {
+    const key = `${label(role)}-${hex.toUpperCase()}`;
+    if (names[key]) return names[key];
+    const tail = Object.keys(names).find((code) => code.startsWith(`${label(role)}-`) && code.endsWith(hex.toUpperCase()));
+    return tail ? names[tail] : null;
+  };
+  return String(text)
+    .replace(SHORT_LIST, (run, role) =>
+      run.replace(new RegExp(`\\b${role}${DASH}([0-9A-F]{4,24})\\b|\\b(?=[0-9A-F]*\\d)([0-9A-F]{4,24})\\b`, 'gi'), (found, a, b) => find(role, a ?? b) ?? found),
+    )
+    .replace(new RegExp(`\\b(Intern|Mentor|Admin)${DASH}([0-9A-F]{4,24})\\b`, 'gi'), (found, role, hex) => find(role, hex) ?? found);
+};
 
 const clock = (value) => (value ? new Date(value).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '');
 
