@@ -9,6 +9,7 @@ import { PresenceProvider } from '../presence.jsx';
 import { syncPush } from '../push.js';
 import { playChime } from '../sound.js';
 import { ROLE_LABELS, isCohortAdmin, isStaff } from '../roles.js';
+import { AssistantProvider } from './AIAssistant.jsx';
 import Avatar from './Avatar.jsx';
 import SideMenu from './SideMenu.jsx';
 import ThemeSwitch from './ThemeSwitch.jsx';
@@ -20,7 +21,7 @@ function menuFor(user) {
   if (!isStaff(user)) {
     return [
       ['', [['/', 'My work']]],
-      ['Updates', [['/notifications', 'Notifications', 'unread'], ['/ai', 'DHARA AI'], ['/attendance', 'Attendance'], ['/resources', 'Resources']]],
+      ['Updates', [['/notifications', 'Notifications', 'unread'], ['/attendance', 'Attendance'], ['/resources', 'Resources']]],
     ];
   }
   return [
@@ -43,7 +44,7 @@ function menuFor(user) {
         ['/logins', 'Logins'],
       ],
     ],
-    ['Updates', [['/notifications', 'Notifications', 'unread'], ['/ai', 'DHARA AI'], ['/resources', 'Resources']]],
+    ['Updates', [['/notifications', 'Notifications', 'unread'], ['/resources', 'Resources']]],
   ];
 }
 
@@ -96,6 +97,7 @@ export default function Layout() {
 
   return (
     <PresenceProvider enabled={isStaff(user)}>
+      <AssistantProvider>
       <a className="skip-link" href="#content">
         Skip to content
       </a>
@@ -152,6 +154,7 @@ export default function Layout() {
         <br />
         Restoring Nature. Measuring Impact. Empowering People.
       </footer>
+      </AssistantProvider>
     </PresenceProvider>
   );
 }

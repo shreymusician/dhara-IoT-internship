@@ -334,7 +334,7 @@ export default function AIChat({ config, help, onSetup }) {
           Chats <span className="count">{conversations.length}</span>
         </button>
         <div className="ai-side-body">
-          <button type="button" className="ai-new" onClick={startNew}>
+          <button type="button" className="quiet ai-new" onClick={startNew}>
             + New chat
           </button>
           {conversations.length > 4 && (

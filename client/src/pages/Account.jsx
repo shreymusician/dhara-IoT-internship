@@ -1,8 +1,8 @@
 // "My account": everyone edits their own photo, name, email, details and password.
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { api, useApi } from '../api.js';
 import { useAuth } from '../auth.jsx';
+import { useAssistant } from '../components/AIAssistant.jsx';
 import { photoUrl } from '../components/Avatar.jsx';
 import PasswordField from '../components/PasswordField.jsx';
 import PersonalDetails, { readPersonalDetails } from '../components/PersonalDetails.jsx';
@@ -99,6 +99,7 @@ function DetailsForm({ saved: account, options }) {
 }
 
 export default function Account() {
+  const assistant = useAssistant();
   const account = useApi('/auth/profile', { live: false });
   const options = useApi('/signup-options', { live: false });
   if (!account.data || !options.data) return <Loading error={account.error || options.error} />;
@@ -111,7 +112,9 @@ export default function Account() {
       <section className="card">
         <h2>DHARA AI</h2>
         <p>
-          Your AI keys are kept in <Link to="/ai?tab=setup">DHARA AI → Setup</Link>.
+          Your AI keys are kept in <button type="button" className="link-button" onClick={() => assistant.open('setup')}>
+            DHARA AI → Setup
+          </button>.
         </p>
       </section>
     </div>

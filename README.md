@@ -94,6 +94,8 @@ look online for up to a minute. Interns do not see anyone's status.
 ### DHARA AI (off by default) 🤖
 
 A personal assistant for every account. It stays off unless `AI_ENABLED=true` in `server/.env`.
+It lives in a floating **AI** button at the bottom-right of every page; clicking it opens a full-screen,
+ChatGPT-style workspace (Chat, My points or Analytics, and Setup) on top of the current page. Esc closes it.
 Under **DHARA AI → Setup** each person saves their own keys from OpenAI,
 Google Gemini, OpenRouter, Groq, Cloudflare or NVIDIA NIM, tests them and accepts the AI notice.
 
