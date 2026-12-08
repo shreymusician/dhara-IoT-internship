@@ -140,12 +140,8 @@ export function AssistantProvider({ children }) {
   return (
     <AssistantContext.Provider value={value}>
       {children}
-      <button type="button" ref={button} className="ai-fab" hidden={isOpen} onClick={() => open()} aria-label="Open DHARA AI" title="Ask DHARA AI">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" />
-          <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z" />
-        </svg>
-        <span>AI</span>
+      <button type="button" ref={button} className="quiet ai-fab" hidden={isOpen} onClick={() => open()} aria-label="Open DHARA AI" title="Ask DHARA AI">
+        <img src="/dhara-ai.webp" alt="" width="72" height="72" />
       </button>
       {started && (
         <div className="ai-app" role="dialog" aria-modal="true" aria-label="DHARA AI" ref={panel} tabIndex={-1} hidden={!isOpen}>
