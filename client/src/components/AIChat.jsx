@@ -437,7 +437,7 @@ export default function AIChat({ config, help, onSetup }) {
         <div className="ai-transcript" ref={transcript} onScroll={onScroll} role="log" aria-live="polite" aria-label="Conversation">
           {!messages.length && (
             <div className="ai-empty">
-              <span className="ai-orb" aria-hidden="true">AI</span>
+              <img className="ai-orb logo" src="/dhara-ai.webp" alt="" width="88" height="88" />
               <h2>{firstName ? `Hi ${firstName}, how can I help?` : 'How can I help?'}</h2>
               <p className="muted">{help.text}</p>
               <div className="ai-ideas">
