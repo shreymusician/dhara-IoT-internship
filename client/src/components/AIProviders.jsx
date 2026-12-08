@@ -142,6 +142,11 @@ function Providers({ ai, reload, onReady }) {
         </div>
         <Steps steps={steps} />
         {!ai.enabled && <p className="notice">DHARA AI is currently switched off on this server.</p>}
+        {ai.problem && (
+          <p className="notice" role="alert">
+            <strong>Server setup needed.</strong> {ai.problem}
+          </p>
+        )}
       </section>
 
       <section className="card form ai-providers settings">
@@ -196,7 +201,7 @@ function Providers({ ai, reload, onReady }) {
             </a>
           </p>
           <div className="actions">
-            <button disabled={!secret.trim() || action.busy}>{action.busy ? 'Please wait…' : 'Save and test'}</button>
+            <button disabled={!secret.trim() || action.busy || Boolean(ai.problem)}>{action.busy ? 'Please wait…' : 'Save and test'}</button>
             {credential && (
               <>
                 <button type="button" className="ghost" onClick={() => step(test)} disabled={action.busy || !ai.enabled}>

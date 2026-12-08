@@ -8,11 +8,17 @@ function localKeyPath() {
   return path.join(SERVER_DIR, '.ai-local-key');
 }
 
+// These messages are safe to show: they hold no secrets and say what the Cohort Admin must fix.
+const NOT_SET =
+  'DHARA AI cannot store keys yet: the server has no AI_ENCRYPTION_KEY. The Cohort Admin must add it in the hosting settings (see the README).';
+const NOT_VALID = 'The AI_ENCRYPTION_KEY on the server is not valid. It must be 64 hex characters (32 bytes).';
+const setupError = (message) => new HttpError(503, message, true);
+
 function decodeKey(value) {
   if (/^[0-9a-f]{64}$/i.test(value)) return Buffer.from(value, 'hex');
   const decoded = Buffer.from(value, 'base64');
   if (decoded.length === 32) return decoded;
-  throw new HttpError(500, 'AI encryption key configuration is invalid.');
+  throw setupError(NOT_VALID);
 }
 
 function activeMasterKey() {
@@ -26,10 +32,10 @@ function activeMasterKey() {
       return decodeKey(fs.readFileSync(file, 'utf8').trim());
     } catch (error) {
       if (error instanceof HttpError) throw error;
-      throw new HttpError(500, 'The local AI encryption key is unavailable.');
+      throw setupError('The local AI encryption key file (server/.ai-local-key) cannot be read.');
     }
   }
-  throw new HttpError(500, 'AI encryption is not configured.');
+  throw setupError(NOT_SET);
 }
 
 function historicalKey(version) {
@@ -46,6 +52,16 @@ function historicalKey(version) {
     throw new HttpError(500, `No historical AI encryption key is configured for ${version}.`);
   }
   return decodeKey(keys[version]);
+}
+
+// Empty when keys can be stored; otherwise what is wrong (shown on the Setup tab).
+export function encryptionProblem() {
+  try {
+    activeMasterKey();
+    return '';
+  } catch (error) {
+    return error instanceof HttpError ? error.message : 'AI key storage is not working.';
+  }
 }
 
 export function activeEncryptionKeyVersion() {
@@ -85,7 +101,11 @@ export function decryptSecret(record) {
       decipher.final(),
     ]).toString('utf8');
   } catch {
-    throw new HttpError(500, 'The saved AI credential could not be decrypted.');
+    throw new HttpError(
+      500,
+      'A saved AI key cannot be read, probably because the AI_ENCRYPTION_KEY on the server changed. Remove the key and add it again.',
+      true,
+    );
   }
 }
 

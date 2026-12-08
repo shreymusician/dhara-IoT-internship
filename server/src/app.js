@@ -96,7 +96,8 @@ export function createApp() {
     if (error.code === 11000) return res.status(409).json({ error: 'That already exists.' });
     const status = error.status ?? 500;
     if (status >= 500) console.error(error);
-    res.status(status).json({ error: status >= 500 ? 'Something went wrong on the server.' : error.message });
+    const show = status < 500 || error.expose === true;
+    res.status(status).json({ error: show ? error.message : 'Something went wrong on the server.' });
   });
 
   return app;

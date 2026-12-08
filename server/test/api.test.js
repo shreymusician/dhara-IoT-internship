@@ -664,6 +664,34 @@ async function loginAs({ email, password }) {
   return session;
 }
 
+test('DHARA AI says plainly when the server has no encryption key, instead of "something went wrong"', async () => {
+  const { session } = await demoIntern();
+  const before = { production: config.isProduction, key: config.ai.encryptionKey };
+  try {
+    // Like a freshly deployed server: production, and no AI_ENCRYPTION_KEY yet.
+    config.isProduction = true;
+    config.ai.encryptionKey = '';
+    const info = (await session('GET', '/ai/config')).body;
+    assert.match(info.problem, /AI_ENCRYPTION_KEY/);
+    const saved = await session('PUT', '/ai/credentials/openai', { secret: 'sk-test-secret' });
+    assert.equal(saved.status, 503);
+    assert.match(saved.body.error, /AI_ENCRYPTION_KEY/);
+    assert.ok(!saved.body.error.includes('Something went wrong'));
+
+    config.ai.encryptionKey = 'not-a-valid-key';
+    assert.match((await session('PUT', '/ai/credentials/openai', { secret: 'sk-test-secret' })).body.error, /not valid/);
+
+    // With a real key, saving works and no problem is reported.
+    config.ai.encryptionKey = 'ab'.repeat(32);
+    assert.equal((await session('GET', '/ai/config')).body.problem, '');
+    assert.equal((await session('PUT', '/ai/credentials/openai', { secret: 'sk-test-secret' })).status, 200);
+    await session('DELETE', '/ai/credentials/openai');
+  } finally {
+    config.isProduction = before.production;
+    config.ai.encryptionKey = before.key;
+  }
+});
+
 test('DHARA AI config and credential lifecycle stay owner-scoped', async () => {
   assert.equal((await client()('GET', '/ai/config')).status, 401);
   const { session } = await demoIntern();

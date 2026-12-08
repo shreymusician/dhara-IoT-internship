@@ -13,7 +13,7 @@ import { AIUserPreference } from '../models/AIUserPreference.js';
 import { AIConversation } from '../models/AIConversation.js';
 import { AIMessage } from '../models/AIMessage.js';
 import { AIUsageBucket } from '../models/AIUsageBucket.js';
-import { encryptSecret } from '../utils/aiVault.js';
+import { encryptSecret, encryptionProblem } from '../utils/aiVault.js';
 import { peopleInsights } from '../utils/insights.js';
 import { attemptsOf, summaryOf } from '../utils/quiz.js';
 import { HttpError, objectId, text } from '../utils/http.js';
@@ -134,6 +134,8 @@ aiRoutes.get('/config', async (req, res) => {
   const chain = buildChain(credentials, current).map(describe);
   res.json({
     enabled: config.ai.enabled,
+    // Why keys cannot be saved yet (for example a missing encryption key), or "".
+    problem: encryptionProblem(),
     noticeVersion: NOTICE_VERSION,
     noticeAccepted: Boolean(current),
     providers: PROVIDER_IDS.map((id) => ({

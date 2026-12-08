@@ -1,10 +1,14 @@
 // Small helpers for errors and for checking what the browser sends us.
 import mongoose from 'mongoose';
 
+// The message of an HttpError is written for people, so it is shown, except for a plain
+// 500, which stands for "something broke" and could reveal internals. Pass expose = true to
+// show a 500's message when it is safe and tells the person (or the Cohort Admin) what to do.
 export class HttpError extends Error {
-  constructor(status, message) {
+  constructor(status, message, expose = status !== 500) {
     super(message);
     this.status = status;
+    this.expose = expose;
   }
 }
 

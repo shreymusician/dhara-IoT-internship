@@ -590,3 +590,12 @@ name and role (Mentor or Cohort Admin). The line comes from `server/src/utils/se
 in `Notification.from`, so pass `from: req.user._id` to `notify()`. Because of this, every approved member can
 see the profile picture of an active mentor or the Cohort Admin (`routes/photos.js`); interns' pictures stay
 visible only to the person and to staff. Alerts made before this feature, and system alerts, have no sender.
+
+## If saving an AI key fails
+
+On a hosted server (Render) DHARA AI needs `AI_ENABLED=true` **and** an `AI_ENCRYPTION_KEY` in the environment
+settings. Without the key the Setup tab shows a "Server setup needed" notice and the Save button is off. Make a key
+once with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`, add it in Render, and redeploy.
+Never change it afterwards: keys people already saved could not be read any more (they would have to add them again).
+Messages from the server that are meant for people (for example "Sign-ups are paused") are now shown as written;
+only unexpected crashes still say "Something went wrong on the server", with the details in the server log.
