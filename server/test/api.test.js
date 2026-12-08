@@ -2,6 +2,7 @@ import './env.js'; // must stay first
 // Automatic checks of the main flows. Run with: npm test
 // Uses a throw-away database, so your real and practice data are not touched.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import http from 'node:http';
 import { after, before, test } from 'node:test';
 import mongoose from 'mongoose';
@@ -1852,7 +1853,7 @@ test('meetings: schedule, 5-minute check-in link, feedback and automatic absence
 });
 
 test('AI keys pasted with quotes, a Bearer prefix or spaces are cleaned, and refusals say why', async () => {
-  const sha = (text) => crypto.createHash('sha256').update(text).digest('hex').slice(-8);
+  const sha = (text) => createHash('sha256').update(text).digest('hex').slice(-8);
   const saved = await admin('PUT', '/ai/credentials/groq', { secret: '  "Bearer gsk_abc 123\n456"  ' });
   assert.equal(saved.status, 200);
   assert.equal(saved.body.credential.fingerprint, `...${sha('gsk_abc123456')}`);

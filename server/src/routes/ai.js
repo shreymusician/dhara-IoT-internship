@@ -137,8 +137,9 @@ aiRoutes.put('/credentials/:provider', async (req, res) => {
   const provider = providerFrom(req.params.provider);
   // People often paste a key with quotes, a "Bearer " prefix or a line break; none belongs to the key.
   const secret = text(req.body?.secret, 'API key', { max: 600 })
+    .replace(/["'`]/g, '') // API keys never contain quotes
+    .trim()
     .replace(/^bearer\s+/i, '')
-    .replace(/^["'`]+|["'`]+$/g, '')
     .replace(/[\s​-‍﻿]+/g, '');
   if (!secret) throw new HttpError(400, 'API key is required.');
   let accountId = '';
