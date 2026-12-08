@@ -247,3 +247,4 @@ body.ai-open { overflow: hidden; }
   .ai-app .ai-empty h2 { font-size: 1.4rem; }
 }
 .ai-app .ai-foot-line small { margin-right: 0; }
+.ai-app-logo { flex: none; width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: #0b2a1c; box-shadow: 0 0 0 2px color-mix(in srgb, var(--leaf) 55%, transparent); }

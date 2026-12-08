@@ -56,7 +56,7 @@ function Workspace({ tab, setTab, close }) {
   return (
     <>
       <header className="ai-app-bar">
-        <span className="ai-orb small" aria-hidden="true">AI</span>
+        <img className="ai-app-logo" src="/dhara-ai.webp" alt="" width="34" height="34" />
         <strong className="ai-app-title">DHARA AI</strong>
         <div className="ai-app-tabs" role="tablist" aria-label="DHARA AI sections">
           {tabs.map(([id, label]) => (
