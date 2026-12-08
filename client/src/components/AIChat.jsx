@@ -262,7 +262,6 @@ export default function AIChat({ config, help, onSetup }) {
         throw error;
       } finally {
         setController(null);
-        config.reload(); // today's usage count
         loadConversations().catch(() => {});
       }
     });
@@ -335,9 +334,6 @@ export default function AIChat({ config, help, onSetup }) {
     return [...byGroup];
   }, [conversations, search]);
 
-  const used = ai.usage?.used ?? 0;
-  const limit = ai.usage?.limit ?? 0;
-  const left = Math.max(0, limit - used);
   const firstName = (user.name ?? '').split(' ')[0];
   const answering = Boolean(controller);
   const lastIsWaiting = answering && messages.at(-1)?.role === 'user';
@@ -590,14 +586,6 @@ export default function AIChat({ config, help, onSetup }) {
           <div className="ai-foot">
             <span className="muted small">{touchScreen() ? 'AI can be wrong; check important details.' : 'Enter to send · Shift+Enter for a new line · AI can be wrong'}</span>
             {message.length > 3400 && <span className={message.length > 3900 ? 'small ai-limit hot' : 'small ai-limit'}>{message.length}/4000</span>}
-            {isReady && limit > 0 && (
-              <span className="ai-usage small" title="Questions you can still ask today">
-                <span className="track" aria-hidden="true">
-                  <span className="fill" style={{ width: `${Math.min(100, (used / limit) * 100)}%` }} />
-                </span>
-                {left} of {limit} left today
-              </span>
-            )}
           </div>
         </div>
       </section>

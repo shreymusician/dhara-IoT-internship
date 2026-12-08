@@ -4,7 +4,6 @@ import { AgendaEvent } from '../models/AgendaEvent.js';
 import { AIConversation } from '../models/AIConversation.js';
 import { AIMessage } from '../models/AIMessage.js';
 import { AIProviderCredential } from '../models/AIProviderCredential.js';
-import { AIUsageBucket } from '../models/AIUsageBucket.js';
 import { AIUserPreference } from '../models/AIUserPreference.js';
 import { Assignment } from '../models/Assignment.js';
 import { LoginRecord } from '../models/LoginRecord.js';
@@ -27,7 +26,6 @@ export async function removeIntern(intern) {
     LoginRecord.deleteMany({ user: id }),
     AIMessage.deleteMany({ conversation: { $in: conversations } }),
     AIProviderCredential.deleteMany({ user: id }),
-    AIUsageBucket.deleteMany({ user: id }),
     AIUserPreference.deleteMany({ user: id }),
     AgendaEvent.deleteMany({ owner: id }),
   ]);

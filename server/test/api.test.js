@@ -1344,7 +1344,7 @@ test('DHARA AI chat: errors reach the browser, the newest question is sent, limi
     return new Response('data: {"response":"fake answer"}\n\n', { status: 200 });
   };
   try {
-    Object.assign(config.ai, { enabled: true, dailyLimit: 100 });
+    Object.assign(config.ai, { enabled: true });
     await session('PUT', '/ai/credentials/cloudflare', { secret: 'fake', accountId: 'fake-account' });
     await session('PUT', '/ai/preferences', { noticeVersion: 'ai-notice-v3', accepted: true });
     const testIt = () => session('POST', '/ai/credentials/cloudflare/test');
@@ -1367,9 +1367,6 @@ test('DHARA AI chat: errors reach the browser, the newest question is sent, limi
 
     mode = 'ok';
     await testIt();
-    config.ai.dailyLimit = 1;
-    assert.equal((await testIt()).status, 429, 'testing counts towards the limit');
-    assert.match(await ask('one too many'), /daily DHARA AI request limit/);
 
     assert.equal((await session('GET', '/ai/conversations/abc/messages')).status, 404);
   } finally {
@@ -1410,7 +1407,7 @@ async function withFakeAI(answer, run) {
     return new Response('data: ' + JSON.stringify({ choices: [{ delta: { content } }] }) + '\n\ndata: [DONE]\n\n');
   };
   try {
-    Object.assign(config.ai, { enabled: true, dailyLimit: 100 });
+    Object.assign(config.ai, { enabled: true });
     await run(sent);
   } finally {
     globalThis.fetch = realFetch;
@@ -1574,7 +1571,7 @@ test('AI switches to the next model, then the next company, when one fails', asy
     return new Response('data: ' + JSON.stringify({ choices: [{ delta: { content: 'from ' + model } }] }) + '\n\n');
   };
   try {
-    Object.assign(config.ai, { enabled: true, dailyLimit: 100 });
+    Object.assign(config.ai, { enabled: true });
     for (const id of ['groq', 'gemini', 'openrouter']) {
       await session('PUT', '/ai/credentials/' + id, { secret: 'fake-key' });
       assert.equal((await session('POST', '/ai/credentials/' + id + '/test')).status, 200, id);

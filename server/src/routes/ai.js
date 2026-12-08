@@ -12,7 +12,6 @@ import { AIProviderCredential } from '../models/AIProviderCredential.js';
 import { AIUserPreference } from '../models/AIUserPreference.js';
 import { AIConversation } from '../models/AIConversation.js';
 import { AIMessage } from '../models/AIMessage.js';
-import { AIUsageBucket } from '../models/AIUsageBucket.js';
 import { encryptSecret, encryptionProblem } from '../utils/aiVault.js';
 import { peopleInsights } from '../utils/insights.js';
 import { attemptsOf, summaryOf } from '../utils/quiz.js';
@@ -42,9 +41,6 @@ function safeCredential(record) {
   };
 }
 
-function today() {
-  return new Date().toISOString().slice(0, 10);
-}
 
 function sse(res, event, data) {
   res.write(`event: ${event}\n`);
@@ -79,23 +75,6 @@ function abortForConversation(conversationId) {
   for (const controller of activeConversationGenerations.get(String(conversationId)) || []) controller.abort();
 }
 
-// One count per question (or key test), however many models it takes.
-async function reserveUsage(userId) {
-  const today_ = { user: userId, provider: 'any', day: today() };
-  try {
-    await AIUsageBucket.updateOne(today_, { $setOnInsert: { reserved: 0 } }, { upsert: true });
-  } catch (error) {
-    if (error.code !== 11000) throw error; // another request created it first
-  }
-  const bucket = await AIUsageBucket.findOneAndUpdate(
-    { ...today_, reserved: { $lt: config.ai.dailyLimit } },
-    { $inc: { reserved: 1 } },
-    { returnDocument: 'after' },
-  );
-  if (!bucket) throw new HttpError(429, 'Your daily DHARA AI request limit has been reached.');
-  return bucket;
-}
-
 function safeProviderError(error) {
   if (error instanceof AIProviderError) {
     const messages = {
@@ -124,10 +103,9 @@ function providerFrom(id) {
 const describe = ({ provider, model }) => ({ provider: provider.id, name: provider.name, model });
 
 aiRoutes.get('/config', async (req, res) => {
-  const [credentials, preference, bucket] = await Promise.all([
+  const [credentials, preference] = await Promise.all([
     AIProviderCredential.find({ user: req.user._id }),
     AIUserPreference.findOne({ user: req.user._id }),
-    AIUsageBucket.findOne({ user: req.user._id, provider: 'any', day: today() }),
   ]);
   // A pin from before the current notice is forgotten: choosing is automatic now.
   const current = preference?.noticeVersion === NOTICE_VERSION ? preference : null;
@@ -148,7 +126,6 @@ aiRoutes.get('/config', async (req, res) => {
     chain,
     active: chain[0] ?? null,
     pinned: current?.provider ? { provider: current.provider, model: current.model } : null,
-    usage: { used: bucket?.reserved ?? 0, limit: config.ai.dailyLimit, day: today() },
   });
 });
 
@@ -190,7 +167,6 @@ aiRoutes.post('/credentials/:provider/test', async (req, res) => {
     '+ciphertext +iv +authTag',
   );
   if (!record) throw new HttpError(404, `No ${provider.name} key is saved.`);
-  await reserveUsage(req.user._id);
   const controller = new AbortController();
   const unregister = registerGeneration(record._id, controller);
   const unchanged = { _id: record._id, credentialVersion: record.credentialVersion };
@@ -283,7 +259,6 @@ function explain(error) {
 // One complete answer (not streamed), used for drafts and summaries.
 async function ask(req, system, prompt, check) {
   const chain = await ready(req.user);
-  await reserveUsage(req.user._id);
   const controller = new AbortController();
   const unregister = watch(chain, controller);
   try {
@@ -444,14 +419,6 @@ aiRoutes.post('/conversations/:id/messages', async (req, res) => {
     if (error.code === 11000) throw new HttpError(409, 'This generation is already in progress.');
     throw error;
   }
-  try {
-    await reserveUsage(req.user._id);
-  } catch (error) {
-    await AIMessage.deleteOne({ _id: userMessage._id });
-    await AIConversation.updateOne({ _id: conversation._id }, { $inc: { nextSequence: -2 } });
-    throw error;
-  }
-
   res.status(200);
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache');

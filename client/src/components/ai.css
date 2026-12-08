@@ -65,9 +65,6 @@ button.quiet.ai-small.danger { color: var(--red); }
 .ai-composer textarea { flex: 1; min-width: 0; resize: none; max-height: 200px; line-height: 1.45; border-radius: 12px; }
 .ai-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3rem 1rem; padding: 0 1rem 0.8rem; }
 .ai-limit.hot { color: var(--red); font-weight: 700; }
-.ai-usage { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--muted); }
-.ai-usage .track { display: block; width: 70px; height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; }
-.ai-usage .fill { display: block; height: 100%; }
 
 /* ---- formatted replies ---- */
 .md > :first-child { margin-top: 0; }
@@ -347,9 +344,6 @@ html.signed-in.dark .ai-app .ai-empty h2 { background: linear-gradient(135deg, #
 .ai-app button.ai-send.stop svg { fill: currentColor; stroke: none; }
 .ai-app .ai-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.2rem 1rem; padding: 0.45rem 0.4rem 0; text-align: center; color: var(--ai-soft); }
 .ai-app .ai-limit.hot { color: var(--red); font-weight: 700; }
-.ai-app .ai-usage { color: var(--ai-soft); }
-.ai-app .ai-usage .track { background: var(--ai-line); }
-.ai-app .ai-usage .fill { background: var(--ai-accent); }
 
 /* ---- phones: the chat list becomes a slide-in drawer ---- */
 @media (max-width: 860px) {

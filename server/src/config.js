@@ -36,7 +36,6 @@ export const config = {
     oldEncryptionKeys: process.env.AI_ENCRYPTION_OLD_KEYS || '',
     cloudflareAccountId: process.env.CLOUDFLARE_ACCOUNT_ID || '',
     cloudflareModel: process.env.CLOUDFLARE_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
-    dailyLimit: Number(process.env.AI_DAILY_LIMIT) || 20,
   },
   // Push notifications (shown even when the app is closed). Empty keys turn push off;
   // the in-app list and sound still work.

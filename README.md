@@ -132,8 +132,7 @@ before switching it on for real people.
 bold and links; nothing a model writes can run as a script). Press **Enter** to send and
 **Shift+Enter** for a new line (on a phone Enter always adds a line). Chats are grouped by day, can be
 searched, **renamed**, **saved as a text file** and deleted; a new chat is only created when you send
-the first question. A reply that failed has a **Try again** button, and the footer shows how many
-questions you have left today.
+the first question. A reply that failed has a **Try again** button.
 
 ### The Dhara Quiz 📝
 

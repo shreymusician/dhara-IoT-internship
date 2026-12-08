@@ -5,7 +5,6 @@ Object.assign(process.env, {
   MONGODB_URI: '', // tests start their own throw-away database
   ADMIN_EMAIL: '',
   AI_ENABLED: 'false',
-  AI_DAILY_LIMIT: '20',
   AI_ENCRYPTION_KEY: '11'.repeat(32), // a made-up key used only by tests
   AI_ENCRYPTION_KEY_VERSION: 'v1',
   AI_ENCRYPTION_OLD_KEYS: '',
