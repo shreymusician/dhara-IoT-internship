@@ -66,7 +66,7 @@ function MeetingForm({ meeting, onDone, onCancel }) {
         </span>
         <textarea name="note" rows={2} defaultValue={meeting?.note} maxLength={500} />
       </label>
-      <p className="muted small">Everyone is notified, and the meeting shows on their Agenda with a Join link.</p>
+      <p className="muted small">Everyone is notified, and the meeting shows on their Agenda & Meetings page with a Join link.</p>
       <ErrorText>{action.error}</ErrorText>
       <div className="actions">
         <button className="btn-save" disabled={action.busy}>

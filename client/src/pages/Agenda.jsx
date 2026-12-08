@@ -253,7 +253,7 @@ export default function Agenda() {
 
   return (
     <>
-      <PageHead title="Agenda" text="Your calendar: events, reminders and assignment deadlines in one place." />
+      <PageHead title="Agenda & Meetings" text="Your calendar: meetings, events, reminders and assignment deadlines in one place." />
 
       <div className="agenda">
         <section className="card agenda-calendar" aria-label="Calendar">
