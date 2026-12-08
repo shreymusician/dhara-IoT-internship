@@ -9,6 +9,8 @@ const notificationSchema = new mongoose.Schema(
     message: { type: String, default: '' },
     // The page to open when the alert is tapped, for example "/assignments/abc".
     link: { type: String, default: '/notifications' },
+    // The mentor or Cohort Admin whose action caused this alert (so it never arrives anonymously).
+    from: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   },
   { timestamps: { createdAt: true, updatedAt: false } },
 );

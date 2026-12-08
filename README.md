@@ -580,3 +580,13 @@ Every intern the assignment is given to can open them; other interns cannot. All
 Safety: the type comes from the file's ending and its first bytes must match it, so a renamed
 page cannot pass as a PDF. HTML, SVG and scripts are not allowed, and files are served with
 `X-Content-Type-Options: nosniff`. To allow another type, add it to `server/src/utils/files.js`.
+
+## Who sent it
+
+Nothing a mentor or the Cohort Admin sends reaches an intern anonymously. Announcements, new-assignment and
+review alerts, assignments, resources and review feedback all show a **sender line**: the person's picture,
+name and role (Mentor or Cohort Admin). The line comes from `server/src/utils/sender.js` and the page piece
+`client/src/components/Sender.jsx`; a new kind of staff message should use both. Alerts keep who caused them
+in `Notification.from`, so pass `from: req.user._id` to `notify()`. Because of this, every approved member can
+see the profile picture of an active mentor or the Cohort Admin (`routes/photos.js`); interns' pictures stay
+visible only to the person and to staff. Alerts made before this feature, and system alerts, have no sender.

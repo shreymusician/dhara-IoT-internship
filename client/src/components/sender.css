@@ -1,0 +1,8 @@
+/* "Sent by" line with the sender's picture. */
+.sender { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.85rem; min-width: 0; max-width: 100%; }
+.sender .avatar { width: 26px; height: 26px; font-size: 0.75rem; border-width: 1px; }
+.sender-text { min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
+.sender-role { display: inline-block; padding: 0 0.5rem; border-radius: 999px; font-size: 0.7rem; font-weight: 700; background: var(--mint); color: var(--forest); vertical-align: 1px; }
+.sender-role.role-admin { background: var(--sun); }
+.item .sender { margin-top: 0.2rem; }
+.sender-line { margin: 0.2rem 0 0.4rem; }

@@ -9,6 +9,7 @@ import { inspect } from '../utils/files.js';
 import { ensureRoom, receive, sendFile, uploadDetails } from '../utils/fileStore.js';
 import * as check from '../utils/http.js';
 import { canRemove } from '../utils/scope.js';
+import { sendersFor } from '../utils/sender.js';
 
 export const resourceRoutes = Router();
 resourceRoutes.use(requireLogin);
@@ -24,6 +25,7 @@ const topicOf = (value) => {
 
 resourceRoutes.get('/', everyone, async (req, res) => {
   const found = await Resource.find().sort({ createdAt: -1 }).lean();
+  const senderFor = await sendersFor(found.map((r) => r.createdBy));
   res.json({
     resources: found.map((r) => ({
       _id: r._id,
@@ -35,6 +37,7 @@ resourceRoutes.get('/', everyone, async (req, res) => {
         ? { name: r.file.name, kind: r.file.kind, size: r.file.size, inline: Boolean(r.file.inline), isImage: r.file.type?.startsWith('image/') }
         : null,
       createdAt: r.createdAt,
+      sender: senderFor(r.createdBy),
       canDelete: req.user.role !== 'intern' && canRemove(req.user, r),
     })),
   });

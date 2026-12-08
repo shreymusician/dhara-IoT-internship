@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, useApi } from '../../api.js';
 import Attachments from '../../components/Attachments.jsx';
+import Sender from '../../components/Sender.jsx';
 import Work from '../../components/Work.jsx';
 import { ErrorText, Loading, StatusBadge, dueText, formValues, useAction } from '../../components/ui.jsx';
 
@@ -33,6 +34,9 @@ export default function InternAssignment() {
         <h1>{assignment.title}</h1>
         <p>
           <span className="muted">{dueText(assignment.dueDate)}</span> <StatusBadge status={status} />
+        </p>
+        <p className="sender-line">
+          <Sender person={assignment.sender} prefix="Assigned by" />
         </p>
         <p className="pre">{assignment.description}</p>
       </section>

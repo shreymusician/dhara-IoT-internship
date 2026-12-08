@@ -5,6 +5,7 @@ import { Announcement } from '../models/Announcement.js';
 import * as check from '../utils/http.js';
 import { everyoneIds, pushTo } from '../utils/notify.js';
 import { canRemove } from '../utils/scope.js';
+import { SENDER_FIELDS, senderOf } from '../utils/sender.js';
 
 export const announcementRoutes = Router();
 announcementRoutes.use(requireLogin);
@@ -15,7 +16,7 @@ announcementRoutes.get('/', requireRole('admin', 'mentor', 'intern'), async (req
   const found = await Announcement.find()
     .sort({ createdAt: -1 })
     .limit(50)
-    .populate('createdBy', 'name')
+    .populate('createdBy', SENDER_FIELDS)
     .lean();
   res.json({
     announcements: found.map(({ _id, title, message, createdAt, createdBy }) => ({
@@ -24,6 +25,7 @@ announcementRoutes.get('/', requireRole('admin', 'mentor', 'intern'), async (req
       message,
       createdAt,
       author: createdBy?.name ?? '',
+      sender: senderOf(createdBy),
       canDelete: req.user.role !== 'intern' && canRemove(req.user, { createdBy: createdBy?._id }),
     })),
   });

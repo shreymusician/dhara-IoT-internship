@@ -5,6 +5,7 @@ import { Assignment } from '../models/Assignment.js';
 import { Submission } from '../models/Submission.js';
 import * as check from '../utils/http.js';
 import { notify } from '../utils/notify.js';
+import { sendersFor } from '../utils/sender.js';
 
 export const submissionRoutes = Router();
 submissionRoutes.use(requireLogin, requireRole('admin', 'mentor'));
@@ -24,7 +25,8 @@ submissionRoutes.get('/', async (req, res) => {
 submissionRoutes.get('/:id', async (req, res) => {
   const submission = await withNames(Submission.findById(check.objectId(req.params.id, 'Submission'))).lean();
   if (!submission) throw new check.HttpError(404, 'Submission not found.');
-  res.json({ submission });
+  const senderFor = await sendersFor([submission.reviewedBy]);
+  res.json({ submission: { ...submission, reviewer: senderFor(submission.reviewedBy) } });
 });
 
 submissionRoutes.patch('/:id/review', async (req, res) => {
@@ -55,6 +57,7 @@ submissionRoutes.patch('/:id/review', async (req, res) => {
     title: status === 'approved' ? 'Your work was approved' : 'Changes requested on your work',
     message: work?.title ?? '',
     link: `/assignments/${updated.assignment}`,
+    from: req.user._id,
   });
   res.json({ submission: updated });
 });

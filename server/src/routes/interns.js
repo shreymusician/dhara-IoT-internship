@@ -120,7 +120,7 @@ internRoutes.post('/requests/:id/approve', async (req, res) => {
     { returnDocument: 'after' },
   );
   if (!intern) throw new check.HttpError(404, 'Request not found.');
-  notify([intern._id], { title: 'Your application was approved', message: 'Welcome to the internship!', link: '/' });
+  notify([intern._id], { title: 'Your application was approved', message: 'Welcome to the internship!', link: '/', from: req.user._id });
   res.json({ intern: intern.toPublic() });
 });
 

@@ -1,4 +1,5 @@
 // Shows a submitted answer, and older attempts if there are any.
+import Sender from './Sender.jsx';
 import { dateTimeText } from './ui.jsx';
 
 function Attempt({ work }) {
@@ -16,6 +17,12 @@ function Attempt({ work }) {
       {work.feedback && (
         <p className="feedback">
           <strong>Mentor feedback:</strong> {work.feedback}
+        </p>
+      )}
+      {/* Only the newest attempt knows its reviewer; it is hidden again once the work is resubmitted. */}
+      {work.reviewer && work.reviewedAt && (
+        <p className="sender-line">
+          <Sender person={work.reviewer} prefix="Reviewed by" when={dateTimeText(work.reviewedAt)} />
         </p>
       )}
     </>

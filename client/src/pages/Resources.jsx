@@ -7,6 +7,7 @@ import { ErrorText, Loading, formValues, useAction, PageHead } from '../componen
 import { Select } from '../components/fields.jsx';
 import { isStaff } from '../roles.js';
 import { Badge, FilePicker, MAX_BYTES, size } from '../components/FileBits.jsx';
+import Sender from '../components/Sender.jsx';
 import './resources.css';
 
 const kindOf = (r) => (r.file ? r.file.kind : 'Link');
@@ -107,6 +108,7 @@ function Item({ r, onDelete, busy }) {
           {r.file ? `${r.file.name} · ${size(r.file.size)}` : new URL(r.link).hostname.replace(/^www\./, '')}
         </span>
         {r.note && <span className="muted">{r.note}</span>}
+        <Sender person={r.sender} prefix="Shared by" />
       </div>
       <div className="res-actions">
         {r.file && (

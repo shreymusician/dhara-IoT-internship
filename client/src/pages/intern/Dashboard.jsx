@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useApi } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import AnnouncementList from '../../components/AnnouncementList.jsx';
+import Sender from '../../components/Sender.jsx';
 import { Loading, ProgressBar, StatusBadge, StatusTiles, TopicProgress, dueText, PageHead } from '../../components/ui.jsx';
 
 // Work that needs the intern's attention comes first.
@@ -66,6 +67,7 @@ export default function InternDashboard() {
             <span className="topic">{a.topic}</span>
             <h2>{a.title}</h2>
             <span className="muted">{dueText(a.dueDate)}</span>
+            <Sender person={a.sender} prefix="From" />
             <StatusBadge status={a.status} />
           </Link>
         ))}

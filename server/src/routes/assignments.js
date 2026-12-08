@@ -13,6 +13,7 @@ import * as check from '../utils/http.js';
 import { notify } from '../utils/notify.js';
 import { countStatuses, daysUntil, indexSubmissions, pairKey, statusOf } from '../utils/progress.js';
 import { approvedInterns } from '../utils/scope.js';
+import { sendersFor } from '../utils/sender.js';
 
 export const assignmentRoutes = Router();
 assignmentRoutes.use(requireLogin);
@@ -95,15 +96,16 @@ assignmentRoutes.get('/', anyRole, async (req, res) => {
     { $group: { _id: '$assignment', n: { $sum: 1 } } },
   ]);
   const fileCounts = new Map(counted.map((c) => [String(c._id), c.n]));
+  const senderFor = await sendersFor(assignments.map((a) => a.createdBy));
   const index = indexSubmissions(submissions);
   res.json({
     assignments: assignments.map((a) => {
       if (isIntern) {
         const status = statusOf(a, index.get(pairKey(a._id, req.user.id)));
-        return { ...summary(a), fileCount: fileCounts.get(String(a._id)) ?? 0, status, daysLeft: daysUntil(a.dueDate) };
+        return { ...summary(a), sender: senderFor(a.createdBy), fileCount: fileCounts.get(String(a._id)) ?? 0, status, daysLeft: daysUntil(a.dueDate) };
       }
       const statuses = a.assignedTo.map((id) => statusOf(a, index.get(pairKey(a._id, id))));
-      return { ...summary(a), fileCount: fileCounts.get(String(a._id)) ?? 0, counts: countStatuses(statuses) };
+      return { ...summary(a), sender: senderFor(a.createdBy), fileCount: fileCounts.get(String(a._id)) ?? 0, counts: countStatuses(statuses) };
     }),
   });
 });
@@ -115,6 +117,7 @@ assignmentRoutes.post('/', staff, async (req, res) => {
     title: `New assignment: ${assignment.title}`,
     message: assignment.topic,
     link: `/assignments/${assignment.id}`,
+    from: req.user._id,
   });
   res.status(201).json({ assignment: summary(assignment) });
 });
@@ -124,11 +127,13 @@ assignmentRoutes.get('/:id', anyRole, async (req, res) => {
 
   if (req.user.role === 'intern') {
     const submission = await Submission.findOne({ assignment: assignment._id, intern: req.user._id }).lean();
+    const senderFor = await sendersFor([assignment.createdBy, submission?.reviewedBy]);
     return res.json({
-      assignment: summary(assignment),
+      assignment: { ...summary(assignment), sender: senderFor(assignment.createdBy) },
       files: await filesOf(assignment._id),
       status: statusOf(assignment, submission),
-      submission,
+      // Whoever reviewed the work is shown next to their feedback.
+      submission: submission && { ...submission, reviewer: senderFor(submission.reviewedBy) },
     });
   }
 
@@ -138,7 +143,11 @@ assignmentRoutes.get('/:id', anyRole, async (req, res) => {
   ]);
   const index = indexSubmissions(submissions);
   res.json({
-    assignment: { ...summary(assignment), assignedTo: assignment.assignedTo.map(String) },
+    assignment: {
+      ...summary(assignment),
+      sender: (await sendersFor([assignment.createdBy]))(assignment.createdBy),
+      assignedTo: assignment.assignedTo.map(String),
+    },
     files: await filesOf(assignment._id),
     canEdit: canManage(req.user, assignment),
     interns: interns.map((i) => {

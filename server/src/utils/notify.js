@@ -50,11 +50,11 @@ export async function pushTo(userIds, { title, message = '', link = '/notificati
 }
 
 // An alert for each person in the list, and a push to their devices.
-export async function notify(userIds, { title, message = '', link = '/notifications' }) {
+export async function notify(userIds, { title, message = '', link = '/notifications', from = null }) {
   try {
     const ids = unique(userIds);
     if (ids.length === 0) return;
-    await Notification.insertMany(ids.map((user) => ({ user, title, message, link })));
+    await Notification.insertMany(ids.map((user) => ({ user, title, message, link, from })));
     pushTo(ids, { title, message, link });
   } catch (error) {
     console.error('Could not save notification:', error.message);

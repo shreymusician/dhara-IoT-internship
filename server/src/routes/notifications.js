@@ -10,6 +10,7 @@ import { config } from '../config.js';
 import * as check from '../utils/http.js';
 import { canRemove } from '../utils/scope.js';
 import { pushEnabled } from '../utils/notify.js';
+import { SENDER_FIELDS, senderOf, sendersFor } from '../utils/sender.js';
 
 export const notificationRoutes = Router();
 // Applicants who are still waiting may read nothing here, but logged-in staff, interns
@@ -42,16 +43,17 @@ notificationRoutes.get('/', async (req, res) => {
   const since = await seenAt(req.user);
   const [alerts, posts] = await Promise.all([
     Notification.find({ user: req.user._id }).sort({ createdAt: -1 }).limit(LIMIT).lean(),
-    Announcement.find().sort({ createdAt: -1 }).limit(LIMIT).populate('createdBy', 'name').lean(),
+    Announcement.find().sort({ createdAt: -1 }).limit(LIMIT).populate('createdBy', SENDER_FIELDS).lean(),
   ]);
+  const senderFor = await sendersFor(alerts.map((a) => a.from));
   const items = [
     ...alerts.map((a) => ({
       id: String(a._id), kind: 'alert', title: a.title, message: a.message, link: a.link,
-      createdAt: a.createdAt, author: '', canDelete: false, unread: a.createdAt > since,
+      createdAt: a.createdAt, author: '', sender: senderFor(a.from), canDelete: false, unread: a.createdAt > since,
     })),
     ...posts.map((p) => ({
       id: String(p._id), kind: 'post', title: p.title, message: p.message, link: '',
-      createdAt: p.createdAt, author: p.createdBy?.name ?? '',
+      createdAt: p.createdAt, author: p.createdBy?.name ?? '', sender: senderOf(p.createdBy),
       canDelete: req.user.role !== 'intern' && canRemove(req.user, { createdBy: p.createdBy?._id }),
       unread: p.createdAt > since && String(p.createdBy?._id) !== req.user.id,
     })),

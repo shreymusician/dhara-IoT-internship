@@ -7,6 +7,7 @@ import { useAuth } from '../auth.jsx';
 import { disablePush, enablePush, pushState } from '../push.js';
 import { isStaff } from '../roles.js';
 import { playChime, setSound, soundOn } from '../sound.js';
+import Sender from '../components/Sender.jsx';
 import { ErrorText, Loading, PageHead, dateTimeText, formValues, useAction } from '../components/ui.jsx';
 
 const PUSH_TEXT = {
@@ -127,9 +128,12 @@ export default function Notifications() {
             {item.title}
             {item.unread && <span className="badge new">New</span>}
           </h2>
-          <p className="muted small">
-            {item.kind === 'post' ? `Announcement${item.author ? ` by ${item.author}` : ''}` : 'Alert'} ·{' '}
-            {dateTimeText(item.createdAt)}
+          <p className="sender-line">
+            {item.sender || item.kind === 'post' ? (
+              <Sender person={item.sender} prefix={item.kind === 'post' ? 'Announcement from' : 'From'} when={dateTimeText(item.createdAt)} />
+            ) : (
+              <span className="muted small">Alert · {dateTimeText(item.createdAt)}</span>
+            )}
           </p>
           {item.message && <p className="pre">{item.message}</p>}
           <div className="actions">

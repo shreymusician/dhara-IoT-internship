@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, useApi } from '../../api.js';
 import AssignmentForm from '../../components/AssignmentForm.jsx';
 import Attachments from '../../components/Attachments.jsx';
+import Sender from '../../components/Sender.jsx';
 import { ErrorText, Loading, StatusBadge, dueText, useAction } from '../../components/ui.jsx';
 
 export default function AssignmentDetail() {
@@ -42,6 +43,9 @@ export default function AssignmentDetail() {
           <span className="topic">{assignment.topic}</span>
           <h1>{assignment.title}</h1>
           <p className="muted">{dueText(assignment.dueDate)}</p>
+          <p className="sender-line">
+            <Sender person={assignment.sender} prefix="Set by" />
+          </p>
           <p className="pre">{assignment.description}</p>
           <ErrorText>{action.error}</ErrorText>
           {canEdit ? (

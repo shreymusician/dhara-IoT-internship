@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, apiUploadFile, useApi } from '../../api.js';
 import AssignmentForm from '../../components/AssignmentForm.jsx';
+import Sender from '../../components/Sender.jsx';
 import { Loading, ProgressBar, dueText, PageHead } from '../../components/ui.jsx';
 
 export default function Assignments() {
@@ -45,6 +46,7 @@ export default function Assignments() {
               {dueText(a.dueDate)}
               {a.fileCount > 0 && ` · ${a.fileCount} ${a.fileCount === 1 ? 'file' : 'files'}`}
             </span>
+            <Sender person={a.sender} prefix="Set by" />
             <ProgressBar counts={a.counts} />
           </Link>
         ))}

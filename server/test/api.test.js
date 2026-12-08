@@ -546,6 +546,50 @@ test('assignments: staff attach files, only assigned interns can open them', asy
   assert.equal(await AssignmentFile.countDocuments({ assignment: made.body.assignment.id }), 0);
 });
 
+test('everything staff send to interns shows who sent it, and interns can see staff pictures', async () => {
+  const { session, id } = await demoIntern();
+  const mentorAccount = await User.findOne({ email: DEMO.mentor.email });
+  await User.updateOne({ _id: mentorAccount._id }, { photo: Buffer.from([1, 2, 3, 4]), hasPhoto: true });
+  const guide = client();
+  await guide('POST', '/auth/login', { email: DEMO.mentor.email, password: DEMO.mentor.password });
+  const asIntern = await rawSession(DEMO.interns[1].email, DEMO.internPassword);
+  const person = { id: String(mentorAccount._id), name: mentorAccount.name, role: 'mentor', hasPhoto: true };
+
+  // A mentor posts, assigns, shares and reviews.
+  await guide('POST', '/announcements', { title: 'Lab hours', message: 'Open on Friday.' });
+  const made = await guide('POST', '/assignments', { title: 'Sender task', topic: 'Dashboards', description: 'd', assignedTo: [id] });
+  await guide('POST', '/resources', { title: 'Guide', topic: 'Dashboards', link: 'https://example.com/guide' });
+  const taskId = made.body.assignment.id;
+  const sent = await session('PUT', `/assignments/${taskId}/submission`, { answer: 'done' });
+  await guide('PATCH', `/submissions/${sent.body.submission._id}/review`, {
+    status: 'needs_changes', feedback: 'Add a diagram.', submittedAt: sent.body.submission.submittedAt,
+  });
+  const sameSender = (got) => assert.deepEqual({ ...got, updatedAt: undefined }, { ...person, updatedAt: undefined });
+
+  sameSender((await session('GET', '/announcements')).body.announcements.find((a) => a.title === 'Lab hours').sender);
+  sameSender((await session('GET', '/assignments')).body.assignments.find((a) => a.id === taskId).sender);
+  const detail = (await session('GET', `/assignments/${taskId}`)).body;
+  sameSender(detail.assignment.sender);
+  sameSender(detail.submission.reviewer);
+  sameSender((await session('GET', '/resources')).body.resources.find((r) => r.title === 'Guide').sender);
+
+  // Alerts and posts in the notification list name their sender too.
+  const items = (await session('GET', '/notifications')).body.items;
+  sameSender(items.find((i) => i.kind === 'post' && i.title === 'Lab hours').sender);
+  sameSender(items.find((i) => i.title === 'New assignment: Sender task').sender);
+  sameSender(items.find((i) => i.title === 'Changes requested on your work').sender);
+
+  // Pictures: staff pictures are open to every signed-in member, other interns' are not.
+  const photo = await asIntern(`/photos/${person.id}`);
+  assert.equal(photo.status, 200);
+  assert.deepEqual(Buffer.from(await photo.arrayBuffer()), Buffer.from([1, 2, 3, 4]));
+  assert.equal((await asIntern(`/photos/${(await User.findOne({ email: DEMO.interns[2].email })).id}`)).status, 404);
+  assert.equal((await fetch(`${base}/photos/${person.id}`)).status, 401);
+  await User.updateOne({ _id: mentorAccount._id }, { active: false });
+  assert.equal((await asIntern(`/photos/${person.id}`)).status, 404, 'a deactivated mentor is hidden again');
+  await User.updateOne({ _id: mentorAccount._id }, { active: true, photo: null, hasPhoto: false });
+});
+
 test('attendance is recorded, edited and private', async () => {
   const { session, id } = await demoIntern();
   const other = await User.findOne({ email: DEMO.interns[2].email });
