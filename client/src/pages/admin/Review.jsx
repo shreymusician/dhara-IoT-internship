@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { api, useApi } from '../../api.js';
 import Work from '../../components/Work.jsx';
@@ -35,7 +36,7 @@ export default function Review() {
 
   return (
     <>
-      <Link to="/submissions" className="back">← Reviews</Link>
+      <Link to="/submissions" className="back"><ArrowLeft size={16} className="ico" aria-hidden="true" /> Reviews</Link>
       <section className="card">
         <span className="topic">{submission.assignment?.topic}</span>
         <h1>{submission.assignment?.title}</h1>

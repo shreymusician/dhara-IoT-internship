@@ -1,5 +1,6 @@
 // Cohort Admin: create, copy and cancel mentor invitation links.
 import { useEffect, useRef, useState } from 'react';
+import { Check } from 'lucide-react';
 import { api, useApi } from '../api.js';
 import { ErrorText, useAction, timeText } from './ui.jsx';
 
@@ -57,7 +58,7 @@ function NewLink({ invite, onClose }) {
       {help && <p className="small">Copying is blocked here. Press and hold the link above to copy it.</p>}
       <div className="actions">
         <button type="button" onClick={copy} disabled={left === 0}>
-          {copied ? 'Copied ✓' : 'Copy link'}
+          {copied ? <>Copied <Check size={15} className="ico" aria-hidden="true" /></> : 'Copy link'}
         </button>
         <button type="button" className="ghost" onClick={onClose}>
           Done

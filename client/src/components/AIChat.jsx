@@ -1,6 +1,7 @@
 // The DHARA AI chat: conversation list, replies with formatting, copy buttons,
 // a composer that grows, and a clear note of which model answered.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { createElement, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowDown, Compass, Lightbulb, Rocket, TrendingUp } from 'lucide-react';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import Markdown from './Markdown.jsx';
@@ -341,7 +342,7 @@ export default function AIChat({ config, help, onSetup }) {
   const answering = Boolean(controller);
   const lastIsWaiting = answering && messages.at(-1)?.role === 'user';
 
-  const IDEA_ICONS = ['📈', '🧭', '💡', '🚀'];
+  const IDEA_ICONS = [TrendingUp, Compass, Lightbulb, Rocket];
 
   return (
     <div className={listOpen ? 'ai-shell drawer-open' : 'ai-shell'}>
@@ -496,7 +497,7 @@ export default function AIChat({ config, help, onSetup }) {
                       composer.current?.focus();
                     }}
                   >
-                    <span className="ai-idea-icon" aria-hidden="true">{IDEA_ICONS[index % IDEA_ICONS.length]}</span>
+                    <span className="ai-idea-icon" aria-hidden="true">{createElement(IDEA_ICONS[index % IDEA_ICONS.length], { size: 18, strokeWidth: 2 })}</span>
                     <span>{idea}</span>
                   </button>
                 ))}
@@ -554,7 +555,7 @@ export default function AIChat({ config, help, onSetup }) {
               transcript.current.scrollTo({ top: transcript.current.scrollHeight, behavior: 'smooth' });
             }}
           >
-            ↓ Latest
+            <ArrowDown size={15} className="ico" aria-hidden="true" /> Latest
           </button>
         )}
 

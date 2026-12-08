@@ -1,6 +1,7 @@
 // A quiz result everybody can read the same way: score, percentage, pass or not, and
 // how each part went. Used for applicants, and for staff above the answers.
 import './../pages/quiz/quiz.css';
+import { Check, Minus, X } from 'lucide-react';
 
 export function ScoreSummary({ result, passPercent = 40 }) {
   return (
@@ -60,7 +61,7 @@ export function Review({ review }) {
             ))}
           </ul>
           <p className={`verdict ${q.right ? 'right' : 'wrong'}`}>
-            {q.right ? '✓ Right' : q.chosen.length ? '✕ Wrong' : '— Not answered'}
+            {q.right ? <><Check size={15} className="ico" aria-hidden="true" /> Right</> : q.chosen.length ? <><X size={15} className="ico" aria-hidden="true" /> Wrong</> : <><Minus size={15} className="ico" aria-hidden="true" /> Not answered</>}
           </p>
         </li>
       ))}

@@ -392,3 +392,8 @@ html.signed-in .ai-app .ai-app-body button:disabled { opacity: 0.5; box-shadow: 
   .ai-app .ai-side { background: rgb(240 250 252 / 93%); }
   html.signed-in.dark .ai-app .ai-side { background: rgb(8 32 46 / 94%); }
 }
+
+/* inline icons that sit beside text */
+.ico { display: inline-block; flex: none; vertical-align: -0.2em; }
+.ai-idea-icon svg { color: var(--ai-accent, currentColor); }
+.ai-app .ai-jump { display: inline-flex; align-items: center; gap: 0.3rem; }

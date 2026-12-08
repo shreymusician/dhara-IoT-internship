@@ -1,6 +1,7 @@
 // The intern sign-up form. The dropdown choices come from the server
 // (server/src/signupOptions.js), so questions are edited in one place.
 import { useRef, useState } from 'react';
+import { Check } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { api, useApi } from '../api.js';
 import AuthCard from '../components/AuthCard.jsx';
@@ -105,7 +106,7 @@ export default function Signup() {
           <li key={label} className={i === step ? 'current' : i < step ? 'done' : ''}>
             {/* Earlier steps can be opened again; later ones are reached with "Next". */}
             <button type="button" onClick={() => setStep(i)} disabled={i > step} aria-current={i === step ? 'step' : undefined}>
-              <span aria-hidden="true">{i < step ? '✓' : i + 1}</span>
+              <span aria-hidden="true">{i < step ? <Check size={14} strokeWidth={3} /> : i + 1}</span>
               {label}
             </button>
           </li>

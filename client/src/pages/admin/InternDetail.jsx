@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { api, useApi } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
@@ -61,7 +62,7 @@ export default function InternDetail() {
 
   return (
     <>
-      <Link to="/interns" className="back">← All interns</Link>
+      <Link to="/interns" className="back"><ArrowLeft size={16} className="ico" aria-hidden="true" /> All interns</Link>
       <h1 className="name-cell">
         <Avatar person={intern} large />
         {intern.name} {!intern.active && <span className="badge overdue">Deactivated</span>}

@@ -32,7 +32,7 @@
 .journey li { counter-increment: step; position: relative; display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0; color: var(--muted); }
 .journey li::before { content: counter(step); position: relative; z-index: 1; display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--mint); font-weight: 800; font-size: 0.9rem; color: var(--forest); }
 .journey li:not(:last-child)::after { content: ''; position: absolute; left: 14px; top: calc(50% + 15px); height: calc(100% - 30px); border-left: 2px solid var(--line); }
-.journey li.done::before { content: '✓'; background: var(--emerald); color: var(--white); }
+.journey li.done::before { background: var(--emerald) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E") center / 16px no-repeat; }
 .journey li.current { color: var(--forest); font-weight: 600; }
 .journey li.current::before { background: var(--sun); }
 

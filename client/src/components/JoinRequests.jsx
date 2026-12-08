@@ -1,5 +1,6 @@
 // People waiting to join. The Cohort Admin and mentors can approve or reject.
 import { Link } from 'react-router-dom';
+import { Check } from 'lucide-react';
 import { api, useApi } from '../api.js';
 import Avatar from './Avatar.jsx';
 import ProfileDetails from './ProfileDetails.jsx';
@@ -71,7 +72,7 @@ export default function JoinRequests({ onApproved }) {
                   onClick={() => sendQuiz(person)}
                   disabled={action.busy || Boolean(person.quiz.sentAt)}
                 >
-                  {person.quiz.sentAt ? '✓ Quiz sent' : 'Send Dhara Quiz'}
+                  {person.quiz.sentAt ? <><Check size={15} className="ico" aria-hidden="true" /> Quiz sent</> : 'Send Dhara Quiz'}
                 </button>
                 <button className={person.quiz.completed ? 'btn-approve' : 'btn-approve ghost'} onClick={() => approve(person)} disabled={action.busy}>
                   Approve

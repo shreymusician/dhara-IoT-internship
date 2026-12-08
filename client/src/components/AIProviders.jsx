@@ -1,6 +1,7 @@
 // Each person connects their own AI keys here. DHARA AI then picks the best model
 // by itself and switches to the next one if it fails.
 import { useState } from 'react';
+import { ArrowUpRight, Check } from 'lucide-react';
 import { api, useApi } from '../api.js';
 import { ErrorText, Loading, useAction } from './ui.jsx';
 import { Select } from './fields.jsx';
@@ -38,7 +39,7 @@ function Steps({ steps }) {
       {steps.map((s, i) => (
         <li key={s.label} className={s.done ? 'done' : s.current ? 'current' : ''} aria-current={s.current ? 'step' : undefined}>
           <span className="ai-step-dot" aria-hidden="true">
-            {s.done ? '✓' : i + 1}
+            {s.done ? <Check size={14} strokeWidth={3} /> : i + 1}
           </span>
           <span>
             <strong>{s.label}</strong>
@@ -197,7 +198,7 @@ function Providers({ ai, reload, onReady }) {
           )}
           <p className="small">
             <a href={KEY_PAGES[providerId]} target="_blank" rel="noreferrer">
-              Get a key from {provider.name} ↗
+              Get a key from {provider.name} <ArrowUpRight size={14} className="ico" aria-hidden="true" />
             </a>
           </p>
           <div className="actions">

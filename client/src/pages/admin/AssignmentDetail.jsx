@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, useApi } from '../../api.js';
 import AssignmentForm from '../../components/AssignmentForm.jsx';
@@ -35,7 +36,7 @@ export default function AssignmentDetail() {
 
   return (
     <>
-      <Link to="/assignments" className="back">← All assignments</Link>
+      <Link to="/assignments" className="back"><ArrowLeft size={16} className="ico" aria-hidden="true" /> All assignments</Link>
       {editing ? (
         <AssignmentForm initial={assignment} submitLabel="Save changes" onSave={save} onCancel={() => setEditing(false)} />
       ) : (

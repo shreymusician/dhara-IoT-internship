@@ -1,6 +1,7 @@
 // One applicant's quiz attempts, open to every mentor and the Cohort Admin: score,
 // percentage, pass or not, every part, warnings, and each answer.
 import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import { useApi } from '../../api.js';
 import { Review, ScoreSummary } from '../../components/QuizScore.jsx';
 import { Loading, dateTimeText } from '../../components/ui.jsx';
@@ -78,7 +79,7 @@ export default function QuizResults() {
 
   return (
     <>
-      <Link to="/quiz" className="back">← Dhara Quiz</Link>
+      <Link to="/quiz" className="back"><ArrowLeft size={16} className="ico" aria-hidden="true" /> Dhara Quiz</Link>
       <h1>Quiz results: {person.name}</h1>
       <p className="muted">
         {person.email}

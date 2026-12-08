@@ -1,5 +1,6 @@
 // "My account": everyone edits their own photo, name, email, details and password.
 import { useState } from 'react';
+import { ArrowRight } from 'lucide-react';
 import { api, useApi } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { useAssistant } from '../components/AIAssistant.jsx';
@@ -113,7 +114,7 @@ export default function Account() {
         <h2>DHARA AI</h2>
         <p>
           Your AI keys are kept in <button type="button" className="link-button" onClick={() => assistant.open('setup')}>
-            DHARA AI → Setup
+            DHARA AI <ArrowRight size={14} className="ico" aria-hidden="true" /> Setup
           </button>.
         </p>
       </section>

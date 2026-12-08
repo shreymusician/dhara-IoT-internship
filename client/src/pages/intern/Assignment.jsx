@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { api, useApi } from '../../api.js';
 import Attachments from '../../components/Attachments.jsx';
@@ -28,7 +29,7 @@ export default function InternAssignment() {
 
   return (
     <>
-      <Link to="/" className="back">← My work</Link>
+      <Link to="/" className="back"><ArrowLeft size={16} className="ico" aria-hidden="true" /> My work</Link>
       <section className="card">
         <span className="topic">{assignment.topic}</span>
         <h1>{assignment.title}</h1>
