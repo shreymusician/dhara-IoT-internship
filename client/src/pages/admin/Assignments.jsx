@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, useApi } from '../../api.js';
+import { api, apiUploadFile, useApi } from '../../api.js';
 import AssignmentForm from '../../components/AssignmentForm.jsx';
 import { Loading, ProgressBar, dueText, PageHead } from '../../components/ui.jsx';
 
@@ -8,8 +8,20 @@ export default function Assignments() {
   const { data, error, reload } = useApi('/assignments');
   const [adding, setAdding] = useState(false);
 
-  async function create(body) {
-    await api('/assignments', { method: 'POST', body });
+  const [notice, setNotice] = useState('');
+
+  async function create(body, files = []) {
+    const { assignment } = await api('/assignments', { method: 'POST', body });
+    // The assignment exists now, so a failed file must not stop the form from closing.
+    const failed = [];
+    for (const file of files) {
+      try {
+        await apiUploadFile(`/assignments/${assignment.id}/files`, file, {});
+      } catch (error) {
+        failed.push(`${file.name} (${error.message})`);
+      }
+    }
+    setNotice(failed.length ? `Assignment created, but these files were not attached: ${failed.join('; ')}. Open it to try again.` : '');
     setAdding(false);
     reload();
   }
@@ -22,13 +34,17 @@ export default function Assignments() {
         {!adding && <button onClick={() => setAdding(true)}>+ New assignment</button>}
       </PageHead>
       {adding && <AssignmentForm submitLabel="Create and assign" onSave={create} onCancel={() => setAdding(false)} />}
+      {notice && <p className="notice" role="status">{notice}</p>}
       {data.assignments.length === 0 && <p className="muted">No assignments yet.</p>}
       <div className="grid">
         {data.assignments.map((a) => (
           <Link to={`/assignments/${a.id}`} className="card item" key={a.id}>
             <span className="topic">{a.topic}</span>
             <h2>{a.title}</h2>
-            <span className="muted">{dueText(a.dueDate)}</span>
+            <span className="muted">
+              {dueText(a.dueDate)}
+              {a.fileCount > 0 && ` · ${a.fileCount} ${a.fileCount === 1 ? 'file' : 'files'}`}
+            </span>
             <ProgressBar counts={a.counts} />
           </Link>
         ))}

@@ -1,76 +1,17 @@
 // Learning material, grouped by topic: web links and uploaded files (PDFs, pictures,
 // documents, slides, spreadsheets...). Staff add them, everyone can open them.
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { api, apiUploadFile, useApi } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { ErrorText, Loading, formValues, useAction, PageHead } from '../components/ui.jsx';
 import { Select } from '../components/fields.jsx';
 import { isStaff } from '../roles.js';
+import { Badge, FilePicker, MAX_BYTES, size } from '../components/FileBits.jsx';
 import './resources.css';
 
-const MAX_BYTES = 10 * 1024 * 1024; // keep in step with server/src/utils/files.js
-const ENDINGS = 'pdf, png, jpg, gif, webp, doc, docx, xls, xlsx, ppt, pptx, txt, csv, zip';
-const ACCEPT = ENDINGS.split(', ').map((e) => `.${e}`).join(',');
-
-const size = (bytes) =>
-  bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 const kindOf = (r) => (r.file ? r.file.kind : 'Link');
 const fileUrl = (r, download) => `/api/resources/${r._id}/file${download ? '?download=1' : ''}`;
 const titleFrom = (name) => name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 150);
-
-function Badge({ kind }) {
-  return <span className={`res-badge kind-${kind.toLowerCase()}`}>{kind}</span>;
-}
-
-// A choose-or-drop box for one file.
-function FilePicker({ file, onPick, disabled }) {
-  const input = useRef(null);
-  const [over, setOver] = useState(false);
-  const take = (list) => {
-    if (list?.[0]) onPick(list[0]);
-  };
-  return (
-    <div
-      className={`res-drop${over ? ' over' : ''}${file ? ' has-file' : ''}`}
-      onDragOver={(e) => {
-        e.preventDefault();
-        setOver(true);
-      }}
-      onDragLeave={() => setOver(false)}
-      onDrop={(e) => {
-        e.preventDefault();
-        setOver(false);
-        if (!disabled) take(e.dataTransfer.files);
-      }}
-    >
-      <input
-        ref={input}
-        type="file"
-        accept={ACCEPT}
-        hidden
-        disabled={disabled}
-        onChange={(e) => {
-          take(e.target.files);
-          e.target.value = ''; // choosing the same file again still works
-        }}
-      />
-      {file ? (
-        <p>
-          <strong>{file.name}</strong> <span className="muted">· {size(file.size)}</span>
-        </p>
-      ) : (
-        <p>
-          <strong>Drop a file here</strong>
-          <span className="muted"> or choose one from your device</span>
-        </p>
-      )}
-      <button type="button" className="quiet res-choose" onClick={() => input.current.click()} disabled={disabled}>
-        {file ? 'Choose a different file' : 'Choose file'}
-      </button>
-      <small className="muted">Up to 10 MB. Allowed: {ENDINGS}.</small>
-    </div>
-  );
-}
 
 function AddForm({ topics, onDone, onCancel }) {
   const [mode, setMode] = useState('file');

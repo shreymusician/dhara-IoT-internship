@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, useApi } from '../../api.js';
+import Attachments from '../../components/Attachments.jsx';
 import Work from '../../components/Work.jsx';
 import { ErrorText, Loading, StatusBadge, dueText, formValues, useAction } from '../../components/ui.jsx';
 
@@ -11,7 +12,7 @@ export default function InternAssignment() {
   const action = useAction();
 
   if (!data) return <Loading error={error} />;
-  const { assignment, status, submission } = data;
+  const { assignment, status, submission, files } = data;
 
   function submit(event) {
     event.preventDefault();
@@ -35,6 +36,7 @@ export default function InternAssignment() {
         </p>
         <p className="pre">{assignment.description}</p>
       </section>
+      <Attachments base={`/assignments/${id}`} files={files} />
       {submission && (
         <section className="card">
           <h2>What you sent</h2>

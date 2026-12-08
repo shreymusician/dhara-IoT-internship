@@ -1,0 +1,77 @@
+// The files attached to an assignment. Everyone assigned can open them; staff who may
+// change the assignment can add (up to 8) and remove them.
+import { api, apiUploadFile } from '../api.js';
+import { Badge, FilePicker, MAX_BYTES, size } from './FileBits.jsx';
+import { ErrorText, useAction } from './ui.jsx';
+
+export const MAX_FILES = 8; // keep in step with server/src/routes/assignments.js
+
+export default function Attachments({ base, files, canEdit, onChange }) {
+  const action = useAction();
+  const url = (f, download) => `/api${base}/files/${f.id}${download ? '?download=1' : ''}`;
+
+  if (!canEdit && files.length === 0) return null;
+
+  function add(file) {
+    action.run(async () => {
+      if (file.size > MAX_BYTES) throw new Error('That file is too big. The limit is 10 MB.');
+      await apiUploadFile(`${base}/files`, file, {});
+      onChange();
+    });
+  }
+
+  function remove(f) {
+    if (!window.confirm(`Remove "${f.name}" from this assignment?`)) return;
+    action.run(async () => {
+      await api(`${base}/files/${f.id}`, { method: 'DELETE' });
+      onChange();
+    });
+  }
+
+  return (
+    <section className="card">
+      <h2>
+        Files {files.length > 0 && <span className="count">{files.length}</span>}
+      </h2>
+      {files.length === 0 && <p className="muted">No files yet. Attach a brief, a picture or a datasheet.</p>}
+      <ul className="list res-list">
+        {files.map((f) => (
+          <li className="res-item" key={f.id}>
+            {f.isImage ? (
+              <a className="res-thumb" href={url(f)} target="_blank" rel="noopener noreferrer" aria-label={`Open ${f.name}`}>
+                <img src={url(f)} alt="" loading="lazy" />
+              </a>
+            ) : (
+              <Badge kind={f.kind} />
+            )}
+            <div className="res-text">
+              <a href={url(f)} target="_blank" rel="noopener noreferrer" {...(f.inline ? {} : { download: f.name })}>
+                {f.name}
+              </a>
+              <span className="muted small">
+                {f.kind} · {size(f.size)}
+              </span>
+            </div>
+            <div className="res-actions">
+              <a className="res-link-btn" href={url(f, true)} download={f.name}>
+                Download
+              </a>
+              {canEdit && (
+                <button className="danger quiet" onClick={() => remove(f)} disabled={action.busy}>
+                  Remove
+                </button>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+      <ErrorText>{action.error}</ErrorText>
+      {canEdit && files.length < MAX_FILES && (
+        <div className="res-attach">
+          <FilePicker file={null} onPick={add} disabled={action.busy} />
+          {action.busy && <p className="muted small">Uploading…</p>}
+        </div>
+      )}
+    </section>
+  );
+}

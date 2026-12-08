@@ -362,6 +362,7 @@ dhara_iot_project/
 | `loginrecords` | intern login, logout and last active times (kept 180 days) | one intern |
 | `resources` | title, topic, link, note, file (name, kind, type, size) | - |
 | `resourcefiles` | resource, data (the file's bytes) | `resource` unique |
+| `assignmentfiles` | assignment, name, kind, type, size, data | `assignment` |
 
 **Status of work:** Not started → Waiting for review → Approved, or Needs changes → resubmit.
 "Overdue" means the due date has passed and nothing was submitted.
@@ -402,6 +403,7 @@ dhara_iot_project/
 | `GET /api/interns/export.csv` | admin | spreadsheet of progress and attendance |
 | `GET /api/announcements`, `/resources`, `/attendance` | both | read (interns see only their own attendance) |
 | `POST, DELETE /api/announcements`, `/resources` | admin | publish and remove |
+| `POST /api/assignments/:id/files`, `GET`, `DELETE /api/assignments/:id/files/:fileId` | admin, mentor who created it / assigned interns | attach, open or download, remove an assignment file |
 | `POST /api/resources/file`, `GET /api/resources/:id/file` | admin, mentor / everyone | upload a file (raw bytes, details in the `X-Resource` header) / open or download it (`?download=1`) |
 | `POST, PUT, DELETE /api/attendance` | admin | record and correct attendance |
 
@@ -563,13 +565,17 @@ turn on database backups, and use real HTTPS only. Hosting has **not** been test
 | Atlas connection fails | Check the IP allow-list, user, password and connection string |
 | Forgot the demo password | See `server/src/seed.js` |
 
-## Resource files
+## Resource and assignment files
 
 Cohort Admins and mentors can attach files to the learning resources, not only links: PDFs,
 pictures (png, jpg, gif, webp), Word, Excel and PowerPoint files, text, csv and zip. Each file
 may be up to **10 MB** and the library holds **300 MB** in total. Files are stored in MongoDB
 (like profile photos), because the hosting disk is wiped on every deploy. Everyone signed in can
 open them: pictures and PDFs open in the page, the rest download.
+
+Assignments can carry files too (up to **8** each), for example a brief, a circuit picture or a datasheet.
+The Cohort Admin or the mentor who created the assignment adds and removes them, on the assignment page or while creating it.
+Every intern the assignment is given to can open them; other interns cannot. All files share the same 300 MB limit.
 
 Safety: the type comes from the file's ending and its first bytes must match it, so a renamed
 page cannot pass as a PDF. HTML, SVG and scripts are not allowed, and files are served with

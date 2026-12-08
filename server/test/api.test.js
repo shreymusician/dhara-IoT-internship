@@ -10,6 +10,7 @@ import { config } from '../src/config.js';
 import { startLocalMongo } from '../src/db.js';
 import { Invite } from '../src/models/Invite.js';
 import { Submission } from '../src/models/Submission.js';
+import { AssignmentFile } from '../src/models/AssignmentFile.js';
 import { ResourceFile } from '../src/models/ResourceFile.js';
 import { User } from '../src/models/User.js';
 import { WebSocket } from 'ws';
@@ -483,6 +484,66 @@ test('resources: staff attach files, everyone can open them, and unsafe files ar
   assert.equal((await boss(`/resources/${resource._id}`, { method: 'DELETE' })).status, 200);
   assert.equal((await boss(`/resources/${resource._id}/file`)).status, 404);
   assert.equal(await ResourceFile.countDocuments({ resource: resource._id }), 0);
+});
+
+test('assignments: staff attach files, only assigned interns can open them', async () => {
+  const { session, id } = await demoIntern();
+  const boss = await rawSession(DEMO.admin.email, DEMO.admin.password);
+  const guide = await rawSession(DEMO.mentor.email, DEMO.mentor.password);
+  const learner = await rawSession(DEMO.interns[1].email, DEMO.internPassword);
+  const outsider = await rawSession(DEMO.interns[2].email, DEMO.internPassword);
+
+  const made = await admin('POST', '/assignments', {
+    title: 'Blink task', topic: 'ESP32 Programming', description: 'See the brief.', assignedTo: [id],
+  });
+  const base1 = `/assignments/${made.body.assignment.id}`;
+  const send = (who, name, bytes) =>
+    who(`${base1}/files`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream', 'X-Resource': encodeURIComponent(JSON.stringify({ filename: name })) },
+      body: bytes,
+    });
+
+  // Only the creator or Cohort Admin may attach; interns and other mentors may not.
+  assert.equal((await send(learner, 'brief.pdf', PDF_BYTES)).status, 403);
+  assert.equal((await send(guide, 'brief.pdf', PDF_BYTES)).status, 403, 'a mentor who did not create it');
+  assert.equal((await fetch(`${base}${base1}/files`, { method: 'POST', body: PDF_BYTES })).status, 401);
+
+  const added = await send(boss, 'Brief.pdf', PDF_BYTES);
+  assert.equal(added.status, 201);
+  const { file } = await added.json();
+  assert.deepEqual({ ...file, id: undefined }, { id: undefined, name: 'Brief.pdf', kind: 'PDF', size: PDF_BYTES.length, inline: true, isImage: false });
+
+  // Unsafe or odd files are refused, and the files never mix up the list.
+  assert.equal((await send(boss, 'page.html', Buffer.from('<script>alert(1)</script>'))).status, 400);
+  assert.equal((await send(boss, 'fake.pdf', Buffer.from('not a pdf'))).status, 400);
+  assert.equal((await send(boss, 'empty.pdf', Buffer.alloc(0))).status, 400);
+
+  // The assigned intern sees the file in the assignment and the list, and can open it.
+  const detail = (await session('GET', base1)).body;
+  assert.deepEqual(detail.files.map((f) => f.name), ['Brief.pdf']);
+  assert.equal(detail.files[0].data, undefined, 'the bytes are never in the details');
+  assert.equal((await session('GET', '/assignments')).body.assignments[0].fileCount, 1);
+  const opened = await learner(`${base1}/files/${file.id}`);
+  assert.equal(opened.status, 200);
+  assert.equal(opened.headers.get('content-type'), 'application/pdf');
+  assert.equal(opened.headers.get('x-content-type-options'), 'nosniff');
+  assert.deepEqual(Buffer.from(await opened.arrayBuffer()), PDF_BYTES);
+  assert.match((await learner(`${base1}/files/${file.id}?download=1`)).headers.get('content-disposition'), /^attachment;/);
+
+  // An intern who was not given the assignment cannot see or open anything of it.
+  assert.equal((await outsider(`${base1}/files/${file.id}`)).status, 404);
+
+  // At most 8 files; deleting works only for those who may change the assignment.
+  for (let i = 1; i < 8; i += 1) assert.equal((await send(boss, `extra${i}.pdf`, PDF_BYTES)).status, 201);
+  assert.equal((await send(boss, 'ninth.pdf', PDF_BYTES)).status, 400);
+  assert.equal((await learner(`${base1}/files/${file.id}`, { method: 'DELETE' })).status, 403);
+  assert.equal((await boss(`${base1}/files/${file.id}`, { method: 'DELETE' })).status, 200);
+  assert.equal((await boss(`${base1}/files/${file.id}`)).status, 404);
+
+  // Deleting the assignment removes its files.
+  assert.equal((await admin('DELETE', base1)).status, 200);
+  assert.equal(await AssignmentFile.countDocuments({ assignment: made.body.assignment.id }), 0);
 });
 
 test('attendance is recorded, edited and private', async () => {

@@ -39,3 +39,6 @@
   .res-list li .res-actions { width: 100%; justify-content: flex-end; }
   .res-filter input[type='search'] { width: 100%; }
 }
+.res-attach { margin-top: 0.8rem; }
+.files-field { display: flex; flex-direction: column; align-items: stretch; gap: 0.6rem; }
+.files-field .list { width: 100%; }

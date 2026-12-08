@@ -3,9 +3,12 @@
 import { Router } from 'express';
 import { requireLogin, requireRole } from '../middleware/auth.js';
 import { Assignment } from '../models/Assignment.js';
+import { AssignmentFile } from '../models/AssignmentFile.js';
 import { Submission } from '../models/Submission.js';
 import { User } from '../models/User.js';
 import { TOPICS } from '../topics.js';
+import { inspect } from '../utils/files.js';
+import { ensureRoom, receive, sendFile, uploadDetails } from '../utils/fileStore.js';
 import * as check from '../utils/http.js';
 import { notify } from '../utils/notify.js';
 import { countStatuses, daysUntil, indexSubmissions, pairKey, statusOf } from '../utils/progress.js';
@@ -44,6 +47,22 @@ const summary = (a) => ({
   dueDate: a.dueDate,
 });
 
+// Staff may attach up to this many files to one assignment.
+const MAX_FILES = 8;
+
+const fileInfo = (f) => ({
+  id: String(f._id),
+  name: f.name,
+  kind: f.kind,
+  size: f.size,
+  inline: Boolean(f.inline),
+  isImage: f.type?.startsWith('image/') ?? false,
+});
+
+// The files of one assignment, without their bytes.
+const filesOf = async (assignment) =>
+  (await AssignmentFile.find({ assignment }).select('-data').sort({ createdAt: 1 }).lean()).map(fileInfo);
+
 // Interns only ever see assignments that are assigned to them.
 const filterFor = (user) => (user.role === 'intern' ? { assignedTo: user._id } : {});
 
@@ -71,15 +90,20 @@ assignmentRoutes.get('/', anyRole, async (req, res) => {
     Assignment.find(filterFor(req.user)).sort({ createdAt: -1 }).lean(),
     Submission.find(isIntern ? { intern: req.user._id } : {}).select('assignment intern status').lean(),
   ]);
+  const counted = await AssignmentFile.aggregate([
+    { $match: { assignment: { $in: assignments.map((a) => a._id) } } },
+    { $group: { _id: '$assignment', n: { $sum: 1 } } },
+  ]);
+  const fileCounts = new Map(counted.map((c) => [String(c._id), c.n]));
   const index = indexSubmissions(submissions);
   res.json({
     assignments: assignments.map((a) => {
       if (isIntern) {
         const status = statusOf(a, index.get(pairKey(a._id, req.user.id)));
-        return { ...summary(a), status, daysLeft: daysUntil(a.dueDate) };
+        return { ...summary(a), fileCount: fileCounts.get(String(a._id)) ?? 0, status, daysLeft: daysUntil(a.dueDate) };
       }
       const statuses = a.assignedTo.map((id) => statusOf(a, index.get(pairKey(a._id, id))));
-      return { ...summary(a), counts: countStatuses(statuses) };
+      return { ...summary(a), fileCount: fileCounts.get(String(a._id)) ?? 0, counts: countStatuses(statuses) };
     }),
   });
 });
@@ -102,6 +126,7 @@ assignmentRoutes.get('/:id', anyRole, async (req, res) => {
     const submission = await Submission.findOne({ assignment: assignment._id, intern: req.user._id }).lean();
     return res.json({
       assignment: summary(assignment),
+      files: await filesOf(assignment._id),
       status: statusOf(assignment, submission),
       submission,
     });
@@ -114,6 +139,7 @@ assignmentRoutes.get('/:id', anyRole, async (req, res) => {
   const index = indexSubmissions(submissions);
   res.json({
     assignment: { ...summary(assignment), assignedTo: assignment.assignedTo.map(String) },
+    files: await filesOf(assignment._id),
     canEdit: canManage(req.user, assignment),
     interns: interns.map((i) => {
       const submission = index.get(pairKey(assignment._id, i.id));
@@ -140,7 +166,55 @@ assignmentRoutes.patch('/:id', staff, async (req, res) => {
 assignmentRoutes.delete('/:id', staff, async (req, res) => {
   const assignment = await findManageable(req.params.id, req.user);
   await Submission.deleteMany({ assignment: assignment._id });
+  await AssignmentFile.deleteMany({ assignment: assignment._id });
   await Assignment.deleteOne({ _id: assignment._id });
+  res.json({ ok: true });
+});
+
+// Files for the assignment (a brief, a picture, a datasheet...). Staff who may change the
+// assignment add and remove them; every assigned intern can open them.
+const checkManage = async (req, res, next) => {
+  req.assignment = await findManageable(req.params.id, req.user);
+  next();
+};
+
+// The file's own bytes are the request body; its name travels in the "X-Resource" header.
+// The body is only read once we know this person may change the assignment.
+assignmentRoutes.post('/:id/files', staff, checkManage, receive, async (req, res) => {
+  const found = inspect(uploadDetails(req).filename, req.body);
+  if ((await AssignmentFile.countDocuments({ assignment: req.assignment._id })) >= MAX_FILES) {
+    throw new check.HttpError(400, `An assignment can have up to ${MAX_FILES} files. Remove one first.`);
+  }
+  await ensureRoom(req.body.length);
+  const file = await AssignmentFile.create({
+    assignment: req.assignment._id,
+    name: found.name,
+    kind: found.kind,
+    type: found.type,
+    inline: found.inline,
+    size: req.body.length,
+    data: req.body,
+    createdBy: req.user._id,
+  });
+  res.status(201).json({ file: fileInfo(file) });
+});
+
+assignmentRoutes.get('/:id/files/:fileId', anyRole, async (req, res) => {
+  const assignment = await findForUser(req.params.id, req.user); // interns: only their own assignments
+  const file = await AssignmentFile.findOne({
+    _id: check.objectId(req.params.fileId, 'File'),
+    assignment: assignment._id,
+  }).select('+data');
+  if (!file) throw new check.HttpError(404, 'File not found.');
+  sendFile(res, file, file.data, req.query.download === '1');
+});
+
+assignmentRoutes.delete('/:id/files/:fileId', staff, checkManage, async (req, res) => {
+  const gone = await AssignmentFile.deleteOne({
+    _id: check.objectId(req.params.fileId, 'File'),
+    assignment: req.assignment._id,
+  });
+  if (!gone.deletedCount) throw new check.HttpError(404, 'File not found.');
   res.json({ ok: true });
 });
 

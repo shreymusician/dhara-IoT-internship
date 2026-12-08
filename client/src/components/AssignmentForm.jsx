@@ -1,6 +1,9 @@
-// Used both to create a new assignment and to edit one.
+// Used both to create a new assignment and to edit one. A new assignment can also line up
+// files to attach; they are uploaded right after it is created (editing: use the Files card).
 import { useState } from 'react';
 import { useApi } from '../api.js';
+import { MAX_FILES } from './Attachments.jsx';
+import { FilePicker, MAX_BYTES, size } from './FileBits.jsx';
 import { ErrorText, Loading, formValues, useAction } from './ui.jsx';
 import { Select } from './fields.jsx';
 
@@ -8,6 +11,8 @@ export default function AssignmentForm({ initial, submitLabel, onSave, onCancel 
   const topics = useApi('/topics');
   const interns = useApi('/interns');
   const [chosen, setChosen] = useState(initial?.assignedTo ?? []);
+  const [queued, setQueued] = useState([]);
+  const [fileError, setFileError] = useState('');
   const { busy, error, run } = useAction();
 
   if (!topics.data || !interns.data) return <Loading error={topics.error || interns.error} />;
@@ -20,7 +25,14 @@ export default function AssignmentForm({ initial, submitLabel, onSave, onCancel 
   function submit(event) {
     event.preventDefault();
     const values = formValues(event.currentTarget);
-    run(() => onSave({ ...values, assignedTo: chosen }));
+    run(() => onSave({ ...values, assignedTo: chosen }, queued));
+  }
+
+  function queue(file) {
+    setFileError('');
+    if (file.size > MAX_BYTES) return setFileError(`${file.name} is too big. The limit is 10 MB.`);
+    if (queued.length >= MAX_FILES) return setFileError(`You can attach up to ${MAX_FILES} files.`);
+    setQueued((q) => [...q, file]);
   }
 
   return (
@@ -40,6 +52,28 @@ export default function AssignmentForm({ initial, submitLabel, onSave, onCancel 
         Instructions
         <textarea name="description" rows={5} defaultValue={initial?.description} maxLength={5000} required />
       </label>
+      {!initial && (
+        <fieldset className="files-field">
+          <legend>Files (optional)</legend>
+          {queued.length > 0 && (
+            <ul className="list">
+              {queued.map((f, i) => (
+                <li key={`${f.name}-${i}`}>
+                  <div>
+                    <strong>{f.name}</strong>
+                    <span className="muted small">{size(f.size)}</span>
+                  </div>
+                  <button type="button" className="danger quiet" onClick={() => setQueued((q) => q.filter((_, n) => n !== i))}>
+                    Remove
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {queued.length < MAX_FILES && <FilePicker file={null} onPick={queue} disabled={busy} />}
+          <ErrorText>{fileError}</ErrorText>
+        </fieldset>
+      )}
       <fieldset>
         <legend>Assign to</legend>
         {choices.length === 0 && <p className="muted">Add an intern first.</p>}

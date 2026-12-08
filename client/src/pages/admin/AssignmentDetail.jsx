@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, useApi } from '../../api.js';
 import AssignmentForm from '../../components/AssignmentForm.jsx';
+import Attachments from '../../components/Attachments.jsx';
 import { ErrorText, Loading, StatusBadge, dueText, useAction } from '../../components/ui.jsx';
 
 export default function AssignmentDetail() {
@@ -12,7 +13,7 @@ export default function AssignmentDetail() {
   const navigate = useNavigate();
 
   if (!data) return <Loading error={error} />;
-  const { assignment, interns, canEdit } = data;
+  const { assignment, interns, canEdit, files } = data;
 
   async function save(body) {
     await api(`/assignments/${id}`, { method: 'PATCH', body });
@@ -55,6 +56,7 @@ export default function AssignmentDetail() {
           )}
         </section>
       )}
+      <Attachments base={`/assignments/${id}`} files={files} canEdit={canEdit} onChange={reload} />
       <section className="card table-wrap">
         <h2>Assigned interns</h2>
         <table className="stack">
