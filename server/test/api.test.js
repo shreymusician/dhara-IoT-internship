@@ -1950,6 +1950,20 @@ test('certificates: staff upload them, interns see only their own file', async (
   assert.equal(await CertificateFile.countDocuments({ certificate: cert.id }), 0);
 });
 
+test('interns: the most recently approved come first', async () => {
+  const first = await rawPerson('intern', 'Sort First', 'sort-first@dhara.test', { pending: true });
+  const second = await rawPerson('intern', 'Sort Second', 'sort-second@dhara.test', { pending: true });
+  assert.equal((await admin('POST', `/interns/requests/${first.id}/approve`)).status, 200);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal((await admin('POST', `/interns/requests/${second.id}/approve`)).status, 200);
+  const names = (await admin('GET', '/interns')).body.interns.map((i) => i.name);
+  assert.ok(names.indexOf('Sort Second') < names.indexOf('Sort First'), 'newest approval first');
+  assert.equal(names[0], 'Sort Second', 'and ahead of everyone approved before');
+  const added = await admin('POST', '/interns', { name: 'Sort Added', email: 'sort-added@dhara.test' });
+  assert.equal(added.status, 201);
+  assert.equal((await admin('GET', '/interns')).body.interns[0].name, 'Sort Added', 'an intern added by hand counts as just approved');
+});
+
 test('security: accounts that are not approved cannot see meetings or certificates', async () => {
   const day = today();
   const range = `from=${day}&to=${day}`;

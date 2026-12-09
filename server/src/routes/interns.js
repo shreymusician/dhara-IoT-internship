@@ -37,11 +37,15 @@ const optional = { required: false, max: 120 };
 
 internRoutes.get('/', async (req, res) => {
   const [interns, assignments, submissions] = await Promise.all([
-    User.find(approvedInterns).sort({ name: 1 }),
+    User.find(approvedInterns),
     Assignment.find().lean(),
     Submission.find().select('assignment intern status').lean(),
   ]);
   const index = indexSubmissions(submissions);
+  // The most recently approved come first. Accounts from before approvals were recorded
+  // fall back to the day they were created.
+  const joined = (i) => (i.approvedAt ?? i.createdAt).getTime();
+  interns.sort((a, b) => joined(b) - joined(a) || a.name.localeCompare(b.name));
   res.json({
     interns: interns.map((i) => ({
       ...i.toPublic(),
@@ -66,6 +70,7 @@ internRoutes.post('/', cohortAdmin, async (req, res) => {
   const intern = await User.create({
     ...details,
     role: 'intern',
+    approvedAt: new Date(),
     mustChangePassword: true,
     passwordHash: await hashPassword(tempPassword),
   });
@@ -116,7 +121,7 @@ internRoutes.get('/requests', async (req, res) => {
 internRoutes.post('/requests/:id/approve', async (req, res) => {
   const intern = await User.findOneAndUpdate(
     { _id: check.objectId(req.params.id, 'Request'), role: 'intern', pending: true, rejected: { $ne: true } },
-    { pending: false },
+    { pending: false, approvedAt: new Date() },
     { returnDocument: 'after' },
   );
   if (!intern) throw new check.HttpError(404, 'Request not found.');

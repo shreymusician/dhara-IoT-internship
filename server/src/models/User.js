@@ -54,6 +54,8 @@ const userSchema = new mongoose.Schema(
     // True when a mentor declined the application. Such accounts also stay "pending",
     // so they never count as interns.
     rejected: { type: Boolean, default: false },
+    // When a mentor approved the application (or added the intern). Older accounts have none.
+    approvedAt: { type: Date, default: null },
     mustChangePassword: { type: Boolean, default: false },
     // When this person last had the app open.
     lastSeenAt: Date,
