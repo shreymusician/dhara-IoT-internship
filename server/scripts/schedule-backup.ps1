@@ -17,7 +17,9 @@ if ($Remove) {
 
 $server = Split-Path -Parent $PSScriptRoot
 $node = (Get-Command node).Source
-$action = New-ScheduledTaskAction -Execute $node -Argument 'src\backup.js' -WorkingDirectory $server
+# A backup needs no login secrets, so NODE_ENV is cleared for it. That way it also runs on a
+# computer whose server\.env is filled in for hosting (NODE_ENV=production without JWT_SECRET).
+$action = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument "/c set NODE_ENV=& `"$node`" src\backup.js" -WorkingDirectory $server
 $trigger = New-ScheduledTaskTrigger -Daily -At $At
 # StartWhenAvailable: if the computer was off at that time, run when it is next on.
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 1)
