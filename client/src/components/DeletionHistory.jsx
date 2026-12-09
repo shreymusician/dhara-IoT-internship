@@ -1,10 +1,13 @@
 // Cohort Admin: the list of interns who were permanently deleted, and by whom.
-import { useApi } from '../api.js';
+import { useState } from 'react';
+import { api, useApi } from '../api.js';
 import { ROLE_LABELS } from '../roles.js';
-import { Loading, dateTimeText } from './ui.jsx';
+import { ErrorText, Loading, dateTimeText, useAction } from './ui.jsx';
 
 export default function DeletionHistory() {
-  const { data, error } = useApi('/interns/deletions');
+  const { data, error, reload } = useApi('/interns/deletions');
+  const [sure, setSure] = useState(false);
+  const clear = useAction();
   if (!data) return <Loading error={error} />;
 
   return (
@@ -34,6 +37,22 @@ export default function DeletionHistory() {
             ))}
           </tbody>
         </table>
+      )}
+      {data.deletions.length > 0 && (
+        <div className="row">
+          {sure ? (
+            <>
+              <span className="muted small">Clear the whole list? This cannot be undone.</span>
+              <button className="danger" disabled={clear.busy} onClick={() => clear.run(async () => { await api('/interns/deletions', { method: 'DELETE' }); setSure(false); reload(); })}>
+                Yes, clear history
+              </button>
+              <button className="quiet" onClick={() => setSure(false)}>Keep it</button>
+            </>
+          ) : (
+            <button className="danger" onClick={() => setSure(true)}>Clear deletion history</button>
+          )}
+          <ErrorText>{clear.error}</ErrorText>
+        </div>
       )}
     </details>
   );

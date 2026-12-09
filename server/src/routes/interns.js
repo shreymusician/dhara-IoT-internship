@@ -148,6 +148,12 @@ internRoutes.get('/deletions', cohortAdmin, async (req, res) => {
   res.json({ deletions });
 });
 
+// Clears the whole list. The interns themselves stay deleted; only the record goes.
+internRoutes.delete('/deletions', cohortAdmin, async (req, res) => {
+  const { deletedCount } = await DeletionRecord.deleteMany({});
+  res.json({ cleared: deletedCount });
+});
+
 internRoutes.get('/:id', async (req, res) => {
   const intern = await findIntern(req.params.id);
   const [assignments, submissions, sessions, quizAttempts] = await Promise.all([
