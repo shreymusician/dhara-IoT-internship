@@ -23,6 +23,7 @@ import { LoginRecord } from '../src/models/LoginRecord.js';
 import { AIConversation } from '../src/models/AIConversation.js';
 import { AIMessage } from '../src/models/AIMessage.js';
 import { Assignment } from '../src/models/Assignment.js';
+import { CertificateFile } from '../src/models/CertificateFile.js';
 import { Session } from '../src/models/Session.js';
 import { DEMO, seedDemoData } from '../src/seed.js';
 import { daysUntil, today } from '../src/utils/progress.js';
@@ -1881,48 +1882,71 @@ test('AI keys pasted with quotes, a Bearer prefix or spaces are cleaned, and ref
   }
 });
 
-test('certificates: staff issue them, interns see only their own, anyone can verify a code', async () => {
-  assert.equal((await client()('GET', '/certificates')).status, 401);
+// A person made directly in the database, with a raw (fetch-style) login.
+async function rawPerson(role, name, email, extra = {}) {
+  const password = 'fresh-pass-12345';
+  const user = await User.create({ name, email, role, passwordHash: await hashPassword(password), ...extra });
+  return { user, id: user.id, raw: await rawSession(email, password) };
+}
 
-  const session = client();
-  const login = await session('POST', '/auth/login', { email: DEMO.interns[0].email, password: DEMO.internPassword });
-  const mine = { session, id: login.body.user.id };
-
-  // Interns cannot issue; bad input is refused.
-  assert.equal((await mine.session('POST', '/certificates', { intern: mine.id })).status, 403);
-  assert.equal((await admin('POST', '/certificates', { intern: 'nope' })).status, 404);
-  assert.equal((await admin('POST', '/certificates', { intern: mine.id, issuedOn: '2026-13-40' })).status, 400);
-
-  const issued = await admin('POST', '/certificates', {
-    intern: mine.id,
-    citation: 'Built and tested a soil-moisture sensor node.',
+// Sends a certificate the way the web page does: the bytes are the body, the details a header.
+const uploadCertificate = (raw, details, bytes) =>
+  raw('/certificates/file', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/octet-stream',
+      'X-Resource': encodeURIComponent(JSON.stringify(details)),
+    },
+    body: bytes,
   });
+
+test('certificates: staff upload them, interns see only their own file', async () => {
+  assert.equal((await fetch(`${base}/certificates`)).status, 401);
+  const boss = await rawPerson('mentor', 'Cert Mentor', 'cert-mentor@dhara.test');
+  const mine = await rawPerson('intern', 'Cert Intern', 'cert-intern@dhara.test');
+  const other = await rawPerson('intern', 'Other Intern', 'cert-other@dhara.test');
+  const pdf = Buffer.from('%PDF-1.4\nthe real certificate\n%%EOF');
+  const details = { intern: mine.id, title: 'Completion certificate', note: 'Soil-moisture node', filename: 'asha.pdf' };
+
+  // Interns cannot upload. Odd types, fake files and unknown interns are refused.
+  assert.equal((await uploadCertificate(mine.raw, details, pdf)).status, 403);
+  assert.equal((await uploadCertificate(boss.raw, { ...details, intern: 'nope' }, pdf)).status, 404);
+  assert.equal((await uploadCertificate(boss.raw, { ...details, filename: 'x.html' }, Buffer.from('<script>1</script>'))).status, 400);
+  assert.equal((await uploadCertificate(boss.raw, { ...details, filename: 'x.zip' }, Buffer.from([0x50, 0x4b, 3, 4]))).status, 400);
+  assert.equal((await uploadCertificate(boss.raw, { ...details, filename: 'fake.pdf' }, Buffer.from('not a pdf'))).status, 400);
+  assert.equal((await uploadCertificate(boss.raw, { ...details, issuedOn: '2026-13-40' }, pdf)).status, 400);
+  assert.equal((await uploadCertificate(boss.raw, { ...details, title: '' }, pdf)).status, 400);
+
+  const issued = await uploadCertificate(boss.raw, details, pdf);
   assert.equal(issued.status, 201);
-  const cert = issued.body.certificate;
-  assert.match(cert.code, /^DHARA-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
-  assert.equal(cert.title, 'Certificate of Completion');
+  const cert = (await issued.json()).certificate;
+  assert.equal(cert.file.name, 'asha.pdf');
+  assert.equal(cert.file.inline, true);
 
-  // The right intern sees it (and was told); another intern does not.
-  assert.ok((await mine.session('GET', '/certificates')).body.certificates.some((c) => c.id === cert.id));
-  assert.ok((await mine.session('GET', '/notifications')).body.items.some((n) => n.link === '/certificates'));
-  // A certificate for someone else never shows in this intern's list.
-  const everyone = (await admin('GET', '/interns')).body.interns;
-  const other = everyone.find((i) => i.id !== mine.id);
-  const forOther = (await admin('POST', '/certificates', { intern: other.id })).body.certificate;
-  const seen = (await mine.session('GET', '/certificates')).body.certificates;
-  assert.ok(seen.every((c) => c.internId === mine.id) && !seen.some((c) => c.id === forOther.id));
-  assert.ok((await admin('GET', '/certificates')).body.certificates.some((c) => c.id === forOther.id));
+  // The intern sees it (and was told) and gets exactly the bytes that were uploaded.
+  const listed = (await (await mine.raw('/certificates')).json()).certificates;
+  assert.ok(listed.some((c) => c.id === cert.id));
+  assert.ok((await (await mine.raw('/notifications')).json()).items.some((n) => n.link === '/certificates'));
+  const saved = await mine.raw(`/certificates/${cert.id}/file?download=1`);
+  assert.equal(saved.status, 200);
+  assert.equal(saved.headers.get('x-content-type-options'), 'nosniff');
+  assert.match(saved.headers.get('content-disposition'), /^attachment/);
+  assert.deepEqual(Buffer.from(await saved.arrayBuffer()), pdf);
+  assert.match((await mine.raw(`/certificates/${cert.id}/file`)).headers.get('content-disposition'), /^inline/);
 
-  // Verification needs no login, ignores letter case, and shows only what is printed.
-  const checked = await client()('GET', `/certificates/verify/${cert.code.toLowerCase()}`);
-  assert.equal(checked.status, 200);
-  assert.equal(checked.body.certificate.internName, cert.internName);
-  assert.equal((await client()('GET', '/certificates/verify/DHARA-XXXX-XXXX-XXXX')).status, 404);
+  // Another intern sees nothing of it, not even the file.
+  assert.equal(((await (await other.raw('/certificates')).json()).certificates).length, 0);
+  assert.equal((await other.raw(`/certificates/${cert.id}/file`)).status, 404);
+  assert.equal((await fetch(`${base}/certificates/${cert.id}/file`)).status, 401);
+  // Staff see everything.
+  assert.ok(((await (await boss.raw('/certificates')).json()).certificates).some((c) => c.id === cert.id));
 
-  // Interns cannot withdraw it; staff can, and then the code stops working.
-  assert.equal((await mine.session('DELETE', `/certificates/${cert.id}`)).status, 403);
-  assert.equal((await admin('DELETE', `/certificates/${cert.id}`)).status, 200);
-  assert.equal((await client()('GET', `/certificates/verify/${cert.code}`)).status, 404);
+  // The old generated certificates and public "verify" page are gone; only staff can withdraw one.
+  assert.equal((await fetch(`${base}/certificates/verify/${cert.code}`)).status, 401);
+  assert.equal((await mine.raw(`/certificates/${cert.id}`, { method: 'DELETE' })).status, 403);
+  assert.equal((await boss.raw(`/certificates/${cert.id}`, { method: 'DELETE' })).status, 200);
+  assert.equal((await mine.raw(`/certificates/${cert.id}/file`)).status, 404);
+  assert.equal(await CertificateFile.countDocuments({ certificate: cert.id }), 0);
 });
 
 test('security: accounts that are not approved cannot see meetings or certificates', async () => {

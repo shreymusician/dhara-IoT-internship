@@ -2,6 +2,7 @@
 // Deactivating (routes/interns.js) is the temporary choice; this cannot be undone.
 import { AgendaEvent } from '../models/AgendaEvent.js';
 import { Certificate } from '../models/Certificate.js';
+import { CertificateFile } from '../models/CertificateFile.js';
 import { AIConversation } from '../models/AIConversation.js';
 import { AIMessage } from '../models/AIMessage.js';
 import { AIProviderCredential } from '../models/AIProviderCredential.js';
@@ -19,6 +20,7 @@ export async function removeIntern(intern) {
   await User.updateOne({ _id: id }, { active: false, $inc: { tokenVersion: 1 } });
 
   const conversations = await AIConversation.find({ owner: id }).distinct('_id');
+  const certificates = await Certificate.find({ intern: id }).distinct('_id');
   await Promise.all([
     Submission.deleteMany({ intern: id }),
     Assignment.updateMany({ assignedTo: id }, { $pull: { assignedTo: id } }),
@@ -29,6 +31,7 @@ export async function removeIntern(intern) {
     AIProviderCredential.deleteMany({ user: id }),
     AIUserPreference.deleteMany({ user: id }),
     AgendaEvent.deleteMany({ owner: id }),
+    CertificateFile.deleteMany({ certificate: { $in: certificates } }),
     Certificate.deleteMany({ intern: id }),
   ]);
   await AIConversation.deleteMany({ owner: id });

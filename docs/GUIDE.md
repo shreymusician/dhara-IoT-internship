@@ -415,8 +415,7 @@ dhara_iot_project/
 | `GET /api/attendance/:id/feedback` | staff | ratings and feedback for one meeting |
 | `GET, POST /api/checkin/:token` | anyone with the link | an intern confirms email and password, rates the meeting, and is marked present |
 | `GET, POST, PATCH, DELETE /api/agenda` | everyone | the personal calendar (private entries, deadlines and meetings) |
-| `GET, POST, DELETE /api/certificates` | list: everyone (interns see their own); issue and withdraw: staff | completion certificates |
-| `GET /api/certificates/verify/:code` | public | confirms a certificate code is genuine (page: `/verify`) |
+| `GET /api/certificates`, `POST /api/certificates/file`, `GET /api/certificates/:id/file`, `DELETE /api/certificates/:id` | list and file: everyone (interns only their own); upload and delete: staff | certificates that staff upload (pdf or picture) |
 
 ## 4. Safety built in 🔐
 

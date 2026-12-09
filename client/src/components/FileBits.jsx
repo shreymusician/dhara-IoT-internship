@@ -13,7 +13,8 @@ export function Badge({ kind }) {
 }
 
 // A choose-or-drop box for one file.
-export function FilePicker({ file, onPick, disabled }) {
+// "endings" narrows the allowed file types, for example 'pdf, png, jpg, webp'.
+export function FilePicker({ file, onPick, disabled, endings = ENDINGS }) {
   const input = useRef(null);
   const [over, setOver] = useState(false);
   const take = (list) => {
@@ -36,7 +37,7 @@ export function FilePicker({ file, onPick, disabled }) {
       <input
         ref={input}
         type="file"
-        accept={ACCEPT}
+        accept={endings.split(', ').map((e) => `.${e}`).join(',')}
         hidden
         disabled={disabled}
         onChange={(e) => {
@@ -57,7 +58,7 @@ export function FilePicker({ file, onPick, disabled }) {
       <button type="button" className="quiet res-choose" onClick={() => input.current.click()} disabled={disabled}>
         {file ? 'Choose a different file' : 'Choose file'}
       </button>
-      <small className="muted">Up to 10 MB. Allowed: {ENDINGS}.</small>
+      <small className="muted">Up to 10 MB. Allowed: {endings}.</small>
     </div>
   );
 }

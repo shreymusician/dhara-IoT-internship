@@ -1,55 +1,37 @@
-// Completion certificates. Staff issue them to interns; an intern sees their own here and
-// can print or save one as a PDF. Each carries a code that anyone can check at /verify.
+// Certificates. Staff upload a certificate (a PDF or a picture they made) for an intern;
+// an intern sees only their own here and can open or download it. Nothing is generated.
 import { useState } from 'react';
-import { Award, Link2, Trash2 } from 'lucide-react';
-import { api, useApi } from '../api.js';
+import { Award, Download, ExternalLink, Trash2 } from 'lucide-react';
+import { api, apiUploadFile, useApi } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { Select } from '../components/fields.jsx';
+import { FilePicker, MAX_BYTES, size } from '../components/FileBits.jsx';
 import { ErrorText, Loading, PageHead, dateText, formValues, useAction } from '../components/ui.jsx';
 import { isStaff } from '../roles.js';
 import './certificates.css';
 
+const ENDINGS = 'pdf, png, jpg, webp'; // keep in step with server/src/routes/certificates.js
 // Today in the browser's own time zone, as "YYYY-MM-DD".
 const todayText = () => new Date().toLocaleDateString('en-CA');
+const fileUrl = (c, download) => `/api/certificates/${c.id}/file${download ? '?download=1' : ''}`;
 
-// The certificate itself. Printing the page shows only this sheet (see certificates.css).
-export function Sheet({ certificate }) {
-  return (
-    <article className="cert-sheet">
-      <div className="cert-frame">
-        <p className="cert-brand">DHARA</p>
-        <h2>{certificate.title}</h2>
-        <p className="cert-lead">This is to certify that</p>
-        <p className="cert-name">{certificate.internName}</p>
-        {certificate.citation && <p className="cert-citation">{certificate.citation}</p>}
-        <div className="cert-foot">
-          <span>
-            <b>{dateText(certificate.issuedOn)}</b>
-            Date issued
-          </span>
-          <span>
-            <b>{certificate.issuedByName}</b>
-            Issued by
-          </span>
-          <span>
-            <b>{certificate.code}</b>
-            Verify at {window.location.host}/verify
-          </span>
-        </div>
-      </div>
-    </article>
-  );
-}
-
-function IssueForm({ onDone, onCancel }) {
+function UploadForm({ onDone, onCancel }) {
   const interns = useApi('/interns');
+  const [file, setFile] = useState(null);
   const action = useAction();
 
   function submit(event) {
     event.preventDefault();
-    const body = formValues(event.currentTarget);
+    const values = formValues(event.currentTarget);
     action.run(async () => {
-      await api('/certificates', { method: 'POST', body });
+      if (!file) throw new Error('Please choose the certificate file.');
+      if (file.size > MAX_BYTES) throw new Error('That file is too big. The limit is 10 MB.');
+      await apiUploadFile('/certificates/file', file, {
+        intern: values.intern,
+        title: values.title,
+        note: values.note,
+        issuedOn: values.issuedOn,
+      });
       onDone();
     });
   }
@@ -58,7 +40,7 @@ function IssueForm({ onDone, onCancel }) {
   const options = interns.data.interns.map((i) => ({ value: i.id, label: i.name }));
   return (
     <form className="card form" onSubmit={submit}>
-      <h2>Issue a certificate</h2>
+      <h2>Upload a certificate</h2>
       <Select label="Intern" name="intern" options={options} required placeholder="Choose an intern" />
       <label>
         Title
@@ -66,18 +48,19 @@ function IssueForm({ onDone, onCancel }) {
       </label>
       <label>
         <span>
-          What they did <span className="optional">(optional)</span>
+          Note <span className="optional">(optional)</span>
         </span>
-        <textarea name="citation" rows={3} maxLength={300} placeholder="e.g. Completed the 8-week IoT internship and built a soil-moisture sensor node." />
+        <textarea name="note" rows={2} maxLength={300} placeholder="e.g. Completed the 8-week IoT internship." />
       </label>
       <label>
         Date issued
         <input type="date" name="issuedOn" defaultValue={todayText()} required />
       </label>
+      <FilePicker file={file} onPick={setFile} disabled={action.busy} endings={ENDINGS} />
       <ErrorText>{action.error}</ErrorText>
       <div className="row">
         <button type="submit" className="btn-add" disabled={action.busy}>
-          {action.busy ? 'Issuing…' : 'Issue certificate'}
+          {action.busy ? 'Uploading…' : 'Upload certificate'}
         </button>
         <button type="button" className="ghost" onClick={onCancel}>
           Cancel
@@ -92,25 +75,15 @@ export default function Certificates() {
   const staff = isStaff(user);
   const { data, error, reload } = useApi('/certificates', { live: true });
   const [adding, setAdding] = useState(false);
-  const [openId, setOpenId] = useState(null);
   const [confirming, setConfirming] = useState(null);
-  const [copied, setCopied] = useState(null);
   const action = useAction();
 
   if (!data) return <Loading error={error} />;
-  const shown = data.certificates.find((c) => c.id === openId) ?? null;
-
-  function copyLink(c) {
-    navigator.clipboard?.writeText(`${window.location.origin}/verify/${c.code}`);
-    setCopied(c.id);
-    setTimeout(() => setCopied(null), 2000);
-  }
 
   function withdraw(c) {
     action.run(async () => {
       await api(`/certificates/${c.id}`, { method: 'DELETE' });
       setConfirming(null);
-      if (openId === c.id) setOpenId(null);
       reload();
     });
   }
@@ -119,16 +92,16 @@ export default function Certificates() {
     <div className="certs">
       <PageHead
         title="Certificates"
-        text={staff ? 'Issue completion certificates to interns.' : 'Certificates you have earned. Open one to print it or save it as a PDF.'}
+        text={staff ? 'Upload certificates for interns. They see only their own.' : 'Certificates your mentors have given you. Open or download them here.'}
       >
         {staff && !adding && (
           <button type="button" className="btn-add" onClick={() => setAdding(true)}>
-            Issue a certificate
+            Upload a certificate
           </button>
         )}
       </PageHead>
       {adding && (
-        <IssueForm
+        <UploadForm
           onCancel={() => setAdding(false)}
           onDone={() => {
             setAdding(false);
@@ -138,22 +111,8 @@ export default function Certificates() {
       )}
       <ErrorText>{action.error}</ErrorText>
 
-      {shown && (
-        <section className="cert-view">
-          <Sheet certificate={shown} />
-          <div className="row cert-actions">
-            <button type="button" className="btn-download" onClick={() => window.print()}>
-              Print or save as PDF
-            </button>
-            <button type="button" className="ghost" onClick={() => setOpenId(null)}>
-              Close
-            </button>
-          </div>
-        </section>
-      )}
-
       {data.certificates.length === 0 ? (
-        <p className="empty">{staff ? 'No certificates issued yet.' : 'You have no certificates yet. They appear here when your mentor issues one.'}</p>
+        <p className="empty">{staff ? 'No certificates uploaded yet.' : 'You have no certificates yet. They appear here when your mentor uploads one.'}</p>
       ) : (
         <ul className="cert-list">
           {data.certificates.map((c) => (
@@ -163,28 +122,34 @@ export default function Certificates() {
                 <strong>{c.title}</strong>
                 <span>
                   {staff ? `${c.internName} · ` : ''}
-                  {dateText(c.issuedOn)} · {c.code}
+                  {dateText(c.issuedOn)}
+                  {c.file ? ` · ${c.file.name} (${size(c.file.size)})` : ' · no file attached'}
                 </span>
+                {c.note && <span>{c.note}</span>}
               </div>
-              <div className="row">
-                <button type="button" className="ghost" onClick={() => setOpenId(c.id)}>
-                  View
-                </button>
-                <button type="button" className="ghost" onClick={() => copyLink(c)}>
-                  <Link2 className="ico" aria-hidden="true" /> {copied === c.id ? 'Copied' : 'Copy link'}
-                </button>
+              <div className="row cert-actions">
+                {c.file && (
+                  <>
+                    <a className="res-link-btn" href={fileUrl(c)} target="_blank" rel="noopener noreferrer" {...(c.file.inline ? {} : { download: c.file.name })}>
+                      <ExternalLink className="ico" aria-hidden="true" /> Open
+                    </a>
+                    <a className="res-link-btn" href={fileUrl(c, true)} download={c.file.name}>
+                      <Download className="ico" aria-hidden="true" /> Download
+                    </a>
+                  </>
+                )}
                 {staff &&
                   (confirming === c.id ? (
                     <>
                       <button type="button" className="danger" disabled={action.busy} onClick={() => withdraw(c)}>
-                        Withdraw it
+                        Delete it
                       </button>
                       <button type="button" className="ghost" onClick={() => setConfirming(null)}>
                         Keep
                       </button>
                     </>
                   ) : (
-                    <button type="button" className="ghost" onClick={() => setConfirming(c.id)} aria-label={`Withdraw ${c.title} for ${c.internName}`}>
+                    <button type="button" className="ghost" onClick={() => setConfirming(c.id)} aria-label={`Delete ${c.title} for ${c.internName}`}>
                       <Trash2 className="ico" aria-hidden="true" />
                     </button>
                   ))}

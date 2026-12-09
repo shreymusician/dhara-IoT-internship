@@ -1,6 +1,7 @@
 // Shared by everything that accepts uploaded files (learning resources and assignments).
 import express from 'express';
 import { AssignmentFile } from '../models/AssignmentFile.js';
+import { Certificate } from '../models/Certificate.js';
 import { Resource } from '../models/Resource.js';
 import { MAX_FILE_BYTES, MAX_LIBRARY_BYTES, disposition } from './files.js';
 import { HttpError } from './http.js';
@@ -30,7 +31,8 @@ const sum = async (Model, field) => {
 
 // Refuses an upload when all stored files together would pass the limit.
 export async function ensureRoom(extraBytes) {
-  const used = (await sum(Resource, '$file.size')) + (await sum(AssignmentFile, '$size'));
+  const used =
+    (await sum(Resource, '$file.size')) + (await sum(AssignmentFile, '$size')) + (await sum(Certificate, '$file.size'));
   if (used + extraBytes > MAX_LIBRARY_BYTES) {
     throw new HttpError(507, 'The file storage is full. Please delete some old files first.');
   }
