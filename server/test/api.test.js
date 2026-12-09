@@ -24,6 +24,7 @@ import { AIConversation } from '../src/models/AIConversation.js';
 import { AIMessage } from '../src/models/AIMessage.js';
 import { Assignment } from '../src/models/Assignment.js';
 import { CertificateFile } from '../src/models/CertificateFile.js';
+import { ChatFile } from '../src/models/ChatFile.js';
 import { Session } from '../src/models/Session.js';
 import { DEMO, seedDemoData } from '../src/seed.js';
 import { daysUntil, today } from '../src/utils/progress.js';
@@ -2011,4 +2012,109 @@ test('security: answers are never cached and risky browser features are switched
   assert.match(res.headers.get('permissions-policy'), /camera=\(\)/);
   assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
   assert.equal(res.headers.get('access-control-allow-origin'), null, 'no other website may read the API');
+});
+
+// Posts JSON the way the web page does, with a raw (fetch-style) session.
+const sendJson = (raw, method, url, body) =>
+  raw(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+const sayInChat = (raw, text) => sendJson(raw, 'POST', '/chat/messages', { text });
+
+test('group chat: everyone talks, upper members keep control', async () => {
+  assert.equal((await fetch(`${base}/chat`)).status, 401);
+  const boss = await rawPerson('mentor', 'Chat Mentor', 'chat-mentor@dhara.test');
+  const asha = await rawPerson('intern', 'Chat Asha', 'chat-asha@dhara.test');
+  const ravi = await rawPerson('intern', 'Chat Ravi', 'chat-ravi@dhara.test');
+  const waiting = await rawPerson('intern', 'Chat Waiting', 'chat-waiting@dhara.test', { pending: true });
+  assert.equal((await waiting.raw('/chat')).status, 403, 'applicants are not members yet');
+
+  // Everyone can write; empty and over-long messages are refused.
+  const hello = (await (await sayInChat(asha.raw, 'Hello team <b>hi</b>')).json()).message;
+  assert.equal(hello.text, 'Hello team <b>hi</b>', 'text is kept as typed (the page shows it as plain text)');
+  assert.equal(hello.mine, true);
+  assert.equal((await sayInChat(asha.raw, '   ')).status, 400);
+  assert.equal((await sayInChat(asha.raw, 'x'.repeat(2001))).status, 400);
+  const seen = await (await ravi.raw('/chat')).json();
+  assert.ok(seen.messages.some((m) => m.id === hello.id && m.mine === false && m.authorName === 'Chat Asha'));
+  assert.equal(seen.canModerate, false);
+  assert.equal((await (await boss.raw('/chat')).json()).canModerate, true);
+
+  // The upper members can lock the chat; interns cannot touch the lock.
+  assert.equal((await sendJson(asha.raw, 'PUT', '/chat/lock', { locked: true })).status, 403);
+  assert.equal((await sendJson(boss.raw, 'PUT', '/chat/lock', { locked: true })).status, 200);
+  assert.equal((await sayInChat(asha.raw, 'still here?')).status, 403);
+  assert.equal((await sayInChat(boss.raw, 'Quiet please')).status, 201, 'mentors can still post');
+  assert.equal((await (await ravi.raw('/chat')).json()).locked, true);
+  assert.equal((await sendJson(boss.raw, 'PUT', '/chat/lock', { locked: false })).status, 200);
+  assert.equal((await sayInChat(asha.raw, 'back again')).status, 201);
+
+  // Polls: only the upper members start them.
+  const ask = { question: 'Which day for the demo?', options: ['Monday', 'Tuesday', 'Friday'] };
+  assert.equal((await sendJson(asha.raw, 'POST', '/chat/polls', ask)).status, 403);
+  assert.equal((await sendJson(boss.raw, 'POST', '/chat/polls', { ...ask, options: ['Only one'] })).status, 400);
+  assert.equal((await sendJson(boss.raw, 'POST', '/chat/polls', { ...ask, options: ['Same', 'Same'] })).status, 400, 'duplicate answers collapse into one');
+  const poll = (await (await sendJson(boss.raw, 'POST', '/chat/polls', ask)).json()).message;
+  assert.equal(poll.poll.options.length, 3);
+  assert.ok((await (await ravi.raw('/notifications')).json()).items.some((n) => n.link === '/chat'), 'members hear about a new poll');
+
+  // Voting: one answer at a time, changeable, counted, and nobody sees who voted for what.
+  const vote = (who, options) => sendJson(who.raw, 'POST', `/chat/polls/${poll.id}/vote`, { options });
+  assert.equal((await vote(asha, [0])).status, 200);
+  assert.equal((await vote(ravi, [0])).status, 200);
+  assert.equal((await vote(asha, [0, 1])).status, 400, 'a single-choice poll takes one answer');
+  assert.equal((await vote(asha, [9])).status, 400);
+  assert.equal((await vote(asha, ['0'])).status, 400);
+  const changed = (await (await vote(asha, [2])).json()).message.poll;
+  assert.deepEqual(changed.options.map((o) => o.count), [1, 0, 1]);
+  assert.equal(changed.total, 2);
+  assert.deepEqual(changed.options.map((o) => o.mine), [false, false, true]);
+  assert.ok(!JSON.stringify(changed).includes(asha.id), 'votes are anonymous to everyone');
+  assert.deepEqual((await (await vote(asha, [])).json()).message.poll.options.map((o) => o.count), [1, 0, 0]);
+
+  // Only the upper members close a poll, and then nobody can vote.
+  assert.equal((await sendJson(asha.raw, 'POST', `/chat/polls/${poll.id}/close`, {})).status, 403);
+  assert.equal((await sendJson(boss.raw, 'POST', `/chat/polls/${poll.id}/close`, {})).status, 200);
+  assert.equal((await vote(ravi, [1])).status, 409);
+  const multi = (await (await sendJson(boss.raw, 'POST', '/chat/polls', { ...ask, multiple: true })).json()).message;
+  assert.equal((await sendJson(ravi.raw, 'POST', `/chat/polls/${multi.id}/vote`, { options: [0, 2] })).status, 200);
+
+  // Files: any member may attach one; unsafe and zip files are refused; every member can open it.
+  const pdf = Buffer.from('%PDF-1.4 chat file');
+  const attach = (who, filename, bytes, extra = {}) =>
+    who.raw('/chat/files', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream', 'X-Resource': encodeURIComponent(JSON.stringify({ filename, ...extra })) },
+      body: bytes,
+    });
+  const sent = await attach(asha, 'notes.pdf', pdf, { text: 'My notes' });
+  assert.equal(sent.status, 201);
+  const filePost = (await sent.json()).message;
+  assert.equal(filePost.file.name, 'notes.pdf');
+  assert.equal(filePost.text, 'My notes');
+  assert.equal((await attach(asha, 'page.html', Buffer.from('<script>1</script>'))).status, 400);
+  assert.equal((await attach(asha, 'a.zip', Buffer.from([0x50, 0x4b, 3, 4]))).status, 400);
+  assert.equal((await attach(asha, 'fake.pdf', Buffer.from('nope'))).status, 400);
+  const opened = await ravi.raw(`/chat/files/${filePost.id}?download=1`);
+  assert.equal(opened.status, 200);
+  assert.equal(opened.headers.get('x-content-type-options'), 'nosniff');
+  assert.deepEqual(Buffer.from(await opened.arrayBuffer()), pdf);
+  assert.equal((await fetch(`${base}/chat/files/${filePost.id}`)).status, 401);
+  assert.equal((await waiting.raw(`/chat/files/${filePost.id}`)).status, 403);
+
+  // Pinning belongs to the upper members.
+  assert.equal((await sendJson(asha.raw, 'PATCH', `/chat/messages/${hello.id}/pin`, { pinned: true })).status, 403);
+  assert.equal((await sendJson(boss.raw, 'PATCH', `/chat/messages/${hello.id}/pin`, { pinned: true })).status, 200);
+  assert.ok((await (await ravi.raw('/chat')).json()).pinned.some((m) => m.id === hello.id));
+
+  // Deleting: your own, or anything if you are staff. A deleted file's bytes go too.
+  assert.equal((await ravi.raw(`/chat/messages/${hello.id}`, { method: 'DELETE' })).status, 403);
+  assert.equal((await asha.raw(`/chat/messages/${filePost.id}`, { method: 'DELETE' })).status, 200);
+  assert.equal(await ChatFile.countDocuments({ message: filePost.id }), 0);
+  assert.equal((await boss.raw(`/chat/messages/${hello.id}`, { method: 'DELETE' })).status, 200);
+  assert.equal((await boss.raw(`/chat/messages/${hello.id}`, { method: 'DELETE' })).status, 404);
+
+  // Older messages load in pages.
+  const page = await (await ravi.raw('/chat')).json();
+  const oldest = page.messages[0].id;
+  const earlier = await (await ravi.raw(`/chat?before=${oldest}`)).json();
+  assert.ok(earlier.messages.every((m) => m.id < oldest));
 });

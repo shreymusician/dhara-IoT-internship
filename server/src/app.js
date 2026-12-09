@@ -11,6 +11,7 @@ import { announcementRoutes } from './routes/announcements.js';
 import { assignmentRoutes } from './routes/assignments.js';
 import { agendaRoutes } from './routes/agenda.js';
 import { certificateRoutes } from './routes/certificates.js';
+import { chatRoutes } from './routes/chat.js';
 import { checkinRoutes } from './routes/checkin.js';
 import { attendanceRoutes } from './routes/attendance.js';
 import { insightRoutes } from './routes/insights.js';
@@ -83,6 +84,7 @@ export function createApp() {
   app.use('/api/invites', inviteRoutes);
   app.use('/api/agenda', agendaRoutes);
   app.use('/api/certificates', certificateRoutes);
+  app.use('/api/chat', chatRoutes);
   app.use('/api/assignments', assignmentRoutes);
   app.use('/api/submissions', submissionRoutes);
   app.use('/api/ai', aiRoutes);

@@ -416,6 +416,9 @@ dhara_iot_project/
 | `GET, POST /api/checkin/:token` | anyone with the link | an intern confirms email and password, rates the meeting, and is marked present |
 | `GET, POST, PATCH, DELETE /api/agenda` | everyone | the personal calendar (private entries, deadlines and meetings) |
 | `GET /api/certificates`, `POST /api/certificates/file`, `GET /api/certificates/:id/file`, `DELETE /api/certificates/:id` | list and file: everyone (interns only their own); upload and delete: staff | certificates that staff upload (pdf or picture) |
+| `GET /api/chat`, `POST /api/chat/messages`, `POST /api/chat/files`, `GET /api/chat/files/:id` | everyone (approved members) | the group chat: read, write, attach a file |
+| `POST /api/chat/polls`, `POST /api/chat/polls/:id/vote`, `POST /api/chat/polls/:id/close` | create and close: staff; vote: everyone | polls in the group chat |
+| `PATCH /api/chat/messages/:id/pin`, `DELETE /api/chat/messages/:id`, `PUT /api/chat/lock` | staff (delete: also the author) | pin, delete and lock the group chat |
 
 ## 4. Safety built in 🔐
 

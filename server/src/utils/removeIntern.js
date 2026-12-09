@@ -3,6 +3,8 @@
 import { AgendaEvent } from '../models/AgendaEvent.js';
 import { Certificate } from '../models/Certificate.js';
 import { CertificateFile } from '../models/CertificateFile.js';
+import { ChatFile } from '../models/ChatFile.js';
+import { ChatMessage } from '../models/ChatMessage.js';
 import { AIConversation } from '../models/AIConversation.js';
 import { AIMessage } from '../models/AIMessage.js';
 import { AIProviderCredential } from '../models/AIProviderCredential.js';
@@ -21,6 +23,7 @@ export async function removeIntern(intern) {
 
   const conversations = await AIConversation.find({ owner: id }).distinct('_id');
   const certificates = await Certificate.find({ intern: id }).distinct('_id');
+  const posts = await ChatMessage.find({ author: id }).distinct('_id');
   await Promise.all([
     Submission.deleteMany({ intern: id }),
     Assignment.updateMany({ assignedTo: id }, { $pull: { assignedTo: id } }),
@@ -33,6 +36,9 @@ export async function removeIntern(intern) {
     AgendaEvent.deleteMany({ owner: id }),
     CertificateFile.deleteMany({ certificate: { $in: certificates } }),
     Certificate.deleteMany({ intern: id }),
+    ChatFile.deleteMany({ message: { $in: posts } }),
+    ChatMessage.deleteMany({ author: id }),
+    ChatMessage.updateMany({ 'poll.options.voters': id }, { $pull: { 'poll.options.$[].voters': id } }),
   ]);
   await AIConversation.deleteMany({ owner: id });
 

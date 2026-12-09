@@ -27,6 +27,7 @@ import InternAssignment from './pages/intern/Assignment.jsx';
 import InternDashboard from './pages/intern/Dashboard.jsx';
 import CheckIn from './pages/CheckIn.jsx';
 import Certificates from './pages/Certificates.jsx';
+import Chat from './pages/Chat.jsx';
 import Invite from './pages/Invite.jsx';
 import Landing from './pages/Landing.jsx';
 import Login from './pages/Login.jsx';
@@ -92,6 +93,7 @@ export default function App() {
         <Route path="attendance" element={isStaff(user) ? <AdminAttendance /> : <InternAttendance />} />
         <Route path="agenda" element={<Agenda />} />
         <Route path="certificates" element={<Certificates />} />
+        <Route path="chat" element={<Chat />} />
         <Route path="resources" element={<Resources />} />
         <Route path="ai" element={<AI />} />
         <Route path="notifications" element={<Notifications />} />
