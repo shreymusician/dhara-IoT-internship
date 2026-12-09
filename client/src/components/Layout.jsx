@@ -21,7 +21,8 @@ function menuFor(user) {
   if (!isStaff(user)) {
     return [
       ['', [['/', 'My work']]],
-      ['Updates', [['/agenda', 'Agenda & Meetings'], ['/chat', 'Group chat'], ['/notifications', 'Notifications', 'unread'], ['/attendance', 'Attendance'], ['/certificates', 'Certificates'], ['/resources', 'Resources']]],
+      ['People', [['/chat', 'Group chat']]],
+      ['Updates', [['/agenda', 'Agenda & Meetings'], ['/notifications', 'Notifications', 'unread'], ['/attendance', 'Attendance'], ['/certificates', 'Certificates'], ['/resources', 'Resources']]],
     ];
   }
   return [
@@ -29,6 +30,7 @@ function menuFor(user) {
     [
       'People',
       [
+        ['/chat', 'Group chat'],
         // Only the Cohort Admin manages mentors.
         ...(isCohortAdmin(user) ? [['/mentors', 'Mentors']] : []),
         ['/interns', 'Interns', 'requests'],
@@ -44,7 +46,7 @@ function menuFor(user) {
         ['/logins', 'Logins'],
       ],
     ],
-    ['Updates', [['/agenda', 'Agenda & Meetings'], ['/chat', 'Group chat'], ['/notifications', 'Notifications', 'unread'], ['/certificates', 'Certificates'], ['/resources', 'Resources']]],
+    ['Updates', [['/agenda', 'Agenda & Meetings'], ['/notifications', 'Notifications', 'unread'], ['/certificates', 'Certificates'], ['/resources', 'Resources']]],
   ];
 }
 
