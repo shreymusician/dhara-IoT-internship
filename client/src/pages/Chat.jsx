@@ -18,6 +18,9 @@ const dayName = (value) => {
   if (same(d, new Date(now.getTime() - 86_400_000))) return 'Yesterday';
   return d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
 };
+// Every member gets their own colour, the same one for everyone, picked from their id.
+const HUES = [262, 330, 12, 190, 150, 35, 290, 215];
+const hueOf = (id) => HUES[[...id].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % HUES.length];
 const fileUrl = (m, download) => `/api/chat/files/${m.id}${download ? '?download=1' : ''}`;
 
 function Poll({ message, onVote, onClose, canModerate, busy }) {
@@ -83,12 +86,12 @@ function Bubble({ message, canModerate, busy, onVote, onClose, onPin, onDelete }
   const canDelete = canModerate || message.mine;
   return (
     <div className={`gc-message${message.mine ? ' mine' : ''}`}>
-      <span className={`gc-avatar ${message.authorRole}`} aria-hidden="true">
+      <span className={`gc-avatar ${message.authorRole}`} style={{ '--hue': hueOf(message.authorId) }} aria-hidden="true">
         {message.authorName.trim().charAt(0).toUpperCase()}
       </span>
       <div className="gc-bubble">
         <div className="gc-meta">
-          <strong>{message.mine ? 'You' : message.authorName}</strong>
+          <strong style={message.mine ? undefined : { '--hue': hueOf(message.authorId) }} className={message.mine ? undefined : 'gc-name'}>{message.mine ? 'You' : message.authorName}</strong>
           {staff && <span className={`gc-role ${message.authorRole}`}>{ROLE_LABELS[message.authorRole]}</span>}
           <time dateTime={message.createdAt}>{clock(message.createdAt)}</time>
           {message.pinned && <Pin className="ico gc-pinned" aria-label="Pinned" />}
