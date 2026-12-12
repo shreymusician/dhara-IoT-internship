@@ -21,7 +21,6 @@ function menuFor(user) {
   if (!isStaff(user)) {
     return [
       ['', [['/', 'My work']]],
-      ['People', [['/chat', 'Group chat']]],
       ['Updates', [['/agenda', 'Agenda & Meetings'], ['/notifications', 'Notifications', 'unread'], ['/attendance', 'Attendance'], ['/certificates', 'Certificates'], ['/resources', 'Resources']]],
     ];
   }
@@ -30,7 +29,6 @@ function menuFor(user) {
     [
       'People',
       [
-        ['/chat', 'Group chat'],
         // Only the Cohort Admin manages mentors.
         ...(isCohortAdmin(user) ? [['/mentors', 'Mentors']] : []),
         ['/interns', 'Interns', 'requests'],
