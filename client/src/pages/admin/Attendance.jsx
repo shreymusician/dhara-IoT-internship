@@ -3,10 +3,13 @@
 // open it and confirm who they are (and rate the meeting) are marked present by themselves,
 // and whoever is left when it expires is marked absent. Marks can still be fixed by hand.
 import { useEffect, useState } from 'react';
-import { Check, Copy, ExternalLink, Link2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Check, ChevronDown, Copy, ExternalLink, ListChecks, MessageSquareText, Pencil, Send, Trash2 } from 'lucide-react';
 import { api, useApi } from '../../api.js';
 import './../../components/stars.css';
 import { Stars } from '../../components/Stars.jsx';
+import Avatar from '../../components/Avatar.jsx';
+import './attendance.css';
 import { ErrorText, Loading, dateTimeText, dueText, formValues, useAction, PageHead } from '../../components/ui.jsx';
 
 const CHOICES = [
@@ -212,6 +215,112 @@ function FeedbackPanel({ meeting, onClose }) {
   );
 }
 
+// One meeting. The three tiles open to show who is behind each number.
+function MeetingCard({ meeting: m, people, busy, onLink, onOpen, onRemove }) {
+  const [open, setOpen] = useState(''); // which tile is showing its names
+  const groups = CHOICES.map(([status, label]) => {
+    const list = m.records
+      .filter((r) => r.status === status)
+      .map((r) => people.get(r.intern) ?? { id: r.intern, name: 'Former intern', gone: true })
+      .sort((a, b) => a.name.localeCompare(b.name));
+    return { status, label, list };
+  });
+  const marked = m.records.length;
+  const shown = groups.find((g) => g.status === open);
+  const day = new Date(`${m.date}T00:00:00`);
+
+  return (
+    <li className="mt">
+      <div className="mt-top">
+        <time className="mt-date" dateTime={m.date} aria-label={dueText(m.date)}>
+          <b>{day.getDate()}</b>
+          <span>{day.toLocaleDateString('en-GB', { month: 'short', year: '2-digit' })}</span>
+        </time>
+        <div className="mt-head">
+          <h2>{m.title}</h2>
+          <div className="mt-facts">
+            <span>
+              {day.toLocaleDateString('en-GB', { weekday: 'long' })}
+              {m.time && ` · ${clock(m.time)}`}
+            </span>
+            {m.link && (
+              <a href={m.link} target="_blank" rel="noreferrer">
+                <ExternalLink size={13} aria-hidden="true" /> Meeting link
+              </a>
+            )}
+            {m.linkOpen && <span className="mt-live">Check-in open until {dateTimeText(m.linkExpiresAt)}</span>}
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-strip" aria-hidden="true">
+        {groups.map((g) => g.list.length > 0 && <i key={g.status} data-tone={g.status} style={{ width: `${(g.list.length / marked) * 100}%` }} />)}
+      </div>
+      <div className="mt-tiles">
+        {groups.map((g) => (
+          <button key={g.status} type="button" className="quiet mt-tile" data-tone={g.status} aria-expanded={open === g.status} onClick={() => setOpen(open === g.status ? '' : g.status)}>
+            <b>{g.list.length}</b>
+            <span>{g.label}</span>
+            <ChevronDown size={18} aria-hidden="true" />
+          </button>
+        ))}
+      </div>
+      {shown && (
+        <div className="mt-people" data-tone={shown.status}>
+          {shown.list.length === 0 ? (
+            <p className="muted small">Nobody is marked {shown.label.toLowerCase()}.</p>
+          ) : (
+            <ul>
+              {shown.list.map((p) => (
+                <li key={p.id}>
+                  {p.gone ? (
+                    <span>{p.name}</span>
+                  ) : (
+                    <Link to={`/interns/${p.id}`}>
+                      <Avatar person={p} />
+                      {p.name}
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      <div className="mt-rating">
+        {m.averageRating ? (
+          <>
+            <Stars value={m.averageRating} size={15} /> {m.averageRating} from {m.ratings} {m.ratings === 1 ? 'rating' : 'ratings'}
+          </>
+        ) : (
+          'No ratings yet'
+        )}
+      </div>
+
+      <div className="mt-foot">
+        <button type="button" className="quiet mt-go" onClick={() => onLink(m)} disabled={busy}>
+          <Send size={17} aria-hidden="true" /> Check-in link
+        </button>
+        <div className="mt-bar">
+          <button type="button" className="quiet mt-tool" onClick={() => onOpen('feedback', m)}>
+            <MessageSquareText size={17} aria-hidden="true" /> Feedback
+          </button>
+          <button type="button" className="quiet mt-tool" onClick={() => onOpen('marks', m)}>
+            <ListChecks size={17} aria-hidden="true" /> Marks
+          </button>
+          <button type="button" className="quiet mt-tool" onClick={() => onOpen('edit', m)}>
+            <Pencil size={17} aria-hidden="true" /> Edit
+          </button>
+          <button type="button" className="quiet mt-tool danger-tool" onClick={() => onRemove(m)} disabled={busy}>
+            <Trash2 size={17} aria-hidden="true" /> Delete
+          </button>
+        </div>
+      </div>
+    </li>
+  );
+}
+
 export default function Attendance() {
   const meetings = useApi('/attendance');
   const interns = useApi('/interns');
@@ -242,7 +351,12 @@ export default function Attendance() {
     });
   }
 
-  const count = (m, status) => m.records.filter((r) => r.status === status).length;
+  const people = new Map(interns.data.interns.map((i) => [i.id, i]));
+  // The form or panel appears at the top of the page, so bring it into view.
+  const openPanel = (type, meeting) => {
+    setPanel({ type, meeting });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   return (
     <>
@@ -261,73 +375,15 @@ export default function Attendance() {
       {panel?.type === 'link' && <LinkPanel meeting={panel.meeting} made={panel.made} busy={action.busy} onNew={() => makeLink(panel.meeting)} onClose={() => setPanel(null)} />}
       <ErrorText>{action.error}</ErrorText>
 
-      <section className="card table-wrap">
-        {meetings.data.sessions.length === 0 ? (
-          <p className="muted">No meetings yet. Use New meeting to schedule one.</p>
-        ) : (
-          <table className="stack">
-            <thead>
-              <tr>
-                <th>When</th>
-                <th>Meeting</th>
-                <th>Present</th>
-                <th>Late</th>
-                <th>Absent</th>
-                <th>Rating</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {meetings.data.sessions.map((m) => (
-                <tr key={m._id}>
-                  <td>
-                    {dueText(m.date)}
-                    {m.time && <div className="small muted">{clock(m.time)}</div>}
-                  </td>
-                  <td data-label="Meeting">
-                    {m.title}
-                    {m.link && (
-                      <div className="small">
-                        <a href={m.link} target="_blank" rel="noreferrer">
-                          <ExternalLink size={13} className="ico" aria-hidden="true" /> Meeting link
-                        </a>
-                      </div>
-                    )}
-                    {m.linkOpen && (
-                      <div className="small checkin-live">
-                        <Link2 size={13} className="ico" aria-hidden="true" /> Check-in open until {dateTimeText(m.linkExpiresAt)}
-                      </div>
-                    )}
-                  </td>
-                  <td data-label="Present">{count(m, 'present')}</td>
-                  <td data-label="Late">{count(m, 'late')}</td>
-                  <td data-label="Absent">{count(m, 'absent')}</td>
-                  <td data-label="Rating">{m.averageRating ? <><Stars value={m.averageRating} size={14} /> <span className="small muted">{m.averageRating} ({m.ratings})</span></> : <span className="muted">-</span>}</td>
-                  <td data-label="">
-                    <div className="actions">
-                      <button className="btn-send" onClick={() => makeLink(m)} disabled={action.busy}>
-                        Check-in link
-                      </button>
-                      <button className="btn-download" onClick={() => setPanel({ type: 'feedback', meeting: m })}>
-                        Feedback
-                      </button>
-                      <button className="btn-edit" onClick={() => setPanel({ type: 'marks', meeting: m })}>
-                        Marks
-                      </button>
-                      <button className="btn-edit" onClick={() => setPanel({ type: 'edit', meeting: m })}>
-                        Edit
-                      </button>
-                      <button className="danger" onClick={() => remove(m)} disabled={action.busy}>
-                        Delete
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
+      {meetings.data.sessions.length === 0 ? (
+        <p className="card muted">No meetings yet. Use New meeting to schedule one.</p>
+      ) : (
+        <ul className="mt-list">
+          {meetings.data.sessions.map((m) => (
+            <MeetingCard key={m._id} meeting={m} people={people} busy={action.busy} onLink={makeLink} onOpen={openPanel} onRemove={remove} />
+          ))}
+        </ul>
+      )}
     </>
   );
 }
