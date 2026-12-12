@@ -11,6 +11,7 @@ import { config } from '../src/config.js';
 import { startLocalMongo } from '../src/db.js';
 import { Invite } from '../src/models/Invite.js';
 import { Submission } from '../src/models/Submission.js';
+import { SubmissionFile } from '../src/models/SubmissionFile.js';
 import { AssignmentFile } from '../src/models/AssignmentFile.js';
 import { ResourceFile } from '../src/models/ResourceFile.js';
 import { User } from '../src/models/User.js';
@@ -558,6 +559,58 @@ test('assignments: staff attach files, only assigned interns can open them', asy
   // Deleting the assignment removes its files.
   assert.equal((await admin('DELETE', base1)).status, 200);
   assert.equal(await AssignmentFile.countDocuments({ assignment: made.body.assignment.id }), 0);
+});
+
+test('submissions: interns hand in files that only they and staff can open', async () => {
+  const boss = await rawSession(DEMO.admin.email, DEMO.admin.password);
+  const owner = await rawSession(DEMO.interns[0].email, DEMO.internPassword);
+  const stranger = await rawSession(DEMO.interns[1].email, DEMO.internPassword);
+  const ids = (await User.find({ email: { $in: DEMO.interns.map((i) => i.email) } })).map((u) => u.id);
+  const json = (raw, url, method, body) =>
+    raw(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const made = await json(boss, '/assignments', 'POST', {
+    title: 'Hand in a sketch', description: 'Upload your code.', dueDate: '2030-01-01', topic: 'Circuit Design', assignedTo: ids,
+  });
+  const { assignment } = await made.json();
+  const work = `/assignments/${assignment.id}/submission`;
+  const send = (raw, filename, bytes) =>
+    raw(`${work}/files`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream', 'X-Resource': encodeURIComponent(JSON.stringify({ filename })) },
+      body: bytes,
+    });
+
+  assert.equal((await send(boss, 'a.pdf', PDF_BYTES)).status, 403, 'only interns hand in work');
+  const added = await send(owner, 'blink.ino', Buffer.from('void setup() {}'));
+  assert.equal(added.status, 201);
+  const { file } = await added.json();
+  const link = `${work}/files/${file.id}`;
+
+  const opened = await owner(link);
+  assert.equal(opened.status, 200);
+  assert.match(opened.headers.get('content-disposition'), /^attachment;/);
+  assert.equal((await boss(link)).status, 200);
+  assert.equal((await stranger(link)).status, 404);
+  assert.equal((await stranger(link, { method: 'DELETE' })).status, 404);
+  const { ticket } = await (await owner('/auth/file-ticket')).json();
+  assert.equal((await fetch(`${base}${link}?ticket=${ticket}`)).status, 200);
+
+  // Staff see the files with the work; changing them makes it a new version to review.
+  const first = (await (await json(owner, work, 'PUT', { answer: 'Done' })).json()).submission;
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.equal((await send(owner, 'photo.pdf', PDF_BYTES)).status, 201);
+  const seen = await (await boss(`/submissions/${first._id}`)).json();
+  assert.equal(seen.files.length, 2);
+  assert.notEqual(seen.submission.submittedAt, first.submittedAt);
+
+  // Once approved, the files are locked.
+  const review = { status: 'approved', submittedAt: seen.submission.submittedAt };
+  assert.equal((await json(boss, `/submissions/${first._id}/review`, 'PATCH', review)).status, 200);
+  assert.equal((await send(owner, 'late.pdf', PDF_BYTES)).status, 409);
+  assert.equal((await owner(link, { method: 'DELETE' })).status, 409);
+
+  assert.equal((await boss(`/assignments/${assignment.id}`, { method: 'DELETE' })).status, 200);
+  assert.equal(await SubmissionFile.countDocuments({ assignment: assignment.id }), 0);
 });
 
 test('everything staff send to interns shows who sent it, and interns can see staff pictures', async () => {

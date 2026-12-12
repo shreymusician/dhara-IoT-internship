@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import '../pages/resources.css';
 
 export const MAX_BYTES = 10 * 1024 * 1024; // keep in step with server/src/utils/files.js
-export const ENDINGS = 'pdf, png, jpg, gif, webp, doc, docx, xls, xlsx, ppt, pptx, txt, csv, zip';
+export const ENDINGS = 'pdf, png, jpg, gif, webp, doc, docx, xls, xlsx, ppt, pptx, txt, csv, zip, ino, cpp, h, py';
 export const ACCEPT = ENDINGS.split(', ').map((e) => `.${e}`).join(',');
 
 export const size = (bytes) =>

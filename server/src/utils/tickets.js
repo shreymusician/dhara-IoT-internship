@@ -16,7 +16,7 @@ export const fileTicket = (user) =>
 // Which requests may a ticket open? "path" has no query string,
 // for example /api/resources/65f0c2/file
 // Only reading a stored file: nothing that changes data, and no other page of the API.
-const FILE_PATHS = /^\/api\/(resources\/[a-f0-9]+\/file|certificates\/[a-f0-9]+\/file|assignments\/[a-f0-9]+\/files\/[a-f0-9]+)$/i;
+const FILE_PATHS = /^\/api\/(resources\/[a-f0-9]+\/file|certificates\/[a-f0-9]+\/file|assignments\/[a-f0-9]+\/(submission\/)?files\/[a-f0-9]+)$/i;
 
 export function ticketAllows(method, path) {
   // Some download managers ask with HEAD (the headers only) before GET.

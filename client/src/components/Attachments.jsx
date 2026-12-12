@@ -1,5 +1,5 @@
-// The files attached to an assignment. Everyone assigned can open them; staff who may
-// change the assignment can add (up to 8) and remove them.
+// A list of files on an assignment (up to 8): the staff's brief, or an intern's work.
+// Whoever "canEdit" can add and remove them.
 import { api, apiUploadFile } from '../api.js';
 import { Badge, FilePicker, MAX_BYTES, size } from './FileBits.jsx';
 import { ErrorText, useAction } from './ui.jsx';
@@ -7,7 +7,15 @@ import { useFileTicket } from './useFileTicket.js';
 
 export const MAX_FILES = 8; // keep in step with server/src/routes/assignments.js
 
-export default function Attachments({ base, files, canEdit, onChange }) {
+export default function Attachments({
+  base,
+  files,
+  canEdit,
+  onChange,
+  title = 'Files',
+  empty = 'No files yet. Attach a brief, a picture or a datasheet.',
+  from = 'this assignment',
+}) {
   const action = useAction();
   const ticketed = useFileTicket();
   const url = (f, download) => `/api${base}/files/${f.id}${download ? '?download=1' : ''}`;
@@ -23,7 +31,7 @@ export default function Attachments({ base, files, canEdit, onChange }) {
   }
 
   function remove(f) {
-    if (!window.confirm(`Remove "${f.name}" from this assignment?`)) return;
+    if (!window.confirm(`Remove "${f.name}" from ${from}?`)) return;
     action.run(async () => {
       await api(`${base}/files/${f.id}`, { method: 'DELETE' });
       onChange();
@@ -33,9 +41,9 @@ export default function Attachments({ base, files, canEdit, onChange }) {
   return (
     <section className="card">
       <h2>
-        Files {files.length > 0 && <span className="count">{files.length}</span>}
+        {title} {files.length > 0 && <span className="count">{files.length}</span>}
       </h2>
-      {files.length === 0 && <p className="muted">No files yet. Attach a brief, a picture or a datasheet.</p>}
+      {files.length === 0 && <p className="muted">{empty}</p>}
       <ul className="list res-list">
         {files.map((f) => (
           <li className="res-item" key={f.id}>

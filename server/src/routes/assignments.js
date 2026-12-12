@@ -5,6 +5,7 @@ import { requireLogin, requireRole } from '../middleware/auth.js';
 import { Assignment } from '../models/Assignment.js';
 import { AssignmentFile } from '../models/AssignmentFile.js';
 import { Submission } from '../models/Submission.js';
+import { SubmissionFile } from '../models/SubmissionFile.js';
 import { User } from '../models/User.js';
 import { TOPICS } from '../topics.js';
 import { inspect } from '../utils/files.js';
@@ -14,6 +15,7 @@ import { notify } from '../utils/notify.js';
 import { countStatuses, daysUntil, indexSubmissions, pairKey, statusOf } from '../utils/progress.js';
 import { approvedInterns } from '../utils/scope.js';
 import { sendersFor } from '../utils/sender.js';
+import { fileInfo, submissionFiles } from '../utils/fileInfo.js';
 
 export const assignmentRoutes = Router();
 assignmentRoutes.use(requireLogin);
@@ -50,15 +52,6 @@ const summary = (a) => ({
 
 // Staff may attach up to this many files to one assignment.
 const MAX_FILES = 8;
-
-const fileInfo = (f) => ({
-  id: String(f._id),
-  name: f.name,
-  kind: f.kind,
-  size: f.size,
-  inline: Boolean(f.inline),
-  isImage: f.type?.startsWith('image/') ?? false,
-});
 
 // The files of one assignment, without their bytes.
 const filesOf = async (assignment) =>
@@ -131,6 +124,7 @@ assignmentRoutes.get('/:id', anyRole, async (req, res) => {
     return res.json({
       assignment: { ...summary(assignment), sender: senderFor(assignment.createdBy) },
       files: await filesOf(assignment._id),
+      workFiles: await submissionFiles(assignment._id, req.user._id),
       status: statusOf(assignment, submission),
       // Whoever reviewed the work is shown next to their feedback.
       submission: submission && { ...submission, reviewer: senderFor(submission.reviewedBy) },
@@ -176,6 +170,7 @@ assignmentRoutes.delete('/:id', staff, async (req, res) => {
   const assignment = await findManageable(req.params.id, req.user);
   await Submission.deleteMany({ assignment: assignment._id });
   await AssignmentFile.deleteMany({ assignment: assignment._id });
+  await SubmissionFile.deleteMany({ assignment: assignment._id });
   await Assignment.deleteOne({ _id: assignment._id });
   res.json({ ok: true });
 });
@@ -224,6 +219,57 @@ assignmentRoutes.delete('/:id/files/:fileId', staff, checkManage, async (req, re
     assignment: req.assignment._id,
   });
   if (!gone.deletedCount) throw new check.HttpError(404, 'File not found.');
+  res.json({ ok: true });
+});
+
+// Files an intern hands in with their work. Only that intern adds or removes them, and
+// only until the work is approved. The intern and every staff member can open them.
+const openWork = async (req, res, next) => {
+  req.assignment = await findForUser(req.params.id, req.user);
+  req.work = await Submission.findOne({ assignment: req.assignment._id, intern: req.user._id });
+  if (req.work?.status === 'approved') {
+    throw new check.HttpError(409, 'This work is already approved, so it cannot be changed.');
+  }
+  next();
+};
+
+// Work still waiting for review counts as a new version, so nobody approves it unseen.
+const markChanged = async (work) => {
+  if (work?.status !== 'submitted') return;
+  work.submittedAt = new Date();
+  await work.save();
+};
+
+assignmentRoutes.post('/:id/submission/files', internOnly, openWork, receive, async (req, res) => {
+  const found = inspect(uploadDetails(req).filename, req.body);
+  const mine = { assignment: req.assignment._id, intern: req.user._id };
+  if ((await SubmissionFile.countDocuments(mine)) >= MAX_FILES) {
+    throw new check.HttpError(400, `You can hand in up to ${MAX_FILES} files. Remove one first.`);
+  }
+  await ensureRoom(req.body.length);
+  const { name, kind, type, inline } = found;
+  const file = await SubmissionFile.create({ ...mine, name, kind, type, inline, size: req.body.length, data: req.body });
+  await markChanged(req.work);
+  res.status(201).json({ file: fileInfo(file) });
+});
+
+assignmentRoutes.get('/:id/submission/files/:fileId', anyRole, async (req, res) => {
+  const assignment = await findForUser(req.params.id, req.user);
+  const filter = { _id: check.objectId(req.params.fileId, 'File'), assignment: assignment._id };
+  if (req.user.role === 'intern') filter.intern = req.user._id; // never another intern's work
+  const file = await SubmissionFile.findOne(filter).select('+data');
+  if (!file) throw new check.HttpError(404, 'File not found.');
+  sendFile(res, file, file.data, req.query.download === '1');
+});
+
+assignmentRoutes.delete('/:id/submission/files/:fileId', internOnly, openWork, async (req, res) => {
+  const gone = await SubmissionFile.deleteOne({
+    _id: check.objectId(req.params.fileId, 'File'),
+    assignment: req.assignment._id,
+    intern: req.user._id,
+  });
+  if (!gone.deletedCount) throw new check.HttpError(404, 'File not found.');
+  await markChanged(req.work);
   res.json({ ok: true });
 });
 

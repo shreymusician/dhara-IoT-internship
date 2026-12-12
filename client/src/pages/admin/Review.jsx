@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { api, useApi } from '../../api.js';
+import Attachments from '../../components/Attachments.jsx';
 import Work from '../../components/Work.jsx';
 import { ErrorText, Loading, StatusBadge, formValues, useAction } from '../../components/ui.jsx';
 
@@ -14,7 +15,7 @@ export default function Review() {
   const action = useAction();
 
   if (!data) return <Loading error={error} />;
-  const { submission } = data;
+  const { submission, files } = data;
   const version = `${id} ${submission.submittedAt}`;
   if (!seen?.startsWith(`${id} `)) setSeen(version);
   const resubmitted = Boolean(seen?.startsWith(`${id} `)) && seen !== version;
@@ -51,6 +52,7 @@ export default function Review() {
         <h2>Submitted work</h2>
         <Work submission={submission} />
       </section>
+      <Attachments base={`/assignments/${submission.assignment?._id}/submission`} files={files} title="Files handed in" />
       <form className="card form" onSubmit={review} key={id}>
         <h2>Your review</h2>
         {resubmitted && (

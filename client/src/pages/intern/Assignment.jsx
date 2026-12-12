@@ -14,7 +14,7 @@ export default function InternAssignment() {
   const action = useAction();
 
   if (!data) return <Loading error={error} />;
-  const { assignment, status, submission, files } = data;
+  const { assignment, status, submission, files, workFiles } = data;
 
   function submit(event) {
     event.preventDefault();
@@ -48,9 +48,18 @@ export default function InternAssignment() {
           <Work submission={submission} />
         </section>
       )}
+      <Attachments
+        base={`/assignments/${id}/submission`}
+        files={workFiles}
+        canEdit={status !== 'approved'}
+        onChange={reload}
+        title="Your files"
+        from="your work"
+        empty={submission ? 'Add photos, code or a report.' : 'Add photos, code or a report, then press Submit below so your mentor sees them.'}
+      />
       {sent && <p className="notice">Sent to your mentor. Nice work!</p>}
       {status !== 'approved' && (
-        <form className="card form" onSubmit={submit} key={submission?.submittedAt ?? 'new'}>
+        <form className="card form" onSubmit={submit} key={submission?._id ?? 'new'}>
           <h2>{submission ? 'Update your work' : 'Submit your work'}</h2>
           <label>
             Your answer

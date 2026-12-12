@@ -17,6 +17,8 @@ const OLE = starts([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]); // old .do
 const WEBP = (b) => starts([0x52, 0x49, 0x46, 0x46])(b) && b.subarray(8, 12).toString('latin1') === 'WEBP';
 // Plain text has no signature; it just must not contain binary zeros.
 const TEXT = (b) => !b.subarray(0, 4096).includes(0);
+// Program code is sent as plain text and always downloads; it never runs in the browser.
+const CODE = ['Code', 'text/plain; charset=utf-8', false, TEXT];
 
 // ending -> [what it is, type sent to the browser, can open in the page, signature check]
 const TYPES = {
@@ -35,6 +37,10 @@ const TYPES = {
   txt: ['Text', 'text/plain; charset=utf-8', false, TEXT],
   csv: ['Spreadsheet', 'text/csv; charset=utf-8', false, TEXT],
   zip: ['Archive', 'application/zip', false, ZIP],
+  ino: CODE,
+  cpp: CODE,
+  h: CODE,
+  py: CODE,
 };
 
 export const ALLOWED_ENDINGS = Object.keys(TYPES);

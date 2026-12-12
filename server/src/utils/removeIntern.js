@@ -12,6 +12,7 @@ import { LoginRecord } from '../models/LoginRecord.js';
 import { QuizAttempt } from '../models/QuizAttempt.js';
 import { Session } from '../models/Session.js';
 import { Submission } from '../models/Submission.js';
+import { SubmissionFile } from '../models/SubmissionFile.js';
 import { User } from '../models/User.js';
 
 export async function removeIntern(intern) {
@@ -23,6 +24,7 @@ export async function removeIntern(intern) {
   const certificates = await Certificate.find({ intern: id }).distinct('_id');
   await Promise.all([
     Submission.deleteMany({ intern: id }),
+    SubmissionFile.deleteMany({ intern: id }),
     Assignment.updateMany({ assignedTo: id }, { $pull: { assignedTo: id } }),
     Session.updateMany({ 'records.intern': id }, { $pull: { records: { intern: id } } }),
     QuizAttempt.deleteMany({ user: id }),
