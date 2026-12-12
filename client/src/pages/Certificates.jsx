@@ -7,6 +7,7 @@ import { useAuth } from '../auth.jsx';
 import { Select } from '../components/fields.jsx';
 import { FilePicker, MAX_BYTES, size } from '../components/FileBits.jsx';
 import { ErrorText, Loading, PageHead, dateText, formValues, useAction } from '../components/ui.jsx';
+import { useFileTicket } from '../components/useFileTicket.js';
 import { isStaff } from '../roles.js';
 import './certificates.css';
 
@@ -78,6 +79,8 @@ export default function Certificates() {
   const [confirming, setConfirming] = useState(null);
   const action = useAction();
 
+  const ticketed = useFileTicket();
+
   if (!data) return <Loading error={error} />;
 
   function withdraw(c) {
@@ -130,10 +133,10 @@ export default function Certificates() {
               <div className="row cert-actions">
                 {c.file && (
                   <>
-                    <a className="res-link-btn" href={fileUrl(c)} target="_blank" rel="noopener noreferrer" {...(c.file.inline ? {} : { download: c.file.name })}>
+                    <a className="res-link-btn" href={ticketed(fileUrl(c))} target="_blank" rel="noopener noreferrer" {...(c.file.inline ? {} : { download: c.file.name })}>
                       <ExternalLink className="ico" aria-hidden="true" /> Open
                     </a>
-                    <a className="res-link-btn" href={fileUrl(c, true)} download={c.file.name}>
+                    <a className="res-link-btn" href={ticketed(fileUrl(c, true))} download={c.file.name}>
                       <Download className="ico" aria-hidden="true" /> Download
                     </a>
                   </>

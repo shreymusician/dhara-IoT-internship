@@ -482,6 +482,18 @@ test('resources: staff attach files, everyone can open them, and unsafe files ar
   const big = Buffer.concat([PDF_BYTES, Buffer.alloc(10 * 1024 * 1024)]);
   assert.equal((await upload(boss, 'big.pdf', big)).status, 413);
 
+  // A phone may open the link outside the app, with no cookie: the ticket stands in.
+  const { ticket } = await (await learner('/auth/file-ticket')).json();
+  const file = `${base}/resources/${resource._id}/file`;
+  assert.equal((await fetch(`${file}?ticket=${ticket}`)).status, 200);
+  assert.equal((await fetch(`${file}?download=1&ticket=${ticket}`)).status, 200);
+  assert.equal((await fetch(`${file}?ticket=${ticket}x`)).status, 401);
+  // It opens files only: no other page, no changes, and it is not a login cookie.
+  assert.equal((await fetch(`${base}/resources?ticket=${ticket}`)).status, 401);
+  assert.equal((await fetch(`${base}/auth/file-ticket?ticket=${ticket}`)).status, 401);
+  assert.equal((await fetch(`${base}/resources/${resource._id}?ticket=${ticket}`, { method: 'DELETE' })).status, 401);
+  assert.equal((await fetch(`${base}/auth/me`, { headers: { Cookie: `dhara_session=${ticket}` } })).status, 401);
+
   // Deleting a resource removes its file too.
   assert.equal((await boss(`/resources/${resource._id}`, { method: 'DELETE' })).status, 200);
   assert.equal((await boss(`/resources/${resource._id}/file`)).status, 404);

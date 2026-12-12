@@ -3,11 +3,13 @@
 import { api, apiUploadFile } from '../api.js';
 import { Badge, FilePicker, MAX_BYTES, size } from './FileBits.jsx';
 import { ErrorText, useAction } from './ui.jsx';
+import { useFileTicket } from './useFileTicket.js';
 
 export const MAX_FILES = 8; // keep in step with server/src/routes/assignments.js
 
 export default function Attachments({ base, files, canEdit, onChange }) {
   const action = useAction();
+  const ticketed = useFileTicket();
   const url = (f, download) => `/api${base}/files/${f.id}${download ? '?download=1' : ''}`;
 
   if (!canEdit && files.length === 0) return null;
@@ -38,14 +40,14 @@ export default function Attachments({ base, files, canEdit, onChange }) {
         {files.map((f) => (
           <li className="res-item" key={f.id}>
             {f.isImage ? (
-              <a className="res-thumb" href={url(f)} target="_blank" rel="noopener noreferrer" aria-label={`Open ${f.name}`}>
+              <a className="res-thumb" href={ticketed(url(f))} target="_blank" rel="noopener noreferrer" aria-label={`Open ${f.name}`}>
                 <img src={url(f)} alt="" loading="lazy" />
               </a>
             ) : (
               <Badge kind={f.kind} />
             )}
             <div className="res-text">
-              <a href={url(f)} target="_blank" rel="noopener noreferrer" {...(f.inline ? {} : { download: f.name })}>
+              <a href={ticketed(url(f))} target="_blank" rel="noopener noreferrer" {...(f.inline ? {} : { download: f.name })}>
                 {f.name}
               </a>
               <span className="muted small">
@@ -53,7 +55,7 @@ export default function Attachments({ base, files, canEdit, onChange }) {
               </span>
             </div>
             <div className="res-actions">
-              <a className="res-link-btn" href={url(f, true)} download={f.name}>
+              <a className="res-link-btn" href={ticketed(url(f, true))} download={f.name}>
                 Download
               </a>
               {canEdit && (

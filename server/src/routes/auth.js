@@ -7,6 +7,7 @@ import { LoginRecord } from '../models/LoginRecord.js';
 import { User } from '../models/User.js';
 import { endRecords, openRecord } from '../utils/activity.js';
 import * as check from '../utils/http.js';
+import { fileTicket } from '../utils/tickets.js';
 import { notify, staffIds } from '../utils/notify.js';
 import { humanCheck } from '../utils/turnstile.js';
 import { checkPassword, hashPassword } from '../utils/passwords.js';
@@ -101,6 +102,11 @@ const profileLimiter = rateLimit({
 });
 
 const everyone = requireRole('admin', 'mentor', 'intern');
+
+// A short-lived pass for the file links on the page (see utils/tickets.js).
+authRoutes.get('/file-ticket', requireLogin, everyone, (req, res) => {
+  res.json({ ticket: fileTicket(req.user) });
+});
 
 // Your own account with all its details.
 authRoutes.get('/profile', requireLogin, everyone, (req, res) => {

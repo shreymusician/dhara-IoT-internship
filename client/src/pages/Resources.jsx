@@ -8,6 +8,7 @@ import { Select } from '../components/fields.jsx';
 import { isStaff } from '../roles.js';
 import { Badge, FilePicker, MAX_BYTES, size } from '../components/FileBits.jsx';
 import Sender from '../components/Sender.jsx';
+import { useFileTicket } from '../components/useFileTicket.js';
 import './resources.css';
 
 const kindOf = (r) => (r.file ? r.file.kind : 'Link');
@@ -89,19 +90,19 @@ function AddForm({ topics, onDone, onCancel }) {
   );
 }
 
-function Item({ r, onDelete, busy }) {
+function Item({ r, onDelete, busy, ticketed }) {
   const open = !r.file || r.file.inline;
   return (
     <li className="res-item">
       {r.file?.isImage ? (
-        <a className="res-thumb" href={fileUrl(r)} target="_blank" rel="noopener noreferrer" aria-label={`Open ${r.title}`}>
+        <a className="res-thumb" href={ticketed(fileUrl(r))} target="_blank" rel="noopener noreferrer" aria-label={`Open ${r.title}`}>
           <img src={fileUrl(r)} alt="" loading="lazy" />
         </a>
       ) : (
         <Badge kind={kindOf(r)} />
       )}
       <div className="res-text">
-        <a href={r.file ? fileUrl(r) : r.link} target="_blank" rel="noopener noreferrer" {...(open ? {} : { download: r.file.name })}>
+        <a href={r.file ? ticketed(fileUrl(r)) : r.link} target="_blank" rel="noopener noreferrer" {...(open ? {} : { download: r.file.name })}>
           {r.title}
         </a>
         <span className="muted small">
@@ -112,7 +113,7 @@ function Item({ r, onDelete, busy }) {
       </div>
       <div className="res-actions">
         {r.file && (
-          <a className="res-link-btn" href={fileUrl(r, true)} download={r.file.name}>
+          <a className="res-link-btn" href={ticketed(fileUrl(r, true))} download={r.file.name}>
             Download
           </a>
         )}
@@ -131,6 +132,7 @@ export default function Resources() {
   const topics = useApi('/topics');
   const { data, error, reload } = useApi('/resources');
   const action = useAction();
+  const ticketed = useFileTicket();
   const [adding, setAdding] = useState(false);
   const [kind, setKind] = useState('All');
   const [query, setQuery] = useState('');
@@ -211,7 +213,7 @@ export default function Resources() {
           </h2>
           <ul className="list res-list">
             {items.map((r) => (
-              <Item key={r._id} r={r} onDelete={remove} busy={action.busy} />
+              <Item key={r._id} r={r} onDelete={remove} busy={action.busy} ticketed={ticketed} />
             ))}
           </ul>
         </section>

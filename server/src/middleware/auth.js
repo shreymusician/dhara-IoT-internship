@@ -5,6 +5,7 @@ import { User } from '../models/User.js';
 import { HttpError } from '../utils/http.js';
 import { touch } from '../utils/activity.js';
 import { seen } from '../utils/presence.js';
+import { ticketSession } from '../utils/tickets.js';
 
 const COOKIE = 'dhara_session';
 const HOURS = 8;
@@ -47,7 +48,8 @@ export async function sessionOf(req) {
 }
 
 export async function requireLogin(req, res, next) {
-  const session = await sessionOf(req);
+  // The cookie first; a file link opened outside the app carries a ticket instead.
+  const session = (await sessionOf(req)) ?? (await ticketSession(req));
   if (!session) throw new HttpError(401, 'Please log in.');
   const { user, payload } = session;
   req.user = user;
