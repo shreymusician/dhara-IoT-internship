@@ -17,6 +17,10 @@ import { peopleInsights } from '../utils/insights.js';
 import { attemptsOf, summaryOf } from '../utils/quiz.js';
 import { HttpError, objectId, text } from '../utils/http.js';
 
+// The order on the key screen: Groq first. Which company is tried first when answering
+// automatically is set separately, in ai/providers.js.
+const MENU_ORDER = ['groq', ...PROVIDER_IDS.filter((id) => id !== 'groq')];
+
 export const aiRoutes = Router();
 aiRoutes.use(requireLogin, requireRole('admin', 'mentor', 'intern'));
 
@@ -120,7 +124,7 @@ aiRoutes.get('/config', async (req, res) => {
     problem: encryptionProblem(),
     noticeVersion: NOTICE_VERSION,
     noticeAccepted: Boolean(current),
-    providers: PROVIDER_IDS.map((id) => ({
+    providers: MENU_ORDER.map((id) => ({
       id,
       name: providers[id].name,
       needsAccountId: providers[id].needsAccountId,

@@ -701,7 +701,7 @@ test('DHARA AI config and credential lifecycle stay owner-scoped', async () => {
   const config = await session('GET', '/ai/config');
   assert.equal(config.status, 200);
   assert.equal(config.body.enabled, false);
-  assert.deepEqual(config.body.providers.map((p) => p.id), ['openai', 'gemini', 'openrouter', 'groq', 'cloudflare', 'nvidia']);
+  assert.deepEqual(config.body.providers.map((p) => p.id), ['groq', 'openai', 'gemini', 'openrouter', 'cloudflare', 'nvidia']);
   assert.ok(config.body.providers.every((p) => p.credential === null));
 
   const saved = await session('PUT', '/ai/credentials/cloudflare', {
